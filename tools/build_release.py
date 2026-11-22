@@ -3,7 +3,7 @@
 import argparse,hashlib,json,re,subprocess,sys,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
-from tools.check_release import CODE_FILES,SHUTTER_UNIT,SOURCE_FILES,MANIFEST,TAG,check_release,need
+from tools.check_release import CODE_FILES,SHUTTER_UNIT,SOURCE_FILES,REPOSITORY_FILES,MANIFEST,TAG,check_release,need
 from z8patch.compiled import compile_unit
 # The unit count rides on the checked-in code allowlist, which check_release
 # keeps equal to the compiled.json unit set plus the shutter-sound unit.
@@ -28,7 +28,9 @@ def main():
     need(re.fullmatch(TAG,a.tag),'Invalid release tag');need(not a.output.exists(),'Output directory already exists')
     need(not git('status','--porcelain','--untracked-files=normal').strip(),'Commit source changes before packaging')
     commit=git('rev-parse','HEAD').decode().strip()
-    need(set(git('ls-tree','-r','--name-only','HEAD').decode().splitlines())==set(SOURCE_FILES),'Tracked source differs from release allowlist')
+    # Every tracked file is reviewed into exactly one list: shipped in the ZIP or kept in the repository.
+    need(not set(SOURCE_FILES)&set(REPOSITORY_FILES),'A file is listed both for the toolkit and the repository only')
+    need(set(git('ls-tree','-r','--name-only','HEAD').decode().splitlines())==set(SOURCE_FILES)|set(REPOSITORY_FILES),'Tracked source differs from release allowlist')
     subprocess.run([sys.executable,'-B',str(ROOT/'tools/check_repository.py'),'--all'],cwd=ROOT,check=True)
     files={n:git('show','HEAD:'+n) for n in SOURCE_FILES}
     need(all(raw==(ROOT/n).read_bytes() for n,raw in files.items()),'Working tree differs from committed source')
