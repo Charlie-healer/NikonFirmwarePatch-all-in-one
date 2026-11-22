@@ -35,17 +35,16 @@ toolkit ZIP 只收构建和核验固件需要的文件：`patch.py`、`verify.py
 
 ```sh
 python -B tests/test_compiled_paths.py
-python tools/build_release.py --tag VERSION --compiler clang --output /path/to/new-assets
+python tools/build_release.py --tag VERSION --compiler clang --upstream-toolkit /path/to/NikonFirmwarePatch-v0.5.0-toolkit.zip --shutter-unit /path/to/shuttersound.bin --output /path/to/new-assets
 python tools/check_release.py /path/to/new-assets/NikonFirmwarePatch-VERSION-toolkit.zip --commit COMMIT_SHA
-python tools/check_release.py /path/to/new-assets/NikonFirmwarePatch-VERSION-F-LUT.zip
-python tests/validate_distribution.py --archive /path/to/new-assets/NikonFirmwarePatch-VERSION-toolkit.zip --lut /path/to/new-assets/NikonFirmwarePatch-VERSION-F-LUT.zip --archive-only --report /path/to/archive-report.json
+python tests/validate_distribution.py --archive /path/to/new-assets/NikonFirmwarePatch-VERSION-toolkit.zip --archive-only --report /path/to/archive-report.json
 python tests/validate_combinations.py --stock /path/to/Z_8_0311.bin --report /path/to/combinations-report.json
 python tests/validate_prebuilt_cli.py --stock /path/to/Z_8_0311.bin --report /path/to/prebuilt-cli-report.json
 python tests/validate_f_lut.py
 python tools/check_repository.py --all
 ```
 
-`build_release.py` 同时生成工具包和 F LUT 两个 ZIP 及 `SHA256SUMS.txt`。Mac app 按 [macos/README.md](../macos/README.md) 从这个工具包 ZIP 构建，签名公证后把它输出的 DMG 校验行并入同一份 `SHA256SUMS.txt`。发布工具只纳入明确列出的已提交文件。独立检查器核对成员、源码字节、代码及来源，额外固件、缺失文件和错误身份会被拒绝。附件保持不可变，修订发布新版本。
+`build_release.py` 只生成工具包 ZIP 和对应的 `SHA256SUMS.txt`，F LUT 不再单独打包，留在仓库的 `luts/` 目录由 `validate_f_lut.py` 校验。`--shutter-unit` 传入审阅定版的快门声单元，`--upstream-toolkit` 传入上游发布的工具包，逐个核对沿用单元的固定字节后取用。Mac app 按 [macos/README.md](../macos/README.md) 从这个工具包 ZIP 构建，签名公证后把它输出的 DMG 校验行并入同一份 `SHA256SUMS.txt`。发布工具只纳入明确列出的已提交文件。独立检查器核对成员、源码字节、代码及来源，额外固件、缺失文件和错误身份会被拒绝。附件保持不可变，修订发布新版本。
 
 ## Windows 状态
 
