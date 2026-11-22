@@ -15,8 +15,8 @@ sys.path.insert(0, str(ROOT))
 from z8patch import compiled
 from tools.check_release import CODE_FILES, TAG
 
-UNITS = ('precapture','pixelshift','pixelshift-af','opengate','anamorphic','h265','log','quality','shared','heif-format','heif-capture','heif-srgb','area-sizes','area-formula','video-orientation')
-FOLDERS = {'precapture':'z8precapture/', 'pixelshift':'z8pixelshift/src/', 'pixelshift-af':'z8pixelshift/src/', 'opengate':'z8opengate/src/', 'anamorphic':'z8anamorphic/', 'h265':'z8h265/', 'log':'z8log/', 'quality':'z8quality/', 'shared':'z8patch/src/','heif-format':'z8heif/format/','heif-capture':'z8heif/capture/','heif-srgb':'z8heif/srgb/','area-sizes':'z8area/sizes/','area-formula':'z8area/formula/','video-orientation':'z8videoorientation/'}
+UNITS = ('precapture','pixelshift','pixelshift-af','opengate','anamorphic','h265','log','quality','shared','precapture-menu','heif-icc','heif-format','heif-capture','heif-drive','area-thumbnail','area-quick','heif-srgb','area-sizes','area-formula','video-orientation')
+FOLDERS = {'precapture':'z8precapture/', 'pixelshift':'z8pixelshift/src/', 'pixelshift-af':'z8pixelshift/src/', 'opengate':'z8opengate/src/', 'anamorphic':'z8anamorphic/', 'h265':'z8h265/', 'log':'z8log/', 'quality':'z8quality/', 'shared':'z8patch/src/','precapture-menu':'z8precapture/menu/','heif-icc':'z8heif/icc/','heif-format':'z8heif/format/','heif-capture':'z8heif/capture/','heif-drive':'z8heif/drive/','area-thumbnail':'z8area/thumbnail/','area-quick':'z8area/quick/','heif-srgb':'z8heif/srgb/','area-sizes':'z8area/sizes/','area-formula':'z8area/formula/','video-orientation':'z8videoorientation/'}
 
 
 class WindowsPathView:
@@ -69,7 +69,7 @@ class CompiledPathTests(unittest.TestCase):
             'z8videoorientation/src/hooks.S': b'/* orientation fixture */\n',
             'z8videoorientation/patcher.py': b'# orientation patcher fixture\n',
         }
-        for name in ('heif-format', 'heif-capture', 'heif-srgb', 'area-sizes', 'area-formula'):
+        for name in ('precapture-menu', 'heif-icc', 'heif-format', 'heif-capture', 'heif-drive', 'area-thumbnail', 'area-quick', 'heif-srgb', 'area-sizes', 'area-formula'):
             self.sources[FOLDERS[name]+'hooks.S'] = b'/* assembly fixture */\n'
         for name, raw in self.sources.items():
             target = self.root / name
@@ -84,9 +84,16 @@ class CompiledPathTests(unittest.TestCase):
             self.code[name] = code
             resource = 'resources/' + name + '.bin'
             (self.root / resource).write_bytes(code)
+            # The C-unit source scan (compiled.source_files) iterates the
+            # z8precapture top level only, so the precapture-menu fixture
+            # below z8precapture/menu/ is not part of the precapture profile.
+            flat_only = name == 'precapture'
             self.profiles[name] = {
                 'source_sha256': {key: hashlib.sha256(raw).hexdigest()
-                                  for key, raw in self.sources.items() if key.startswith(folder)},
+                                  for key, raw in self.sources.items()
+                                  if key.startswith(folder)
+                                  and (not flat_only
+                                       or '/' not in key[len(folder):])},
                 'resource': resource, 'bytes': len(code),
                 'sha256': hashlib.sha256(code).hexdigest(), 'symbols': {},
             }

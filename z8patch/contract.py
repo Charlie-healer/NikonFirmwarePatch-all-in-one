@@ -220,11 +220,27 @@ C_UNIT_ENTRY_CONTRACT = {
     'precapture': ('precapture_display_mode', 'precapture_ordinary_code',
                    'precapture_ordinary_star', 'precapture_quality_code',
                    'precapture_quality_star'),
-    'pixelshift': ('ps8_browser_entry', 'ps8_browser_exit', 'ps8_browser_refresh',
+    'pixelshift': ('ps8_browser_entry', 'ps8_browser_event', 'ps8_browser_exit',
+                   'ps8_browser_refresh',
                    'psm_menu_action', 'psm_menu_available', 'psm_modal_action',
                    'psm_modal_entry', 'psm_modal_exit', 'psm_modal_ok',
                    'psm_modal_refresh', 'psm_photo_entry', 'psm_photo_refresh'),
     'pixelshift-af': (),
+}
+
+
+# Supplementary entry registration for assembly units whose interface hooks
+# are declared .global from inside a macro body: the im_wrap macro in
+# z8opengate/src/e1_hooks.S emits `.global \name` per instantiation, which
+# asm_global_declarations' line regex cannot resolve, yet z8opengate/e1.py
+# installs those hooks into emit-region descriptor qwords (the N-RAW i-menu
+# slots).  Like the C table, every name must exist in the compiled unit's
+# symbol table -- a stale or misspelled name fails loudly in
+# registered_unit_entries -- and the table only ADDS registered entries;
+# it never exempts any pointer from the cross-region sweep.
+ASM_UNIT_ENTRY_CONTRACT = {
+    'opengate': ('im_cancel_hook', 'im_dial_hook', 'im_grid_hook',
+                 'im_selected_hook'),
 }
 
 
@@ -247,7 +263,9 @@ def registered_unit_entries(name, entries, sources):
 
     entries is the loaded symbol table (symbol -> VA).  C units use the
     explicit C_UNIT_ENTRY_CONTRACT (stale names fail loudly); asm units
-    use their .global declarations intersected with the symbol table.
+    use their .global declarations intersected with the symbol table,
+    plus ASM_UNIT_ENTRY_CONTRACT for entries whose .global the macro
+    expansion hides from the line scan (same stale-name discipline).
     """
     if name in C_UNIT_ENTRY_CONTRACT:
         missing = [s for s in C_UNIT_ENTRY_CONTRACT[name] if s not in entries]
@@ -256,7 +274,14 @@ def registered_unit_entries(name, entries, sources):
                              'for %s, symbols missing from the unit: %s'
                              % (name, missing))
         return {s: entries[s] for s in C_UNIT_ENTRY_CONTRACT[name]}
+    extra = ASM_UNIT_ENTRY_CONTRACT.get(name, ())
+    missing = [s for s in extra if s not in entries]
+    if missing:
+        raise ValueError('Address coupling: ASM unit entry contract stale '
+                         'for %s, symbols missing from the unit: %s'
+                         % (name, missing))
     declared = asm_global_declarations(sources) & set(entries)
+    declared |= set(extra)
     return {s: entries[s] for s in declared}
 
 

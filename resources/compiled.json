@@ -1,30 +1,1896 @@
 {
   "schema": 1,
   "units": {
-    "shared": {
-      "bytes": 264,
-      "sha256": "9e650cc77082db286d41a40e8bac64357a515c1c7730408ec95f74658de62033",
+    "precapture": {
+      "bytes": 33917,
+      "sha256": "6dc74ff58f0a1bae5a947ea869e07444705b496330687849d728205242b54644",
       "symbols": {
-        "shared_bank": {
-          "va": "0x40980000",
+        "$x": {
+          "va": "0x409f0040",
           "bytes": 0
         },
-        "shared_refresh": {
-          "va": "0x409800a0",
+        "mark": {
+          "va": "0x409f0040",
+          "bytes": 1296
+        },
+        "e_shape": {
+          "va": "0x409f2e34",
+          "bytes": 284
+        },
+        "crc32": {
+          "va": "0x409f2f50",
+          "bytes": 48
+        },
+        "bound": {
+          "va": "0x409f094c",
+          "bytes": 576
+        },
+        "seal": {
+          "va": "0x409f0c20",
+          "bytes": 80
+        },
+        "get64": {
+          "va": "0x409f0b8c",
+          "bytes": 64
+        },
+        "aux_ok": {
+          "va": "0x409f2f80",
+          "bytes": 124
+        },
+        "aux_seal": {
+          "va": "0x409f0bcc",
+          "bytes": 84
+        },
+        "preview_job": {
+          "va": "0x409f21a4",
+          "bytes": 840
+        },
+        "nef_flags": {
+          "va": "0x409f3070",
+          "bytes": 148
+        },
+        "dual_list": {
+          "va": "0x409f3104",
+          "bytes": 156
+        },
+        "two_lists": {
+          "va": "0x409f2ffc",
+          "bytes": 116
+        },
+        "second": {
+          "va": "0x409f2ab4",
+          "bytes": 252
+        },
+        "take": {
+          "va": "0x409f2bb0",
+          "bytes": 644
+        },
+        "prepare": {
+          "va": "0x409f31a0",
+          "bytes": 1544
+        },
+        "flow": {
+          "va": "0x409f37a8",
+          "bytes": 416
+        },
+        "crc_table": {
+          "va": "0x409f7f94",
+          "bytes": 1024
+        },
+        "preview_stream": {
+          "va": "0x409f3948",
+          "bytes": 368
+        },
+        "jpg_name": {
+          "va": "0x409f3ab8",
+          "bytes": 332
+        },
+        "build": {
+          "va": "0x409f3c04",
+          "bytes": 8412
+        },
+        "register_member": {
+          "va": "0x409f6844",
+          "bytes": 300
+        },
+        "stock_nef": {
+          "va": "0x409f6970",
+          "bytes": 2100
+        },
+        "jpeg_cancelled": {
+          "va": "0x409f71a4",
+          "bytes": 92
+        },
+        "xmp_ns": {
+          "va": "0x409f8460",
+          "bytes": 29
+        },
+        "find": {
+          "va": "0x409f5ce0",
+          "bytes": 288
+        },
+        "ifd_count": {
+          "va": "0x409f5e00",
+          "bytes": 92
+        },
+        "nb": {
+          "va": "0x409f5e5c",
+          "bytes": 268
+        },
+        "crc16": {
+          "va": "0x409f5f68",
+          "bytes": 160
+        },
+        "emit": {
+          "va": "0x409f60bc",
+          "bytes": 1396
+        },
+        "put": {
+          "va": "0x409f6008",
+          "bytes": 180
+        },
+        "skip0": {
+          "va": "0x409f83a6",
+          "bytes": 22
+        },
+        "copy_entries": {
+          "va": "0x409f6630",
+          "bytes": 468
+        },
+        "refbw": {
+          "va": "0x409f83bc",
+          "bytes": 48
+        },
+        "tiffep": {
+          "va": "0x409f83ec",
+          "bytes": 4
+        },
+        "rat300": {
+          "va": "0x409f83f0",
+          "bytes": 8
+        },
+        "cfa_dim": {
+          "va": "0x409f83f8",
+          "bytes": 4
+        },
+        "cfa_rggb": {
+          "va": "0x409f83fc",
+          "bytes": 4
+        },
+        "one8": {
+          "va": "0x409f8400",
+          "bytes": 1
+        },
+        "skipx": {
+          "va": "0x409f8402",
+          "bytes": 18
+        },
+        "pad2": {
+          "va": "0x409f6804",
+          "bytes": 64
+        },
+        "nikon2": {
+          "va": "0x409f8394",
+          "bytes": 18
+        },
+        "skipm": {
+          "va": "0x409f8414",
+          "bytes": 20
+        },
+        "quality_raw": {
+          "va": "0x409f8428",
+          "bytes": 8
+        },
+        "jpgc_nef": {
+          "va": "0x409f8430",
+          "bytes": 2
+        },
+        "type_size": {
+          "va": "0x409f8432",
+          "bytes": 13
+        },
+        "stop_file": {
+          "va": "0x409f7d64",
+          "bytes": 408
+        },
+        "build_footer": {
+          "va": "0x409f72a4",
+          "bytes": 2752
+        },
+        "seg": {
+          "va": "0x409f7200",
+          "bytes": 164
+        },
+        "$d": {
+          "va": "0x409f8460",
+          "bytes": 0
+        },
+        "precapture_tdec_sel_entry": {
+          "va": "0x409f7f00",
+          "bytes": 0
+        },
+        "hn5_tdec_sel": {
+          "va": "0x409f0e00",
+          "bytes": 72
+        },
+        "precapture_area_mode": {
+          "va": "0x409f7f20",
+          "bytes": 0
+        },
+        "precapture_y_size_entry": {
+          "va": "0x409f7f60",
+          "bytes": 0
+        },
+        "hn4_y_size": {
+          "va": "0x409f19c0",
+          "bytes": 456
+        },
+        "precapture_y_alloc_entry": {
+          "va": "0x409f7f68",
+          "bytes": 0
+        },
+        "hn4_y_alloc": {
+          "va": "0x409f1b88",
+          "bytes": 708
+        },
+        "precapture_history_entry": {
+          "va": "0x409f0000",
+          "bytes": 56
+        },
+        "precapture_current_entry": {
+          "va": "0x409f0550",
+          "bytes": 56
+        },
+        "precapture_tdec_release": {
+          "va": "0x409f0588",
+          "bytes": 964
+        },
+        "precapture_tenc_config": {
+          "va": "0x409f0c70",
+          "bytes": 188
+        },
+        "precapture_e_alloc": {
+          "va": "0x409f0d2c",
+          "bytes": 68
+        },
+        "precapture_e_size": {
+          "va": "0x409f0d70",
+          "bytes": 144
+        },
+        "precapture_ready_margin": {
+          "va": "0x409f0e48",
+          "bytes": 116
+        },
+        "precapture_gui_mode": {
+          "va": "0x409f0ebc",
+          "bytes": 80
+        },
+        "precapture_cap_update": {
+          "va": "0x409f0f0c",
+          "bytes": 204
+        },
+        "precapture_ui_mode": {
+          "va": "0x409f0fd8",
+          "bytes": 80
+        },
+        "precapture_quality_code": {
+          "va": "0x409f1028",
+          "bytes": 268
+        },
+        "precapture_quality_star": {
+          "va": "0x409f1134",
+          "bytes": 144
+        },
+        "precapture_ordinary_code": {
+          "va": "0x409f11c4",
+          "bytes": 160
+        },
+        "precapture_ordinary_star": {
+          "va": "0x409f1264",
+          "bytes": 160
+        },
+        "precapture_display_mode": {
+          "va": "0x409f1304",
+          "bytes": 248
+        },
+        "precapture_expand": {
+          "va": "0x409f13fc",
+          "bytes": 1264
+        },
+        "precapture_dcf_item": {
+          "va": "0x409f18ec",
+          "bytes": 212
+        },
+        "precapture_main_step": {
+          "va": "0x409f1e4c",
+          "bytes": 856
+        },
+        "precapture_main_rc": {
+          "va": "0x409f24ec",
+          "bytes": 320
+        },
+        "precapture_write_file": {
+          "va": "0x409f262c",
+          "bytes": 1160
+        },
+        "precapture_dcf_ids": {
+          "va": "0x409f7f70",
+          "bytes": 36
+        }
+      },
+      "source_sha256": {
+        "z8precapture/crc32_table.inc": "fe021e684d78717732adddb6c9dde91f6fc6918f18cb0aeccfb349db5511a515",
+        "z8precapture/firmware.c": "b2320bc917fad7b53030813a4909a5add2aa06d97a2ba293a85e9105ba3fad9c"
+      },
+      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+      "flags": [
+        "--target=aarch64-none-elf",
+        "-O2",
+        "-ffreestanding",
+        "-fno-builtin",
+        "-fno-stack-protector",
+        "-fno-unwind-tables",
+        "-fno-asynchronous-unwind-tables",
+        "-mgeneral-regs-only",
+        "-mstrict-align",
+        "-Wall",
+        "-Wextra",
+        "-Werror"
+      ],
+      "resource": "resources/precapture.bin"
+    },
+    "pixelshift": {
+      "bytes": 130664,
+      "sha256": "20f2aba1615100645b3731ed764008d09ea4b2660e263d19c165d456c5a7dc5b",
+      "symbols": {
+        "$x": {
+          "va": "0x40990000",
+          "bytes": 0
+        },
+        "phase_report": {
+          "va": "0x4099012c",
+          "bytes": 28
+        },
+        "progress": {
+          "va": "0x40990148",
+          "bytes": 20
+        },
+        "reap_stale": {
+          "va": "0x409901e4",
+          "bytes": 264
+        },
+        "psm_worker": {
+          "va": "0x409a4550",
+          "bytes": 1148
+        },
+        "step_text": {
+          "va": "0x409908d4",
+          "bytes": 1904
+        },
+        "result_text": {
+          "va": "0x40990570",
+          "bytes": 868
+        },
+        "ps9_labels": {
+          "va": "0x409af528",
+          "bytes": 552
+        },
+        "modal_text": {
+          "va": "0x40991044",
+          "bytes": 512
+        },
+        "modal_static": {
+          "va": "0x40991244",
+          "bytes": 152
+        },
+        "ps9_status": {
+          "va": "0x409af360",
+          "bytes": 456
+        },
+        "spawn_worker": {
+          "va": "0x409917c8",
+          "bytes": 488
+        },
+        "browser_post": {
+          "va": "0x409a43c4",
+          "bytes": 396
+        },
+        "psm_poll": {
+          "va": "0x4099167c",
+          "bytes": 332
+        },
+        "settle_unclaimed": {
+          "va": "0x40991ba8",
+          "bytes": 132
+        },
+        "discard_block": {
+          "va": "0x409a5b28",
+          "bytes": 12
+        },
+        "browser_save_text": {
+          "va": "0x40991c2c",
+          "bytes": 1368
+        },
+        "browser_release": {
+          "va": "0x40992184",
+          "bytes": 96
+        },
+        "browser_save_text.fonts": {
+          "va": "0x409af76c",
+          "bytes": 24
+        },
+        "browser_status_leaf": {
+          "va": "0x40994420",
+          "bytes": 248
+        },
+        "browser_reset_view": {
+          "va": "0x40994518",
+          "bytes": 132
+        },
+        "browser_bind_text": {
+          "va": "0x4099459c",
+          "bytes": 1216
+        },
+        "browser_bind_text.fonts": {
+          "va": "0x409af784",
+          "bytes": 10
+        },
+        "browser_poll": {
+          "va": "0x40994d34",
+          "bytes": 972
+        },
+        "browser_scan": {
+          "va": "0x40994ca0",
+          "bytes": 148
+        },
+        "browser_status_release": {
+          "va": "0x4099526c",
+          "bytes": 132
+        },
+        "browser_up": {
+          "va": "0x40995648",
+          "bytes": 12
+        },
+        "browser_down": {
+          "va": "0x40995654",
+          "bytes": 12
+        },
+        "psm_crc32.table": {
+          "va": "0x409ad2d0",
+          "bytes": 8192
+        },
+        "camera_job": {
+          "va": "0x40995a48",
+          "bytes": 9732
+        },
+        "lnum": {
+          "va": "0x409a5df8",
+          "bytes": 120
+        },
+        "lstatus": {
+          "va": "0x409a5f58",
+          "bytes": 420
+        },
+        "log_group": {
+          "va": "0x409a61f8",
+          "bytes": 2896
+        },
+        "group_label": {
+          "va": "0x409a6d48",
+          "bytes": 364
+        },
+        "merge_group": {
+          "va": "0x409a6eb4",
+          "bytes": 7440
+        },
+        "lkey": {
+          "va": "0x409a5e70",
+          "bytes": 232
+        },
+        "log_times": {
+          "va": "0x409a8bc4",
+          "bytes": 7828
+        },
+        "lms": {
+          "va": "0x409a60fc",
+          "bytes": 252
+        },
+        "write_log": {
+          "va": "0x409aaa58",
+          "bytes": 700
+        },
+        "ip_alloc": {
+          "va": "0x409983dc",
+          "bytes": 12
+        },
+        "ip_free": {
+          "va": "0x409983e8",
+          "bytes": 16
+        },
+        "ip_open": {
+          "va": "0x409983f8",
+          "bytes": 204
+        },
+        "ip_create": {
+          "va": "0x409984c4",
+          "bytes": 180
+        },
+        "ip_exists": {
+          "va": "0x40998578",
+          "bytes": 180
+        },
+        "ip_rename": {
+          "va": "0x409986e0",
+          "bytes": 228
+        },
+        "ip_close": {
+          "va": "0x409987c4",
+          "bytes": 288
+        },
+        "ip_write": {
+          "va": "0x40998b38",
+          "bytes": 444
+        },
+        "ip_read": {
+          "va": "0x409988e4",
+          "bytes": 596
+        },
+        "ip_remove": {
+          "va": "0x4099862c",
+          "bytes": 180
+        },
+        "ip_cancelled": {
+          "va": "0x40998cf4",
+          "bytes": 48
+        },
+        "io_worker": {
+          "va": "0x40998e48",
+          "bytes": 1596
+        },
+        "ip_phase": {
+          "va": "0x40998d38",
+          "bytes": 20
+        },
+        "ip_ticks": {
+          "va": "0x40998d4c",
+          "bytes": 24
+        },
+        "ip_prefetch": {
+          "va": "0x40998d7c",
+          "bytes": 204
+        },
+        "ip_progress": {
+          "va": "0x40998d24",
+          "bytes": 20
+        },
+        "ip_hz": {
+          "va": "0x40998d64",
+          "bytes": 24
+        },
+        "io_enqueue": {
+          "va": "0x409ab55c",
+          "bytes": 236
+        },
+        "io_copy": {
+          "va": "0x409ab51c",
+          "bytes": 64
+        },
+        "io_fd": {
+          "va": "0x409ab648",
+          "bytes": 356
+        },
+        "tj_zigzag": {
+          "va": "0x409af2d0",
+          "bytes": 64
+        },
+        "tj_symbol": {
+          "va": "0x409ab7ac",
+          "bytes": 376
+        },
+        "tj_cosine": {
+          "va": "0x409af78e",
+          "bytes": 128
+        },
+        "tj_u32": {
+          "va": "0x4099ae1c",
+          "bytes": 68
+        },
+        "gtag": {
+          "va": "0x4099ba9c",
+          "bytes": 1292
+        },
+        "gread": {
+          "va": "0x4099b99c",
+          "bytes": 256
+        },
+        "gstart": {
+          "va": "0x4099bfa8",
+          "bytes": 72
+        },
+        "gnewdir": {
+          "va": "0x4099c6d8",
+          "bytes": 588
+        },
+        "gscan": {
+          "va": "0x4099c924",
+          "bytes": 2700
+        },
+        "gcollect": {
+          "va": "0x4099d3b0",
+          "bytes": 1600
+        },
+        "nx_parse": {
+          "va": "0x4099f98c",
+          "bytes": 1212
+        },
+        "nx_value": {
+          "va": "0x4099fe48",
+          "bytes": 116
+        },
+        "nx_read": {
+          "va": "0x4099f880",
+          "bytes": 268
+        },
+        "nx_mn_head": {
+          "va": "0x409af310",
+          "bytes": 18
+        },
+        "nx_same": {
+          "va": "0x4099febc",
+          "bytes": 300
+        },
+        "nx_ni_head": {
+          "va": "0x409af322",
+          "bytes": 18
+        },
+        "nx_edit": {
+          "va": "0x4099ffe8",
+          "bytes": 2524
+        },
+        "nx_walk": {
+          "va": "0x409a09c4",
+          "bytes": 892
+        },
+        "nx_unit": {
+          "va": "0x409af80e",
+          "bytes": 14
+        },
+        "nx_take": {
+          "va": "0x409ab924",
+          "bytes": 452
+        },
+        "nx_set": {
+          "va": "0x409abe74",
+          "bytes": 384
+        },
+        "nx_scale_rationals": {
+          "va": "0x409abcbc",
+          "bytes": 124
+        },
+        "nx_set_bytes": {
+          "va": "0x409abae8",
+          "bytes": 308
+        },
+        "nx_drop": {
+          "va": "0x409abc1c",
+          "bytes": 160
+        },
+        "nx_with_crc": {
+          "va": "0x409abd38",
+          "bytes": 224
+        },
+        "nx_set_inline": {
+          "va": "0x409abe18",
+          "bytes": 92
+        },
+        "nx_write_ifd": {
+          "va": "0x409ac158",
+          "bytes": 3048
+        },
+        "nx_align": {
+          "va": "0x409acd40",
+          "bytes": 308
+        },
+        "nx_out_copy": {
+          "va": "0x409ace74",
+          "bytes": 312
+        },
+        "nx_flush": {
+          "va": "0x409acfac",
+          "bytes": 104
+        },
+        "prefix_table.counts": {
+          "va": "0x409afe60",
+          "bytes": 8
+        },
+        "prefix_table.categories": {
+          "va": "0x409af81c",
+          "bytes": 15
+        },
+        "prefix_table": {
+          "va": "0x409a13e8",
+          "bytes": 168
+        },
+        "byte_order": {
+          "va": "0x409a2060",
+          "bytes": 108
+        },
+        "value_at": {
+          "va": "0x409a282c",
+          "bytes": 552
+        },
+        "nikon_metadata": {
+          "va": "0x409a20cc",
+          "bytes": 1888
+        },
+        "read_data": {
+          "va": "0x409a1f60",
+          "bytes": 256
+        },
+        "slow_symbol": {
+          "va": "0x409ad014",
+          "bytes": 700
+        },
+        "merge_row_impl": {
+          "va": "0x409a36a4",
+          "bytes": 1648
+        },
+        "blue_origin": {
+          "va": "0x409a430c",
+          "bytes": 184
+        },
+        "allocate": {
+          "va": "0x409a49cc",
+          "bytes": 20
+        },
+        "release": {
+          "va": "0x409a49e0",
+          "bytes": 16
+        },
+        "open_file": {
+          "va": "0x409a49f0",
+          "bytes": 260
+        },
+        "read_at": {
+          "va": "0x409a4af4",
+          "bytes": 276
+        },
+        "create_file": {
+          "va": "0x409a4c08",
+          "bytes": 160
+        },
+        "write_at": {
+          "va": "0x409a4ca8",
+          "bytes": 260
+        },
+        "close_file": {
+          "va": "0x409a4dac",
+          "bytes": 116
+        },
+        "exists": {
+          "va": "0x409a4e20",
+          "bytes": 40
+        },
+        "rename_file": {
+          "va": "0x409a4e48",
+          "bytes": 88
+        },
+        "remove_file": {
+          "va": "0x409a4ea0",
+          "bytes": 76
+        },
+        "cancelled": {
+          "va": "0x409a4eec",
+          "bytes": 64
+        },
+        "list_files": {
+          "va": "0x409a4f2c",
+          "bytes": 88
+        },
+        "ticks": {
+          "va": "0x409a4f84",
+          "bytes": 8
+        },
+        "ticks_per_second": {
+          "va": "0x409a4f8c",
+          "bytes": 12
+        },
+        "group_report": {
+          "va": "0x409a4f98",
+          "bytes": 28
+        },
+        "native_io_start": {
+          "va": "0x409a4fb4",
+          "bytes": 888
+        },
+        "native_io_join": {
+          "va": "0x409a532c",
+          "bytes": 188
+        },
+        "native_io_wait": {
+          "va": "0x409a53e8",
+          "bytes": 164
+        },
+        "native_io_wake": {
+          "va": "0x409a548c",
+          "bytes": 40
+        },
+        "browser_work": {
+          "va": "0x409a54b4",
+          "bytes": 840
+        },
+        "native_listing": {
+          "va": "0x409a57fc",
+          "bytes": 644
+        },
+        "native_io_task": {
+          "va": "0x409a5a80",
+          "bytes": 168
+        },
+        "browser_io": {
+          "va": "0x409a5b34",
+          "bytes": 708
+        },
+        "read_bridge": {
+          "va": "0x409aad14",
+          "bytes": 396
+        },
+        "path_valid": {
+          "va": "0x409ab3b8",
+          "bytes": 280
+        },
+        "same_path": {
+          "va": "0x409ab4d0",
+          "bytes": 76
+        },
+        "choose_output": {
+          "va": "0x409aaea0",
+          "bytes": 376
+        },
+        "out_bridge": {
+          "va": "0x409ab018",
+          "bytes": 292
+        },
+        "out_flush": {
+          "va": "0x409ab13c",
+          "bytes": 248
+        },
+        "row_bridge": {
+          "va": "0x409ab234",
+          "bytes": 332
+        },
+        "cancel_bridge": {
+          "va": "0x409ab380",
+          "bytes": 56
+        },
+        "nx_out": {
+          "va": "0x409abff4",
+          "bytes": 356
+        },
+        "$d": {
+          "va": "0x409afe60",
+          "bytes": 0
+        },
+        "ps9_runtime_layout": {
+          "va": "0x409af334",
+          "bytes": 40
+        },
+        "psm_io_error": {
+          "va": "0x409900b0",
+          "bytes": 8
+        },
+        "memcpy": {
+          "va": "0x409900b8",
+          "bytes": 28
+        },
+        "memset": {
+          "va": "0x409900d4",
+          "bytes": 84
+        },
+        "psm_list_entry": {
+          "va": "0x40990128",
+          "bytes": 4
+        },
+        "psm_job_complete": {
+          "va": "0x4099015c",
+          "bytes": 4
+        },
+        "psm_power_settings": {
+          "va": "0x40990160",
+          "bytes": 4
+        },
+        "psm_job_posted": {
+          "va": "0x40990164",
+          "bytes": 4
+        },
+        "psm_worker_spawned": {
+          "va": "0x40990168",
+          "bytes": 4
+        },
+        "psm_job_claimed": {
+          "va": "0x4099016c",
+          "bytes": 4
+        },
+        "psm_job_unclaimed": {
+          "va": "0x40990170",
+          "bytes": 4
+        },
+        "psm_job_abandoned": {
+          "va": "0x40990174",
+          "bytes": 4
+        },
+        "ps8_io_timeout": {
+          "va": "0x40990178",
+          "bytes": 4
+        },
+        "psm_photo_entry": {
+          "va": "0x4099017c",
+          "bytes": 104
+        },
+        "psm_photo_refresh": {
+          "va": "0x409902ec",
+          "bytes": 104
+        },
+        "ps11_static": {
+          "va": "0x40990354",
+          "bytes": 4
+        },
+        "psm_modal_refresh": {
+          "va": "0x40990358",
+          "bytes": 536
+        },
+        "psm_modal_entry": {
+          "va": "0x409912dc",
+          "bytes": 928
+        },
+        "psm_exit_settled": {
+          "va": "0x409919b0",
+          "bytes": 4
+        },
+        "psm_modal_exit": {
+          "va": "0x409919b4",
+          "bytes": 500
+        },
+        "psm_modal_action": {
+          "va": "0x409921e4",
+          "bytes": 268
+        },
+        "psm_modal_ok": {
+          "va": "0x409922f0",
+          "bytes": 128
+        },
+        "psm_menu_available": {
+          "va": "0x40992370",
+          "bytes": 104
+        },
+        "psm_menu_available_all": {
+          "va": "0x409923d8",
+          "bytes": 112
+        },
+        "psm_menu_action": {
+          "va": "0x40990000",
+          "bytes": 172
+        },
+        "psm_menu_action_all": {
+          "va": "0x40992448",
+          "bytes": 76
+        },
+        "ps8_browser_prepared": {
+          "va": "0x40992494",
+          "bytes": 4
+        },
+        "ps8_thumbnail_draw": {
+          "va": "0x40992498",
+          "bytes": 392
+        },
+        "ps8_browser_observe": {
+          "va": "0x40992620",
+          "bytes": 4
+        },
+        "ps8_browser_widgets": {
+          "va": "0x40992624",
+          "bytes": 4
+        },
+        "ps8_browser_refresh": {
+          "va": "0x40992628",
+          "bytes": 7672
+        },
+        "ps8_browser_entry": {
+          "va": "0x40994a5c",
+          "bytes": 580
+        },
+        "psb_identity_at": {
+          "va": "0x409997ac",
+          "bytes": 348
+        },
+        "psb_find_identity": {
+          "va": "0x40999908",
+          "bytes": 220
+        },
+        "ps8_browser_exit": {
+          "va": "0x40995100",
+          "bytes": 364
+        },
+        "ps8_browser_event": {
+          "va": "0x409952f0",
+          "bytes": 812
+        },
+        "psb_confirm": {
+          "va": "0x40995660",
+          "bytes": 140
+        },
+        "psb_select_unmerged": {
+          "va": "0x409956ec",
+          "bytes": 316
+        },
+        "psb_toggle": {
+          "va": "0x40995828",
+          "bytes": 228
+        },
+        "psb_back": {
+          "va": "0x4099561c",
+          "bytes": 44
+        },
+        "psb_start": {
+          "va": "0x4099590c",
+          "bytes": 52
+        },
+        "psm_crc32": {
+          "va": "0x40995940",
+          "bytes": 236
+        },
+        "psm_frame_opened": {
+          "va": "0x40995a2c",
+          "bytes": 4
+        },
+        "psm_group_done": {
+          "va": "0x40995a30",
+          "bytes": 4
+        },
+        "psm_camera_job": {
+          "va": "0x40995a34",
+          "bytes": 20
+        },
+        "psm_scan_cards": {
+          "va": "0x4099bff4",
+          "bytes": 1764
+        },
+        "psm_group_mergeable": {
+          "va": "0x409996e4",
+          "bytes": 100
+        },
+        "psm_targets": {
+          "va": "0x4099d9f0",
+          "bytes": 188
+        },
+        "psm_nef_fast_table": {
+          "va": "0x409a12a0",
+          "bytes": 328
+        },
+        "ps8_io_begin": {
+          "va": "0x40998068",
+          "bytes": 884
+        },
+        "ps8_io_end": {
+          "va": "0x4099948c",
+          "bytes": 288
+        },
+        "psm_frame_path": {
+          "va": "0x4099daac",
+          "bytes": 224
+        },
+        "ps8_selected_job": {
+          "va": "0x4099804c",
+          "bytes": 24
+        },
+        "ps8_io_configured": {
+          "va": "0x40998064",
+          "bytes": 4
+        },
+        "ps8_io_platform": {
+          "va": "0x40999484",
+          "bytes": 8
+        },
+        "psb_begin_scan": {
+          "va": "0x409995ac",
+          "bytes": 56
+        },
+        "psb_publish": {
+          "va": "0x409995e4",
+          "bytes": 168
+        },
+        "psb_move": {
+          "va": "0x4099968c",
+          "bytes": 88
+        },
+        "psb_finish": {
+          "va": "0x40999748",
+          "bytes": 100
+        },
+        "ps8_jpeg_workspace_bytes": {
+          "va": "0x409999e4",
+          "bytes": 8
+        },
+        "ps8_jpeg_decode": {
+          "va": "0x409999ec",
+          "bytes": 4364
+        },
+        "ps8_thumbnail_read": {
+          "va": "0x4099aaf8",
+          "bytes": 804
+        },
+        "psm_probe_metadata": {
+          "va": "0x4099ae60",
+          "bytes": 2876
+        },
+        "psm_group_reject": {
+          "va": "0x4099bff0",
+          "bytes": 4
+        },
+        "psm_group_config": {
+          "va": "0x4099db8c",
+          "bytes": 4364
+        },
+        "nefx_plan": {
+          "va": "0x4099ec98",
+          "bytes": 3048
+        },
+        "nefx_header": {
+          "va": "0x409a0d40",
+          "bytes": 88
+        },
+        "nefx_row": {
+          "va": "0x409a0d98",
+          "bytes": 1272
+        },
+        "nefx_size": {
+          "va": "0x409a1290",
+          "bytes": 16
+        },
+        "psm_nef_open": {
+          "va": "0x409a1490",
+          "bytes": 2768
+        },
+        "psm_nef_row": {
+          "va": "0x409a2a54",
+          "bytes": 1644
+        },
+        "psm_validate": {
+          "va": "0x409a30c0",
+          "bytes": 1268
+        },
+        "psm_scratch_size": {
+          "va": "0x409a35b4",
+          "bytes": 64
+        },
+        "psm_merge_row": {
+          "va": "0x409a35f4",
+          "bytes": 140
+        },
+        "psm_merge_row_validated": {
+          "va": "0x409a3680",
+          "bytes": 36
+        },
+        "psm_merge_row_af": {
+          "va": "0x409a3d14",
+          "bytes": 44
+        },
+        "ps8_af_window_bytes": {
+          "va": "0x409a3d40",
+          "bytes": 92
+        },
+        "ps8_af_window_init": {
+          "va": "0x409a3d9c",
+          "bytes": 348
+        },
+        "ps8_af_render": {
+          "va": "0x409a3ef8",
+          "bytes": 1044
+        }
+      },
+      "source_sha256": {
+        "z8pixelshift/src/af_unit.c": "849d3b4a1fc6f640b5a054b8310960ccfb28e8a52af05131d6c98a1909909ddf",
+        "z8pixelshift/src/af_window.c": "feea881f3536922175b910343d0797fbaff61675845398a83dd5e1f53f1a90e9",
+        "z8pixelshift/src/af_window.h": "25b0f5a1dbb87415ef1849dcb4f72043afa0cd70a6d16268a3783e5ed0e7def8",
+        "z8pixelshift/src/afrow.c": "7a4496fbfa25cd78348e7d1aad73d65ee5fee99ae30464fe54085fb54735e23b",
+        "z8pixelshift/src/afrow.h": "5fe02834f79a14f9a1fe6af2a974052a82956ce1c33a514940ce9ce7e053e5f5",
+        "z8pixelshift/src/afrow_fma_a64.c": "d445299e0afd00bc7333ae83c6a17444ba00428dfa2b52092f79848cb054c6f3",
+        "z8pixelshift/src/browser.c": "2799bcd0bee4734ebe434da3ff9aa626aa5325f1867299b3e6d78567e2e918b4",
+        "z8pixelshift/src/browser.h": "b471e2b518c54c77b5aa1b524a72739f5c6e8feca5d9e49eee6b7f21cdb9c1eb",
+        "z8pixelshift/src/browser_fw.inc": "6b39ca1fd868b30227a55f51819c15faae82227bbb12bb05a59185d1db3f1613",
+        "z8pixelshift/src/crc32_slice8.inc": "1db3afca85d3037f54687f807bce63d52e65046873811ed4a8082c62e400f047",
+        "z8pixelshift/src/firmware.c": "091726c7034954283a6c5d0c330f474577f7e1688cf6aff0632aa9bdad12158c",
+        "z8pixelshift/src/group.c": "74e4ca4d56be1102b8acc9752eac5e746a05cdc6f1eef103dd7b01a826a57238",
+        "z8pixelshift/src/group.h": "3203a35a4ffc8e28552d9f586690a3cffc334bd074a98155162ba0225810d545",
+        "z8pixelshift/src/io_pipe.c": "69970e18aeea1ca057c73dd48267896057cdfe7fe3dd555070a75f7d3577b2e7",
+        "z8pixelshift/src/io_pipe.h": "ca0186d181f3b1420de9780ea9aad729c1ed6c6f32c512817bba88ae2495a0aa",
+        "z8pixelshift/src/job.c": "a2abff5dab0aac0f88b36b81e698f5bf3fc9f5a2c30a4a3b580212a15f968ced",
+        "z8pixelshift/src/job.h": "2337bf56e453d2fbfa64d5f6d00aa1d9d653a5c60b9904cb936937e4a20eac5d",
+        "z8pixelshift/src/nef.c": "4f77bbf14fe8e9fc47e6fc2511d6bfc2a84c9a40ca7c9115456055488d1b4ccf",
+        "z8pixelshift/src/nef.h": "aa19ab0e2c69dd90f7ad0f125ca01bd05ea4f05121e5344905517b28fb534f7c",
+        "z8pixelshift/src/nefx.c": "5833ac5f1983962f4144a461e9156ccfd7f80bf25bdb12cc112f1b7ee5a6a675",
+        "z8pixelshift/src/nefx.h": "62ced5d77b387890b09cc933f8c7f6e8a84698aa60f0a086c077aef988e7aaab",
+        "z8pixelshift/src/ps8.c": "dbd262cd46e99847ba91261dcf0461e27302725cff52d53b7b855d0f15720cff",
+        "z8pixelshift/src/psm.c": "a82467072a66c278251630bf1e1c9784f6deee37274a8efdcc61bbc416fcd8bd",
+        "z8pixelshift/src/psm.h": "8900fe10fea91f8874b5733199f5bf31fc68d26604b10733633383fbc07316c4",
+        "z8pixelshift/src/thumbnail.c": "56939f4a30cc83b462d0e575adcca73526e232015915be48d5bbc677f9ee16ae",
+        "z8pixelshift/src/thumbnail.h": "c382ba1cd37887b6eae221259781d70ace3ead474a3d35af39f7f58b8fd74941",
+        "z8pixelshift/src/ui_strings.h": "789da50ec0dd1ff5ff0de50784d3f1e3badf1320f22362d4767d13e29c1f558b"
+      },
+      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+      "flags": [
+        "--target=aarch64-none-elf",
+        "-O2",
+        "-ffreestanding",
+        "-fno-builtin",
+        "-fno-stack-protector",
+        "-fno-unwind-tables",
+        "-fno-asynchronous-unwind-tables",
+        "-mgeneral-regs-only",
+        "-mstrict-align",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-DPS11_REVIEW_LAYOUT=0x409ec800ull"
+      ],
+      "resource": "resources/pixelshift.bin"
+    },
+    "pixelshift-af": {
+      "bytes": 968,
+      "sha256": "b48022fe904e903f2f37fc86184eb611a0862a2da7d05a52750a63e9569bd3e7",
+      "symbols": {
+        "$d": {
+          "va": "0x409d83b0",
+          "bytes": 0
+        },
+        "$x": {
+          "va": "0x409d8290",
+          "bytes": 0
+        },
+        "ps8_af_one_batch": {
+          "va": "0x409d8000",
+          "bytes": 656
+        },
+        "ps8_af_pair": {
+          "va": "0x409d8290",
+          "bytes": 116
+        },
+        "ps8_af_pair_batch": {
+          "va": "0x409d8304",
+          "bytes": 164
+        },
+        "fma": {
+          "va": "0x409d83a8",
+          "bytes": 8
+        }
+      },
+      "source_sha256": {
+        "z8pixelshift/src/af_unit.c": "849d3b4a1fc6f640b5a054b8310960ccfb28e8a52af05131d6c98a1909909ddf",
+        "z8pixelshift/src/af_window.c": "feea881f3536922175b910343d0797fbaff61675845398a83dd5e1f53f1a90e9",
+        "z8pixelshift/src/af_window.h": "25b0f5a1dbb87415ef1849dcb4f72043afa0cd70a6d16268a3783e5ed0e7def8",
+        "z8pixelshift/src/afrow.c": "7a4496fbfa25cd78348e7d1aad73d65ee5fee99ae30464fe54085fb54735e23b",
+        "z8pixelshift/src/afrow.h": "5fe02834f79a14f9a1fe6af2a974052a82956ce1c33a514940ce9ce7e053e5f5",
+        "z8pixelshift/src/afrow_fma_a64.c": "d445299e0afd00bc7333ae83c6a17444ba00428dfa2b52092f79848cb054c6f3",
+        "z8pixelshift/src/browser.c": "2799bcd0bee4734ebe434da3ff9aa626aa5325f1867299b3e6d78567e2e918b4",
+        "z8pixelshift/src/browser.h": "b471e2b518c54c77b5aa1b524a72739f5c6e8feca5d9e49eee6b7f21cdb9c1eb",
+        "z8pixelshift/src/browser_fw.inc": "6b39ca1fd868b30227a55f51819c15faae82227bbb12bb05a59185d1db3f1613",
+        "z8pixelshift/src/crc32_slice8.inc": "1db3afca85d3037f54687f807bce63d52e65046873811ed4a8082c62e400f047",
+        "z8pixelshift/src/firmware.c": "091726c7034954283a6c5d0c330f474577f7e1688cf6aff0632aa9bdad12158c",
+        "z8pixelshift/src/group.c": "74e4ca4d56be1102b8acc9752eac5e746a05cdc6f1eef103dd7b01a826a57238",
+        "z8pixelshift/src/group.h": "3203a35a4ffc8e28552d9f586690a3cffc334bd074a98155162ba0225810d545",
+        "z8pixelshift/src/io_pipe.c": "69970e18aeea1ca057c73dd48267896057cdfe7fe3dd555070a75f7d3577b2e7",
+        "z8pixelshift/src/io_pipe.h": "ca0186d181f3b1420de9780ea9aad729c1ed6c6f32c512817bba88ae2495a0aa",
+        "z8pixelshift/src/job.c": "a2abff5dab0aac0f88b36b81e698f5bf3fc9f5a2c30a4a3b580212a15f968ced",
+        "z8pixelshift/src/job.h": "2337bf56e453d2fbfa64d5f6d00aa1d9d653a5c60b9904cb936937e4a20eac5d",
+        "z8pixelshift/src/nef.c": "4f77bbf14fe8e9fc47e6fc2511d6bfc2a84c9a40ca7c9115456055488d1b4ccf",
+        "z8pixelshift/src/nef.h": "aa19ab0e2c69dd90f7ad0f125ca01bd05ea4f05121e5344905517b28fb534f7c",
+        "z8pixelshift/src/nefx.c": "5833ac5f1983962f4144a461e9156ccfd7f80bf25bdb12cc112f1b7ee5a6a675",
+        "z8pixelshift/src/nefx.h": "62ced5d77b387890b09cc933f8c7f6e8a84698aa60f0a086c077aef988e7aaab",
+        "z8pixelshift/src/ps8.c": "dbd262cd46e99847ba91261dcf0461e27302725cff52d53b7b855d0f15720cff",
+        "z8pixelshift/src/psm.c": "a82467072a66c278251630bf1e1c9784f6deee37274a8efdcc61bbc416fcd8bd",
+        "z8pixelshift/src/psm.h": "8900fe10fea91f8874b5733199f5bf31fc68d26604b10733633383fbc07316c4",
+        "z8pixelshift/src/thumbnail.c": "56939f4a30cc83b462d0e575adcca73526e232015915be48d5bbc677f9ee16ae",
+        "z8pixelshift/src/thumbnail.h": "c382ba1cd37887b6eae221259781d70ace3ead474a3d35af39f7f58b8fd74941",
+        "z8pixelshift/src/ui_strings.h": "789da50ec0dd1ff5ff0de50784d3f1e3badf1320f22362d4767d13e29c1f558b"
+      },
+      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+      "flags": [
+        "--target=aarch64-none-elf",
+        "-O2",
+        "-ffreestanding",
+        "-fno-builtin",
+        "-fno-stack-protector",
+        "-fno-unwind-tables",
+        "-fno-asynchronous-unwind-tables",
+        "-mstrict-align",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-ffp-contract=off"
+      ],
+      "resource": "resources/pixelshift-af.bin"
+    },
+    "opengate": {
+      "bytes": 32576,
+      "sha256": "12f6c719453f4f67414b2ad9d64c9a7ed6b4b8f29d017572c03407c1f3cf7187",
+      "symbols": {
+        "configuration_hook": {
+          "va": "0x40960000",
+          "bytes": 0
+        },
+        "og_policy_hook": {
+          "va": "0x409604b0",
+          "bytes": 0
+        },
+        "driver_hook": {
+          "va": "0x40960150",
+          "bytes": 0
+        },
+        "plan_height_hook": {
+          "va": "0x409601a0",
+          "bytes": 0
+        },
+        "frontend_block_hook": {
+          "va": "0x409601e0",
+          "bytes": 0
+        },
+        "size_hook": {
+          "va": "0x40960220",
+          "bytes": 0
+        },
+        "inner_hook": {
+          "va": "0x40960250",
+          "bytes": 0
+        },
+        "rate_hook": {
+          "va": "0x40960290",
+          "bytes": 0
+        },
+        "record_hook": {
+          "va": "0x409602d0",
+          "bytes": 0
+        },
+        "nrmt_hook": {
+          "va": "0x40960320",
+          "bytes": 0
+        },
+        "crop_hook": {
+          "va": "0x40960360",
+          "bytes": 0
+        },
+        "nctg_height_hook": {
+          "va": "0x409603a0",
+          "bytes": 0
+        },
+        "nctg_crop_hook": {
+          "va": "0x409603e0",
+          "bytes": 0
+        },
+        "proxy_sps_hook": {
+          "va": "0x409606c0",
+          "bytes": 0
+        },
+        "proxy_tkhd_hook": {
+          "va": "0x40960810",
+          "bytes": 0
+        },
+        "writer_close_hook": {
+          "va": "0x40960870",
+          "bytes": 0
+        },
+        "playback_begin_hook": {
+          "va": "0x409608c0",
+          "bytes": 0
+        },
+        "playback_capture_hook": {
+          "va": "0x409608f0",
+          "bytes": 0
+        },
+        "playback_fit_hook": {
+          "va": "0x40960a00",
+          "bytes": 0
+        },
+        "view_commit_hook": {
+          "va": "0x40960bd0",
+          "bytes": 0
+        },
+        "proxy_main_height_hook": {
+          "va": "0x40960ce0",
+          "bytes": 0
+        },
+        "zoom_area_hook": {
+          "va": "0x40961090",
+          "bytes": 0
+        },
+        "menu_list_base_hook": {
+          "va": "0x40961160",
+          "bytes": 0
+        },
+        "menu_select_base_hook": {
+          "va": "0x40961168",
+          "bytes": 0
+        },
+        "menu_summary_base_hook": {
+          "va": "0x40961170",
+          "bytes": 0
+        },
+        "menu_list_match_hook": {
+          "va": "0x40961180",
+          "bytes": 0
+        },
+        "menu_summary_match_hook": {
+          "va": "0x409611b0",
+          "bytes": 0
+        },
+        "menu_apply_hook": {
+          "va": "0x40961218",
+          "bytes": 0
+        },
+        "menu_bank_hook": {
+          "va": "0x409612a4",
+          "bytes": 0
+        },
+        "remaining_table_hook": {
+          "va": "0x409612c4",
+          "bytes": 0
+        },
+        "menu_summary_draw_hook": {
+          "va": "0x409612e8",
+          "bytes": 0
+        },
+        "film_icon_hook": {
+          "va": "0x40961388",
+          "bytes": 0
+        },
+        "fx_icon_hook": {
+          "va": "0x409613c4",
+          "bytes": 0
+        },
+        "setting_normal_hook": {
+          "va": "0x40961420",
+          "bytes": 0
+        },
+        "setting_bank_normal_hook": {
+          "va": "0x40961490",
+          "bytes": 0
+        },
+        "menu_capture_cache_hook": {
+          "va": "0x40961520",
+          "bytes": 0
+        },
+        "zoom_display_bounds_hook": {
+          "va": "0x409616b0",
+          "bytes": 0
+        },
+        "zoom_display_bounds_observe_hook": {
+          "va": "0x409617c8",
+          "bytes": 0
+        },
+        "i_current_hook": {
+          "va": "0x409617f0",
+          "bytes": 0
+        },
+        "i_dial_current_hook": {
+          "va": "0x40961828",
+          "bytes": 0
+        },
+        "i_dial_apply_hook": {
+          "va": "0x40961860",
+          "bytes": 0
+        },
+        "preview_full_page_hook": {
+          "va": "0x40961960",
+          "bytes": 0
+        },
+        "af_forward_hook": {
+          "va": "0x40961b00",
+          "bytes": 0
+        },
+        "af_inverse_hook": {
+          "va": "0x40961bd0",
+          "bytes": 0
+        },
+        "coordinate_family_hook": {
+          "va": "0x40961ca0",
+          "bytes": 0
+        },
+        "af_geometry_hook": {
+          "va": "0x40961d50",
+          "bytes": 0
+        },
+        "half_plan_hook": {
+          "va": "0x40961e30",
+          "bytes": 0
+        },
+        "half_size_hook": {
+          "va": "0x40961ef0",
+          "bytes": 0
+        },
+        "half_extent_hook": {
+          "va": "0x40961fc0",
+          "bytes": 0
+        },
+        "nav_class_a_hook": {
+          "va": "0x40962090",
+          "bytes": 0
+        },
+        "nav_class_b_hook": {
+          "va": "0x40962130",
+          "bytes": 0
+        },
+        "nav_aspect_a_hook": {
+          "va": "0x409621d0",
+          "bytes": 0
+        },
+        "nav_aspect_b_hook": {
+          "va": "0x40962270",
+          "bytes": 0
+        },
+        "af_local_area_hook": {
+          "va": "0x40962310",
+          "bytes": 0
+        },
+        "af_grid_hook": {
+          "va": "0x409623d0",
+          "bytes": 0
+        },
+        "af_custom_grid_hook": {
+          "va": "0x40962490",
+          "bytes": 0
+        },
+        "af_class1_hook": {
+          "va": "0x40962550",
+          "bytes": 0
+        },
+        "af_class2_hook": {
+          "va": "0x40962610",
+          "bytes": 0
+        },
+        "display_class_hook": {
+          "va": "0x409626d0",
+          "bytes": 0
+        },
+        "display_place_hook": {
+          "va": "0x40962740",
+          "bytes": 0
+        },
+        "display_size_hook": {
+          "va": "0x409627b0",
+          "bytes": 0
+        },
+        "i_list_apply_hook": {
+          "va": "0x409627f0",
+          "bytes": 0
+        },
+        "ds_session_end_hook": {
+          "va": "0x40962810",
+          "bytes": 0
+        },
+        "tier_table_hook": {
+          "va": "0x40962880",
+          "bytes": 0
+        },
+        "boot_reset_hook": {
+          "va": "0x409628c0",
+          "bytes": 0
+        },
+        "og_apply_hook": {
+          "va": "0x40962970",
+          "bytes": 0
+        },
+        "og_compare_exit_hook": {
+          "va": "0x409629a0",
+          "bytes": 0
+        },
+        "ds_session_end_d8_hook": {
+          "va": "0x40962a40",
+          "bytes": 0
+        },
+        "boot_reset_d8_hook": {
+          "va": "0x40962aa0",
+          "bytes": 0
+        },
+        "og_leave_display_hook": {
+          "va": "0x40962ae0",
+          "bytes": 0
+        },
+        "og_aspect_class_hook": {
+          "va": "0x40962c30",
+          "bytes": 0
+        },
+        "og_aspect_class_thumb_hook": {
+          "va": "0x40962c50",
+          "bytes": 0
+        },
+        "list_hide_hook": {
+          "va": "0x40962d30",
+          "bytes": 0
+        },
+        "ft_cursor_hook": {
+          "va": "0x40962d60",
+          "bytes": 0
+        },
+        "ft_refresh_hook": {
+          "va": "0x40962d84",
+          "bytes": 0
+        },
+        "ft_ok_hook": {
+          "va": "0x40962ffc",
+          "bytes": 0
+        },
+        "setting_normal_e1_hook": {
+          "va": "0x409631a0",
+          "bytes": 0
+        },
+        "i_apply_q3_dial_hook": {
+          "va": "0x409632b0",
+          "bytes": 0
+        },
+        "i_apply_q3_list_hook": {
+          "va": "0x409632b8",
+          "bytes": 0
+        },
+        "im_dial_hook": {
+          "va": "0x40963390",
+          "bytes": 0
+        },
+        "im_grid_hook": {
+          "va": "0x409633d0",
+          "bytes": 0
+        },
+        "im_selected_hook": {
+          "va": "0x40963410",
+          "bytes": 0
+        },
+        "im_cancel_hook": {
+          "va": "0x40963450",
+          "bytes": 0
+        },
+        "im_dial_count_hook": {
+          "va": "0x40963490",
+          "bytes": 0
+        },
+        "im_wrap_count_hook": {
+          "va": "0x4096349c",
+          "bytes": 0
+        },
+        "menu_icon_hook": {
+          "va": "0x409634e0",
+          "bytes": 0
+        },
+        "lv_icon_hook": {
+          "va": "0x40963504",
+          "bytes": 0
+        },
+        "lv_diff_hook": {
+          "va": "0x40963548",
+          "bytes": 0
+        },
+        "og_icon_idx_hook": {
+          "va": "0x40963588",
+          "bytes": 0
+        },
+        "og_icon_val_hook": {
+          "va": "0x409635c4",
+          "bytes": 0
+        },
+        "boot_reset_e1_hook": {
+          "va": "0x40963600",
+          "bytes": 0
+        },
+        "configuration_e1_hook": {
+          "va": "0x40963630",
+          "bytes": 0
+        },
+        "view_commit_e1_hook": {
+          "va": "0x40963740",
+          "bytes": 0
+        },
+        "h14_readout_hook": {
+          "va": "0x409637b0",
+          "bytes": 0
+        },
+        "h14_inner_hook": {
+          "va": "0x4096383c",
+          "bytes": 0
+        },
+        "h14_active_hook": {
+          "va": "0x409638c0",
+          "bytes": 0
+        },
+        "h14_route_hook": {
+          "va": "0x40963944",
+          "bytes": 0
+        },
+        "half_plan_e1_hook": {
+          "va": "0x40963a00",
+          "bytes": 0
+        },
+        "h14_coordinates_hook": {
+          "va": "0x40963a90",
+          "bytes": 0
+        },
+        "h14_crop_hook": {
+          "va": "0x40963b88",
+          "bytes": 0
+        },
+        "h14_frame_height_hook": {
+          "va": "0x40963c40",
+          "bytes": 0
+        },
+        "h14_nctg_height_hook": {
+          "va": "0x40963d00",
+          "bytes": 0
+        },
+        "nctg_crop_e1_hook": {
+          "va": "0x40963d8c",
+          "bytes": 0
+        },
+        "h14_main_height_hook": {
+          "va": "0x40963e40",
+          "bytes": 0
+        },
+        "og_icon_records_hook": {
+          "va": "0x40963ed0",
+          "bytes": 0
+        },
+        "og_icon_png_hook": {
+          "va": "0x40963f10",
+          "bytes": 0
+        },
+        "ft_ctrl_w22_hook": {
+          "va": "0x40966f10",
+          "bytes": 0
+        },
+        "ft_ctrl_w8_hook": {
+          "va": "0x40966f2c",
+          "bytes": 0
+        },
+        "ft_ctrl_w21_hook": {
+          "va": "0x40966f48",
+          "bytes": 0
+        },
+        "tone_ok_ctrl_hook": {
+          "va": "0x40966f70",
+          "bytes": 0
+        },
+        "ft_star_hook": {
+          "va": "0x40967060",
+          "bytes": 0
+        },
+        "og_front_low_hook": {
+          "va": "0x4096719c",
+          "bytes": 0
+        },
+        "og_param_low_hook": {
+          "va": "0x409671b8",
+          "bytes": 0
+        },
+        "og_table_ce8_low_hook": {
+          "va": "0x409671d8",
+          "bytes": 0
+        },
+        "og_table_db0_low_hook": {
+          "va": "0x409671f8",
+          "bytes": 0
+        },
+        "og_table_ea8_low_hook": {
+          "va": "0x40967218",
+          "bytes": 0
+        },
+        "og_coord_low_hook": {
+          "va": "0x40967238",
+          "bytes": 0
+        },
+        "og_d980_low_hook": {
+          "va": "0x40967258",
+          "bytes": 0
+        },
+        "film_icon_e2_hook": {
+          "va": "0x409672b0",
+          "bytes": 0
+        },
+        "fx_icon_e2_hook": {
+          "va": "0x40967318",
+          "bytes": 0
+        },
+        "playback_capture_e2_hook": {
+          "va": "0x40967370",
+          "bytes": 0
+        },
+        "setting_bank_normal_e2_hook": {
+          "va": "0x409674a0",
+          "bytes": 0
+        },
+        "im_ft_icon_hook": {
+          "va": "0x40967540",
+          "bytes": 0
+        },
+        "cond_never_hook": {
+          "va": "0x40967580",
+          "bytes": 0
+        },
+        "fs_title_hook": {
+          "va": "0x409675a0",
+          "bytes": 0
+        },
+        "ft_refresh3_hook": {
+          "va": "0x40967820",
+          "bytes": 0
+        },
+        "tone_cursor_hook": {
+          "va": "0x409678e0",
+          "bytes": 0
+        },
+        "strip32_hook": {
+          "va": "0x40967920",
+          "bytes": 0
+        },
+        "h14_readout_e4_hook": {
+          "va": "0x40967970",
+          "bytes": 0
+        },
+        "configuration_e4_hook": {
+          "va": "0x409679a0",
+          "bytes": 0
+        },
+        "driver_class2_e4_hook": {
+          "va": "0x40967ac0",
+          "bytes": 0
+        },
+        "og_front_e4_hook": {
+          "va": "0x40967b20",
+          "bytes": 0
+        },
+        "h14_coordinates_e4_hook": {
+          "va": "0x40967b80",
+          "bytes": 0
+        },
+        "raw_source_e4_hook": {
+          "va": "0x40967bf0",
+          "bytes": 0
+        },
+        "h14_inner_e4_hook": {
+          "va": "0x40967c88",
+          "bytes": 0
+        },
+        "h14_active_e4_hook": {
+          "va": "0x40967d1c",
+          "bytes": 0
+        },
+        "proxy_sps_e4_hook": {
+          "va": "0x40967db0",
           "bytes": 0
         }
       },
       "source_sha256": {
-        "z8patch/src/shared.S": "a6cb118e2af6b998f3212330aa868695c4246cd6d587052d5417c678d9e23a5d"
+        "z8opengate/src/d10_hooks.S": "cdefa30c5d804c95f966410952653dc9ea3d96889de1a1f669d084ab03ae611b",
+        "z8opengate/src/d5_hooks.S": "03c0ec540d6549666b257ee2dfb5a5b1fa1e19b9636e5432d0f9c1f5a917ac17",
+        "z8opengate/src/d6_hooks.S": "08cea97abe8f0ab1a5eb799450d4e7be3afbdbb6f0ff4c04d75cf07934be9a1f",
+        "z8opengate/src/d7_hooks.S": "857c5bd4a94caa61d00f604a17506f3e4d7f6cc85eb61f60a72bef35a68332c6",
+        "z8opengate/src/d8_hooks.S": "1e749d5fd31140a13b6a3923ab1e3f90efea90c72df0a69e697b62b5bf5e029b",
+        "z8opengate/src/d9_hooks.S": "7c4024f20b8a7058918a8043237733fa79c8c5b479a3c87c4f88778a55366079",
+        "z8opengate/src/e1_hooks.S": "c47997f355c57a57f94875a98b5a1b01ab39e1f5018fa69857969e6514f6b230",
+        "z8opengate/src/e2_hooks.S": "842ec611be9253a8a1c48592085d2e595c80c08c5a0a82faea70832e9347ee8b",
+        "z8opengate/src/e3_hooks.S": "acd329e348886f427958eafcea1c6ae9a0f428245088a12085fc1a70145c2613",
+        "z8opengate/src/e4_hooks.S": "86a0e07c0a15bab5cb0ca3eec7e67e31f6c0a5f86bfe441e1ac37a7c525fe58a",
+        "z8opengate/src/menu_repair_hooks.S": "6beac4e8ff0b349c85cb4a5345b049e4d663f0092942f08f870853f3486ec4c4",
+        "z8opengate/src/ui_hooks.S": "a6cdecf231ed5c3ec1f72ac8e946b9bccdecebb78fffafcbfac93e5befd4d3b5"
       },
-      "compiler": "clang version 19.1.7 (/home/runner/work/llvm-project/llvm-project/clang cd708029e0b2869e80abe31ddb175f7c35361f90)",
+      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
       "flags": [
         "-target",
         "aarch64-none-elf",
         "-x",
-        "assembler-with-cpp"
+        "assembler-with-cpp",
+        "-DFULL_OUTPUT=1",
+        "-DWITH_Q3=1",
+        "-DQ3_STASH_RAM=0xa0ff50000",
+        "-DQ3_FINE_TABLE=0x40953000",
+        "-DQ3_BASIC_TABLE=0x409533f0",
+        "-DOG_TIER_DELTA=0x4000"
       ],
-      "resource": "resources/shared.bin"
+      "resource": "resources/opengate.bin"
     },
     "anamorphic": {
       "bytes": 3200,
@@ -402,1633 +2268,6 @@
       ],
       "resource": "resources/log.bin"
     },
-    "opengate": {
-      "bytes": 11568,
-      "sha256": "693269ed8db5066947132e1885bc3063aa070f815995b8a0f009e62c50fc246d",
-      "symbols": {
-        "configuration_hook": {
-          "va": "0x40960000",
-          "bytes": 0
-        },
-        "og_policy_hook": {
-          "va": "0x409604b0",
-          "bytes": 0
-        },
-        "driver_hook": {
-          "va": "0x40960150",
-          "bytes": 0
-        },
-        "plan_height_hook": {
-          "va": "0x409601a0",
-          "bytes": 0
-        },
-        "frontend_block_hook": {
-          "va": "0x409601e0",
-          "bytes": 0
-        },
-        "size_hook": {
-          "va": "0x40960220",
-          "bytes": 0
-        },
-        "inner_hook": {
-          "va": "0x40960250",
-          "bytes": 0
-        },
-        "rate_hook": {
-          "va": "0x40960290",
-          "bytes": 0
-        },
-        "record_hook": {
-          "va": "0x409602d0",
-          "bytes": 0
-        },
-        "nrmt_hook": {
-          "va": "0x40960320",
-          "bytes": 0
-        },
-        "crop_hook": {
-          "va": "0x40960360",
-          "bytes": 0
-        },
-        "nctg_height_hook": {
-          "va": "0x409603a0",
-          "bytes": 0
-        },
-        "nctg_crop_hook": {
-          "va": "0x409603e0",
-          "bytes": 0
-        },
-        "proxy_sps_hook": {
-          "va": "0x409606c0",
-          "bytes": 0
-        },
-        "proxy_tkhd_hook": {
-          "va": "0x40960810",
-          "bytes": 0
-        },
-        "writer_close_hook": {
-          "va": "0x40960870",
-          "bytes": 0
-        },
-        "playback_begin_hook": {
-          "va": "0x409608c0",
-          "bytes": 0
-        },
-        "playback_capture_hook": {
-          "va": "0x409608f0",
-          "bytes": 0
-        },
-        "playback_fit_hook": {
-          "va": "0x40960a00",
-          "bytes": 0
-        },
-        "view_commit_hook": {
-          "va": "0x40960bd0",
-          "bytes": 0
-        },
-        "proxy_main_height_hook": {
-          "va": "0x40960ce0",
-          "bytes": 0
-        },
-        "zoom_area_hook": {
-          "va": "0x40961090",
-          "bytes": 0
-        },
-        "menu_list_base_hook": {
-          "va": "0x40961160",
-          "bytes": 0
-        },
-        "menu_select_base_hook": {
-          "va": "0x40961168",
-          "bytes": 0
-        },
-        "menu_summary_base_hook": {
-          "va": "0x40961170",
-          "bytes": 0
-        },
-        "menu_list_match_hook": {
-          "va": "0x40961180",
-          "bytes": 0
-        },
-        "menu_summary_match_hook": {
-          "va": "0x409611b0",
-          "bytes": 0
-        },
-        "menu_apply_hook": {
-          "va": "0x40961218",
-          "bytes": 0
-        },
-        "menu_bank_hook": {
-          "va": "0x409612a4",
-          "bytes": 0
-        },
-        "remaining_table_hook": {
-          "va": "0x409612c4",
-          "bytes": 0
-        },
-        "menu_summary_draw_hook": {
-          "va": "0x409612e8",
-          "bytes": 0
-        },
-        "film_icon_hook": {
-          "va": "0x40961388",
-          "bytes": 0
-        },
-        "fx_icon_hook": {
-          "va": "0x409613c4",
-          "bytes": 0
-        },
-        "setting_normal_hook": {
-          "va": "0x40961420",
-          "bytes": 0
-        },
-        "setting_bank_normal_hook": {
-          "va": "0x40961490",
-          "bytes": 0
-        },
-        "menu_capture_cache_hook": {
-          "va": "0x40961520",
-          "bytes": 0
-        },
-        "zoom_display_bounds_hook": {
-          "va": "0x409616b0",
-          "bytes": 0
-        },
-        "zoom_display_bounds_observe_hook": {
-          "va": "0x409617c8",
-          "bytes": 0
-        },
-        "i_current_hook": {
-          "va": "0x409617f0",
-          "bytes": 0
-        },
-        "i_dial_current_hook": {
-          "va": "0x40961828",
-          "bytes": 0
-        },
-        "i_dial_apply_hook": {
-          "va": "0x40961860",
-          "bytes": 0
-        },
-        "preview_full_page_hook": {
-          "va": "0x40961960",
-          "bytes": 0
-        },
-        "af_forward_hook": {
-          "va": "0x40961b00",
-          "bytes": 0
-        },
-        "af_inverse_hook": {
-          "va": "0x40961bd0",
-          "bytes": 0
-        },
-        "coordinate_family_hook": {
-          "va": "0x40961ca0",
-          "bytes": 0
-        },
-        "af_geometry_hook": {
-          "va": "0x40961d50",
-          "bytes": 0
-        },
-        "half_plan_hook": {
-          "va": "0x40961e30",
-          "bytes": 0
-        },
-        "half_size_hook": {
-          "va": "0x40961ef0",
-          "bytes": 0
-        },
-        "half_extent_hook": {
-          "va": "0x40961fc0",
-          "bytes": 0
-        },
-        "nav_class_a_hook": {
-          "va": "0x40962090",
-          "bytes": 0
-        },
-        "nav_class_b_hook": {
-          "va": "0x40962130",
-          "bytes": 0
-        },
-        "nav_aspect_a_hook": {
-          "va": "0x409621d0",
-          "bytes": 0
-        },
-        "nav_aspect_b_hook": {
-          "va": "0x40962270",
-          "bytes": 0
-        },
-        "af_local_area_hook": {
-          "va": "0x40962310",
-          "bytes": 0
-        },
-        "af_grid_hook": {
-          "va": "0x409623d0",
-          "bytes": 0
-        },
-        "af_custom_grid_hook": {
-          "va": "0x40962490",
-          "bytes": 0
-        },
-        "af_class1_hook": {
-          "va": "0x40962550",
-          "bytes": 0
-        },
-        "af_class2_hook": {
-          "va": "0x40962610",
-          "bytes": 0
-        },
-        "display_class_hook": {
-          "va": "0x409626d0",
-          "bytes": 0
-        },
-        "display_place_hook": {
-          "va": "0x40962740",
-          "bytes": 0
-        },
-        "display_size_hook": {
-          "va": "0x409627b0",
-          "bytes": 0
-        },
-        "i_list_apply_hook": {
-          "va": "0x409627f0",
-          "bytes": 0
-        },
-        "ds_session_end_hook": {
-          "va": "0x40962810",
-          "bytes": 0
-        },
-        "tier_table_hook": {
-          "va": "0x40962880",
-          "bytes": 0
-        },
-        "boot_reset_hook": {
-          "va": "0x409628c0",
-          "bytes": 0
-        },
-        "og_apply_hook": {
-          "va": "0x40962970",
-          "bytes": 0
-        },
-        "og_compare_exit_hook": {
-          "va": "0x409629a0",
-          "bytes": 0
-        },
-        "ds_session_end_d8_hook": {
-          "va": "0x40962a40",
-          "bytes": 0
-        },
-        "boot_reset_d8_hook": {
-          "va": "0x40962aa0",
-          "bytes": 0
-        },
-        "og_leave_display_hook": {
-          "va": "0x40962ae0",
-          "bytes": 0
-        },
-        "og_aspect_class_hook": {
-          "va": "0x40962c30",
-          "bytes": 0
-        },
-        "og_aspect_class_thumb_hook": {
-          "va": "0x40962c50",
-          "bytes": 0
-        }
-      },
-      "source_sha256": {
-        "z8opengate/src/d10_hooks.S": "37a7352d47cfad0e4363378b6b1eea71b9aaaa8464f03e3f2ea0e0eea13db28e",
-        "z8opengate/src/d5_hooks.S": "03c0ec540d6549666b257ee2dfb5a5b1fa1e19b9636e5432d0f9c1f5a917ac17",
-        "z8opengate/src/d6_hooks.S": "08cea97abe8f0ab1a5eb799450d4e7be3afbdbb6f0ff4c04d75cf07934be9a1f",
-        "z8opengate/src/d7_hooks.S": "857c5bd4a94caa61d00f604a17506f3e4d7f6cc85eb61f60a72bef35a68332c6",
-        "z8opengate/src/d8_hooks.S": "1e749d5fd31140a13b6a3923ab1e3f90efea90c72df0a69e697b62b5bf5e029b",
-        "z8opengate/src/d9_hooks.S": "7c4024f20b8a7058918a8043237733fa79c8c5b479a3c87c4f88778a55366079",
-        "z8opengate/src/menu_repair_hooks.S": "be44f87cfb29cda2fdd9c35da8ff131d1a1fc8f1749bf4a1e9e88a035c2b66fb",
-        "z8opengate/src/ui_hooks.S": "d42854e5eb01fb48051adae5a9c1edfa7adf17ef7535dce31da7964599dcb8b4"
-      },
-      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
-      "flags": [
-        "-target",
-        "aarch64-none-elf",
-        "-x",
-        "assembler-with-cpp",
-        "-DFULL_OUTPUT=1",
-        "-DWITH_Q3=1",
-        "-DQ3_STASH_RAM=0xa0ff50000",
-        "-DQ3_FINE_TABLE=0x40953000",
-        "-DQ3_BASIC_TABLE=0x409533f0",
-        "-DOG_TIER_DELTA=0x4000"
-      ],
-      "resource": "resources/opengate.bin"
-    },
-    "pixelshift": {
-      "bytes": 130520,
-      "sha256": "4c1df43e991014aebe6116b70f3f30dd667c2b0fc00639867494ed004fcbf0bb",
-      "symbols": {
-        "$x": {
-          "va": "0x40990000",
-          "bytes": 0
-        },
-        "phase_report": {
-          "va": "0x4099012c",
-          "bytes": 28
-        },
-        "progress": {
-          "va": "0x40990148",
-          "bytes": 20
-        },
-        "reap_stale": {
-          "va": "0x409901e4",
-          "bytes": 264
-        },
-        "psm_worker": {
-          "va": "0x409a44cc",
-          "bytes": 1148
-        },
-        "step_text": {
-          "va": "0x409908d4",
-          "bytes": 1904
-        },
-        "result_text": {
-          "va": "0x40990570",
-          "bytes": 868
-        },
-        "ps9_labels": {
-          "va": "0x409af4a8",
-          "bytes": 552
-        },
-        "modal_text": {
-          "va": "0x40991044",
-          "bytes": 208
-        },
-        "modal_static": {
-          "va": "0x40991114",
-          "bytes": 152
-        },
-        "ps9_status": {
-          "va": "0x409af2e0",
-          "bytes": 456
-        },
-        "ui_set_text": {
-          "va": "0x409a41a8",
-          "bytes": 408
-        },
-        "spawn_worker": {
-          "va": "0x40991698",
-          "bytes": 488
-        },
-        "browser_post": {
-          "va": "0x409a4340",
-          "bytes": 396
-        },
-        "psm_poll": {
-          "va": "0x4099154c",
-          "bytes": 332
-        },
-        "settle_unclaimed": {
-          "va": "0x40991a78",
-          "bytes": 132
-        },
-        "discard_block": {
-          "va": "0x409a5aa4",
-          "bytes": 12
-        },
-        "browser_save_text": {
-          "va": "0x40991afc",
-          "bytes": 1368
-        },
-        "browser_release": {
-          "va": "0x40992054",
-          "bytes": 96
-        },
-        "browser_save_text.fonts": {
-          "va": "0x409af6ec",
-          "bytes": 24
-        },
-        "browser_status_leaf": {
-          "va": "0x409942f0",
-          "bytes": 248
-        },
-        "browser_reset_view": {
-          "va": "0x409943e8",
-          "bytes": 132
-        },
-        "browser_bind_text": {
-          "va": "0x4099446c",
-          "bytes": 920
-        },
-        "browser_bind_text.fonts": {
-          "va": "0x409af704",
-          "bytes": 10
-        },
-        "browser_poll": {
-          "va": "0x40994a48",
-          "bytes": 972
-        },
-        "browser_status_release": {
-          "va": "0x40994f80",
-          "bytes": 132
-        },
-        "browser_up": {
-          "va": "0x4099542c",
-          "bytes": 12
-        },
-        "browser_down": {
-          "va": "0x40995438",
-          "bytes": 12
-        },
-        "psm_crc32.table": {
-          "va": "0x409ad250",
-          "bytes": 8192
-        },
-        "camera_job": {
-          "va": "0x4099582c",
-          "bytes": 9732
-        },
-        "lnum": {
-          "va": "0x409a5d74",
-          "bytes": 120
-        },
-        "lstatus": {
-          "va": "0x409a5ed4",
-          "bytes": 420
-        },
-        "log_group": {
-          "va": "0x409a6174",
-          "bytes": 2896
-        },
-        "group_label": {
-          "va": "0x409a6cc4",
-          "bytes": 364
-        },
-        "merge_group": {
-          "va": "0x409a6e30",
-          "bytes": 7440
-        },
-        "lkey": {
-          "va": "0x409a5dec",
-          "bytes": 232
-        },
-        "log_times": {
-          "va": "0x409a8b40",
-          "bytes": 7828
-        },
-        "lms": {
-          "va": "0x409a6078",
-          "bytes": 252
-        },
-        "write_log": {
-          "va": "0x409aa9d4",
-          "bytes": 700
-        },
-        "ip_alloc": {
-          "va": "0x409981c0",
-          "bytes": 12
-        },
-        "ip_free": {
-          "va": "0x409981cc",
-          "bytes": 16
-        },
-        "ip_open": {
-          "va": "0x409981dc",
-          "bytes": 204
-        },
-        "ip_create": {
-          "va": "0x409982a8",
-          "bytes": 180
-        },
-        "ip_exists": {
-          "va": "0x4099835c",
-          "bytes": 180
-        },
-        "ip_rename": {
-          "va": "0x409984c4",
-          "bytes": 228
-        },
-        "ip_close": {
-          "va": "0x409985a8",
-          "bytes": 288
-        },
-        "ip_write": {
-          "va": "0x4099891c",
-          "bytes": 444
-        },
-        "ip_read": {
-          "va": "0x409986c8",
-          "bytes": 596
-        },
-        "ip_remove": {
-          "va": "0x40998410",
-          "bytes": 180
-        },
-        "ip_cancelled": {
-          "va": "0x40998ad8",
-          "bytes": 48
-        },
-        "io_worker": {
-          "va": "0x40998c2c",
-          "bytes": 1596
-        },
-        "ip_phase": {
-          "va": "0x40998b1c",
-          "bytes": 20
-        },
-        "ip_ticks": {
-          "va": "0x40998b30",
-          "bytes": 24
-        },
-        "ip_prefetch": {
-          "va": "0x40998b60",
-          "bytes": 204
-        },
-        "ip_progress": {
-          "va": "0x40998b08",
-          "bytes": 20
-        },
-        "ip_hz": {
-          "va": "0x40998b48",
-          "bytes": 24
-        },
-        "io_enqueue": {
-          "va": "0x409ab4d8",
-          "bytes": 236
-        },
-        "io_copy": {
-          "va": "0x409ab498",
-          "bytes": 64
-        },
-        "io_fd": {
-          "va": "0x409ab5c4",
-          "bytes": 356
-        },
-        "tj_zigzag": {
-          "va": "0x409af250",
-          "bytes": 64
-        },
-        "tj_symbol": {
-          "va": "0x409ab728",
-          "bytes": 376
-        },
-        "tj_cosine": {
-          "va": "0x409af70e",
-          "bytes": 128
-        },
-        "tj_u32": {
-          "va": "0x4099ac00",
-          "bytes": 68
-        },
-        "gtag": {
-          "va": "0x4099b880",
-          "bytes": 1292
-        },
-        "gread": {
-          "va": "0x4099b780",
-          "bytes": 256
-        },
-        "gstart": {
-          "va": "0x4099bd8c",
-          "bytes": 72
-        },
-        "gnewdir": {
-          "va": "0x4099c4bc",
-          "bytes": 588
-        },
-        "gscan": {
-          "va": "0x4099c708",
-          "bytes": 2700
-        },
-        "gcollect": {
-          "va": "0x4099d194",
-          "bytes": 1600
-        },
-        "nx_parse": {
-          "va": "0x4099f770",
-          "bytes": 1212
-        },
-        "nx_value": {
-          "va": "0x4099fc2c",
-          "bytes": 116
-        },
-        "nx_read": {
-          "va": "0x4099f664",
-          "bytes": 268
-        },
-        "nx_mn_head": {
-          "va": "0x409af290",
-          "bytes": 18
-        },
-        "nx_same": {
-          "va": "0x4099fca0",
-          "bytes": 300
-        },
-        "nx_ni_head": {
-          "va": "0x409af2a2",
-          "bytes": 18
-        },
-        "nx_edit": {
-          "va": "0x4099fdcc",
-          "bytes": 2524
-        },
-        "nx_walk": {
-          "va": "0x409a07a8",
-          "bytes": 892
-        },
-        "nx_unit": {
-          "va": "0x409af78e",
-          "bytes": 14
-        },
-        "nx_take": {
-          "va": "0x409ab8a0",
-          "bytes": 452
-        },
-        "nx_set": {
-          "va": "0x409abdf0",
-          "bytes": 384
-        },
-        "nx_scale_rationals": {
-          "va": "0x409abc38",
-          "bytes": 124
-        },
-        "nx_set_bytes": {
-          "va": "0x409aba64",
-          "bytes": 308
-        },
-        "nx_drop": {
-          "va": "0x409abb98",
-          "bytes": 160
-        },
-        "nx_with_crc": {
-          "va": "0x409abcb4",
-          "bytes": 224
-        },
-        "nx_set_inline": {
-          "va": "0x409abd94",
-          "bytes": 92
-        },
-        "nx_write_ifd": {
-          "va": "0x409ac0d4",
-          "bytes": 3048
-        },
-        "nx_align": {
-          "va": "0x409accbc",
-          "bytes": 308
-        },
-        "nx_out_copy": {
-          "va": "0x409acdf0",
-          "bytes": 312
-        },
-        "nx_flush": {
-          "va": "0x409acf28",
-          "bytes": 104
-        },
-        "prefix_table.counts": {
-          "va": "0x409afdd0",
-          "bytes": 8
-        },
-        "prefix_table.categories": {
-          "va": "0x409af79c",
-          "bytes": 15
-        },
-        "prefix_table": {
-          "va": "0x409a11cc",
-          "bytes": 168
-        },
-        "byte_order": {
-          "va": "0x409a1e44",
-          "bytes": 108
-        },
-        "value_at": {
-          "va": "0x409a2610",
-          "bytes": 552
-        },
-        "nikon_metadata": {
-          "va": "0x409a1eb0",
-          "bytes": 1888
-        },
-        "read_data": {
-          "va": "0x409a1d44",
-          "bytes": 256
-        },
-        "slow_symbol": {
-          "va": "0x409acf90",
-          "bytes": 700
-        },
-        "merge_row_impl": {
-          "va": "0x409a3488",
-          "bytes": 1648
-        },
-        "blue_origin": {
-          "va": "0x409a40f0",
-          "bytes": 184
-        },
-        "allocate": {
-          "va": "0x409a4948",
-          "bytes": 20
-        },
-        "release": {
-          "va": "0x409a495c",
-          "bytes": 16
-        },
-        "open_file": {
-          "va": "0x409a496c",
-          "bytes": 260
-        },
-        "read_at": {
-          "va": "0x409a4a70",
-          "bytes": 276
-        },
-        "create_file": {
-          "va": "0x409a4b84",
-          "bytes": 160
-        },
-        "write_at": {
-          "va": "0x409a4c24",
-          "bytes": 260
-        },
-        "close_file": {
-          "va": "0x409a4d28",
-          "bytes": 116
-        },
-        "exists": {
-          "va": "0x409a4d9c",
-          "bytes": 40
-        },
-        "rename_file": {
-          "va": "0x409a4dc4",
-          "bytes": 88
-        },
-        "remove_file": {
-          "va": "0x409a4e1c",
-          "bytes": 76
-        },
-        "cancelled": {
-          "va": "0x409a4e68",
-          "bytes": 64
-        },
-        "list_files": {
-          "va": "0x409a4ea8",
-          "bytes": 88
-        },
-        "ticks": {
-          "va": "0x409a4f00",
-          "bytes": 8
-        },
-        "ticks_per_second": {
-          "va": "0x409a4f08",
-          "bytes": 12
-        },
-        "group_report": {
-          "va": "0x409a4f14",
-          "bytes": 28
-        },
-        "native_io_start": {
-          "va": "0x409a4f30",
-          "bytes": 888
-        },
-        "native_io_join": {
-          "va": "0x409a52a8",
-          "bytes": 188
-        },
-        "native_io_wait": {
-          "va": "0x409a5364",
-          "bytes": 164
-        },
-        "native_io_wake": {
-          "va": "0x409a5408",
-          "bytes": 40
-        },
-        "browser_work": {
-          "va": "0x409a5430",
-          "bytes": 840
-        },
-        "native_listing": {
-          "va": "0x409a5778",
-          "bytes": 644
-        },
-        "native_io_task": {
-          "va": "0x409a59fc",
-          "bytes": 168
-        },
-        "browser_io": {
-          "va": "0x409a5ab0",
-          "bytes": 708
-        },
-        "read_bridge": {
-          "va": "0x409aac90",
-          "bytes": 396
-        },
-        "path_valid": {
-          "va": "0x409ab334",
-          "bytes": 280
-        },
-        "same_path": {
-          "va": "0x409ab44c",
-          "bytes": 76
-        },
-        "choose_output": {
-          "va": "0x409aae1c",
-          "bytes": 376
-        },
-        "out_bridge": {
-          "va": "0x409aaf94",
-          "bytes": 292
-        },
-        "out_flush": {
-          "va": "0x409ab0b8",
-          "bytes": 248
-        },
-        "row_bridge": {
-          "va": "0x409ab1b0",
-          "bytes": 332
-        },
-        "cancel_bridge": {
-          "va": "0x409ab2fc",
-          "bytes": 56
-        },
-        "nx_out": {
-          "va": "0x409abf70",
-          "bytes": 356
-        },
-        "$d": {
-          "va": "0x409afdd0",
-          "bytes": 0
-        },
-        "ps9_runtime_layout": {
-          "va": "0x409af2b4",
-          "bytes": 40
-        },
-        "psm_io_error": {
-          "va": "0x409900b0",
-          "bytes": 8
-        },
-        "memcpy": {
-          "va": "0x409900b8",
-          "bytes": 28
-        },
-        "memset": {
-          "va": "0x409900d4",
-          "bytes": 84
-        },
-        "psm_list_entry": {
-          "va": "0x40990128",
-          "bytes": 4
-        },
-        "psm_job_complete": {
-          "va": "0x4099015c",
-          "bytes": 4
-        },
-        "psm_power_settings": {
-          "va": "0x40990160",
-          "bytes": 4
-        },
-        "psm_job_posted": {
-          "va": "0x40990164",
-          "bytes": 4
-        },
-        "psm_worker_spawned": {
-          "va": "0x40990168",
-          "bytes": 4
-        },
-        "psm_job_claimed": {
-          "va": "0x4099016c",
-          "bytes": 4
-        },
-        "psm_job_unclaimed": {
-          "va": "0x40990170",
-          "bytes": 4
-        },
-        "psm_job_abandoned": {
-          "va": "0x40990174",
-          "bytes": 4
-        },
-        "ps8_io_timeout": {
-          "va": "0x40990178",
-          "bytes": 4
-        },
-        "psm_photo_entry": {
-          "va": "0x4099017c",
-          "bytes": 104
-        },
-        "psm_photo_refresh": {
-          "va": "0x409902ec",
-          "bytes": 104
-        },
-        "ps11_static": {
-          "va": "0x40990354",
-          "bytes": 4
-        },
-        "psm_modal_refresh": {
-          "va": "0x40990358",
-          "bytes": 536
-        },
-        "psm_modal_entry": {
-          "va": "0x409911ac",
-          "bytes": 928
-        },
-        "psm_exit_settled": {
-          "va": "0x40991880",
-          "bytes": 4
-        },
-        "psm_modal_exit": {
-          "va": "0x40991884",
-          "bytes": 500
-        },
-        "psm_modal_action": {
-          "va": "0x409920b4",
-          "bytes": 268
-        },
-        "psm_modal_ok": {
-          "va": "0x409921c0",
-          "bytes": 128
-        },
-        "psm_menu_available": {
-          "va": "0x40992240",
-          "bytes": 104
-        },
-        "psm_menu_available_all": {
-          "va": "0x409922a8",
-          "bytes": 112
-        },
-        "psm_menu_action": {
-          "va": "0x40990000",
-          "bytes": 172
-        },
-        "psm_menu_action_all": {
-          "va": "0x40992318",
-          "bytes": 76
-        },
-        "ps8_browser_prepared": {
-          "va": "0x40992364",
-          "bytes": 4
-        },
-        "ps8_thumbnail_draw": {
-          "va": "0x40992368",
-          "bytes": 392
-        },
-        "ps8_browser_observe": {
-          "va": "0x409924f0",
-          "bytes": 4
-        },
-        "ps8_browser_widgets": {
-          "va": "0x409924f4",
-          "bytes": 4
-        },
-        "ps8_browser_refresh": {
-          "va": "0x409924f8",
-          "bytes": 7672
-        },
-        "ps8_browser_entry": {
-          "va": "0x40994804",
-          "bytes": 580
-        },
-        "psb_identity_at": {
-          "va": "0x40999590",
-          "bytes": 348
-        },
-        "psb_find_identity": {
-          "va": "0x409996ec",
-          "bytes": 220
-        },
-        "ps8_browser_exit": {
-          "va": "0x40994e14",
-          "bytes": 364
-        },
-        "ps8_browser_event": {
-          "va": "0x40995004",
-          "bytes": 1020
-        },
-        "psb_select_unmerged": {
-          "va": "0x409954d0",
-          "bytes": 316
-        },
-        "psb_toggle": {
-          "va": "0x4099560c",
-          "bytes": 228
-        },
-        "psb_back": {
-          "va": "0x40995400",
-          "bytes": 44
-        },
-        "psb_confirm": {
-          "va": "0x40995444",
-          "bytes": 140
-        },
-        "psb_start": {
-          "va": "0x409956f0",
-          "bytes": 52
-        },
-        "psm_crc32": {
-          "va": "0x40995724",
-          "bytes": 236
-        },
-        "psm_frame_opened": {
-          "va": "0x40995810",
-          "bytes": 4
-        },
-        "psm_group_done": {
-          "va": "0x40995814",
-          "bytes": 4
-        },
-        "psm_camera_job": {
-          "va": "0x40995818",
-          "bytes": 20
-        },
-        "psm_scan_cards": {
-          "va": "0x4099bdd8",
-          "bytes": 1764
-        },
-        "psm_group_mergeable": {
-          "va": "0x409994c8",
-          "bytes": 100
-        },
-        "psm_targets": {
-          "va": "0x4099d7d4",
-          "bytes": 188
-        },
-        "psm_nef_fast_table": {
-          "va": "0x409a1084",
-          "bytes": 328
-        },
-        "ps8_io_begin": {
-          "va": "0x40997e4c",
-          "bytes": 884
-        },
-        "ps8_io_end": {
-          "va": "0x40999270",
-          "bytes": 288
-        },
-        "psm_frame_path": {
-          "va": "0x4099d890",
-          "bytes": 224
-        },
-        "ps8_selected_job": {
-          "va": "0x40997e30",
-          "bytes": 24
-        },
-        "ps8_io_configured": {
-          "va": "0x40997e48",
-          "bytes": 4
-        },
-        "ps8_io_platform": {
-          "va": "0x40999268",
-          "bytes": 8
-        },
-        "psb_begin_scan": {
-          "va": "0x40999390",
-          "bytes": 56
-        },
-        "psb_publish": {
-          "va": "0x409993c8",
-          "bytes": 168
-        },
-        "psb_move": {
-          "va": "0x40999470",
-          "bytes": 88
-        },
-        "psb_finish": {
-          "va": "0x4099952c",
-          "bytes": 100
-        },
-        "ps8_jpeg_workspace_bytes": {
-          "va": "0x409997c8",
-          "bytes": 8
-        },
-        "ps8_jpeg_decode": {
-          "va": "0x409997d0",
-          "bytes": 4364
-        },
-        "ps8_thumbnail_read": {
-          "va": "0x4099a8dc",
-          "bytes": 804
-        },
-        "psm_probe_metadata": {
-          "va": "0x4099ac44",
-          "bytes": 2876
-        },
-        "psm_group_reject": {
-          "va": "0x4099bdd4",
-          "bytes": 4
-        },
-        "psm_group_config": {
-          "va": "0x4099d970",
-          "bytes": 4364
-        },
-        "nefx_plan": {
-          "va": "0x4099ea7c",
-          "bytes": 3048
-        },
-        "nefx_header": {
-          "va": "0x409a0b24",
-          "bytes": 88
-        },
-        "nefx_row": {
-          "va": "0x409a0b7c",
-          "bytes": 1272
-        },
-        "nefx_size": {
-          "va": "0x409a1074",
-          "bytes": 16
-        },
-        "psm_nef_open": {
-          "va": "0x409a1274",
-          "bytes": 2768
-        },
-        "psm_nef_row": {
-          "va": "0x409a2838",
-          "bytes": 1644
-        },
-        "psm_validate": {
-          "va": "0x409a2ea4",
-          "bytes": 1268
-        },
-        "psm_scratch_size": {
-          "va": "0x409a3398",
-          "bytes": 64
-        },
-        "psm_merge_row": {
-          "va": "0x409a33d8",
-          "bytes": 140
-        },
-        "psm_merge_row_validated": {
-          "va": "0x409a3464",
-          "bytes": 36
-        },
-        "psm_merge_row_af": {
-          "va": "0x409a3af8",
-          "bytes": 44
-        },
-        "ps8_af_window_bytes": {
-          "va": "0x409a3b24",
-          "bytes": 92
-        },
-        "ps8_af_window_init": {
-          "va": "0x409a3b80",
-          "bytes": 348
-        },
-        "ps8_af_render": {
-          "va": "0x409a3cdc",
-          "bytes": 1044
-        }
-      },
-      "source_sha256": {
-        "z8pixelshift/src/af_unit.c": "849d3b4a1fc6f640b5a054b8310960ccfb28e8a52af05131d6c98a1909909ddf",
-        "z8pixelshift/src/af_window.c": "feea881f3536922175b910343d0797fbaff61675845398a83dd5e1f53f1a90e9",
-        "z8pixelshift/src/af_window.h": "25b0f5a1dbb87415ef1849dcb4f72043afa0cd70a6d16268a3783e5ed0e7def8",
-        "z8pixelshift/src/afrow.c": "7a4496fbfa25cd78348e7d1aad73d65ee5fee99ae30464fe54085fb54735e23b",
-        "z8pixelshift/src/afrow.h": "5fe02834f79a14f9a1fe6af2a974052a82956ce1c33a514940ce9ce7e053e5f5",
-        "z8pixelshift/src/afrow_fma_a64.c": "d445299e0afd00bc7333ae83c6a17444ba00428dfa2b52092f79848cb054c6f3",
-        "z8pixelshift/src/browser.c": "2799bcd0bee4734ebe434da3ff9aa626aa5325f1867299b3e6d78567e2e918b4",
-        "z8pixelshift/src/browser.h": "b471e2b518c54c77b5aa1b524a72739f5c6e8feca5d9e49eee6b7f21cdb9c1eb",
-        "z8pixelshift/src/browser_fw.inc": "75341a5654403d98224cc1d40b0a541bcde2683ef7284d64411e51860d185d2a",
-        "z8pixelshift/src/crc32_slice8.inc": "1db3afca85d3037f54687f807bce63d52e65046873811ed4a8082c62e400f047",
-        "z8pixelshift/src/firmware.c": "351a25267d6a9959e62601e61e0fafd3eb5f30d43f63ad4d8205cbd39ec88fe3",
-        "z8pixelshift/src/group.c": "74e4ca4d56be1102b8acc9752eac5e746a05cdc6f1eef103dd7b01a826a57238",
-        "z8pixelshift/src/group.h": "3203a35a4ffc8e28552d9f586690a3cffc334bd074a98155162ba0225810d545",
-        "z8pixelshift/src/io_pipe.c": "69970e18aeea1ca057c73dd48267896057cdfe7fe3dd555070a75f7d3577b2e7",
-        "z8pixelshift/src/io_pipe.h": "ca0186d181f3b1420de9780ea9aad729c1ed6c6f32c512817bba88ae2495a0aa",
-        "z8pixelshift/src/job.c": "a2abff5dab0aac0f88b36b81e698f5bf3fc9f5a2c30a4a3b580212a15f968ced",
-        "z8pixelshift/src/job.h": "2337bf56e453d2fbfa64d5f6d00aa1d9d653a5c60b9904cb936937e4a20eac5d",
-        "z8pixelshift/src/nef.c": "4f77bbf14fe8e9fc47e6fc2511d6bfc2a84c9a40ca7c9115456055488d1b4ccf",
-        "z8pixelshift/src/nef.h": "aa19ab0e2c69dd90f7ad0f125ca01bd05ea4f05121e5344905517b28fb534f7c",
-        "z8pixelshift/src/nefx.c": "5833ac5f1983962f4144a461e9156ccfd7f80bf25bdb12cc112f1b7ee5a6a675",
-        "z8pixelshift/src/nefx.h": "62ced5d77b387890b09cc933f8c7f6e8a84698aa60f0a086c077aef988e7aaab",
-        "z8pixelshift/src/ps8.c": "dbd262cd46e99847ba91261dcf0461e27302725cff52d53b7b855d0f15720cff",
-        "z8pixelshift/src/psm.c": "a82467072a66c278251630bf1e1c9784f6deee37274a8efdcc61bbc416fcd8bd",
-        "z8pixelshift/src/psm.h": "8900fe10fea91f8874b5733199f5bf31fc68d26604b10733633383fbc07316c4",
-        "z8pixelshift/src/thumbnail.c": "56939f4a30cc83b462d0e575adcca73526e232015915be48d5bbc677f9ee16ae",
-        "z8pixelshift/src/thumbnail.h": "c382ba1cd37887b6eae221259781d70ace3ead474a3d35af39f7f58b8fd74941",
-        "z8pixelshift/src/ui_strings.h": "006ba0121b166b354bbc05f2d0e2cb5db0a26e044a20f95bfb3f41e2cf70c69d"
-      },
-      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
-      "flags": [
-        "--target=aarch64-none-elf",
-        "-O2",
-        "-ffreestanding",
-        "-fno-builtin",
-        "-fno-stack-protector",
-        "-fno-unwind-tables",
-        "-fno-asynchronous-unwind-tables",
-        "-mgeneral-regs-only",
-        "-mstrict-align",
-        "-Wall",
-        "-Wextra",
-        "-Werror",
-        "-DPS11_REVIEW_LAYOUT=0x409ec800ull"
-      ],
-      "resource": "resources/pixelshift.bin"
-    },
-    "pixelshift-af": {
-      "bytes": 968,
-      "sha256": "b48022fe904e903f2f37fc86184eb611a0862a2da7d05a52750a63e9569bd3e7",
-      "symbols": {
-        "$d": {
-          "va": "0x409d83b0",
-          "bytes": 0
-        },
-        "$x": {
-          "va": "0x409d8290",
-          "bytes": 0
-        },
-        "ps8_af_one_batch": {
-          "va": "0x409d8000",
-          "bytes": 656
-        },
-        "ps8_af_pair": {
-          "va": "0x409d8290",
-          "bytes": 116
-        },
-        "ps8_af_pair_batch": {
-          "va": "0x409d8304",
-          "bytes": 164
-        },
-        "fma": {
-          "va": "0x409d83a8",
-          "bytes": 8
-        }
-      },
-      "source_sha256": {
-        "z8pixelshift/src/af_unit.c": "849d3b4a1fc6f640b5a054b8310960ccfb28e8a52af05131d6c98a1909909ddf",
-        "z8pixelshift/src/af_window.c": "feea881f3536922175b910343d0797fbaff61675845398a83dd5e1f53f1a90e9",
-        "z8pixelshift/src/af_window.h": "25b0f5a1dbb87415ef1849dcb4f72043afa0cd70a6d16268a3783e5ed0e7def8",
-        "z8pixelshift/src/afrow.c": "7a4496fbfa25cd78348e7d1aad73d65ee5fee99ae30464fe54085fb54735e23b",
-        "z8pixelshift/src/afrow.h": "5fe02834f79a14f9a1fe6af2a974052a82956ce1c33a514940ce9ce7e053e5f5",
-        "z8pixelshift/src/afrow_fma_a64.c": "d445299e0afd00bc7333ae83c6a17444ba00428dfa2b52092f79848cb054c6f3",
-        "z8pixelshift/src/browser.c": "2799bcd0bee4734ebe434da3ff9aa626aa5325f1867299b3e6d78567e2e918b4",
-        "z8pixelshift/src/browser.h": "b471e2b518c54c77b5aa1b524a72739f5c6e8feca5d9e49eee6b7f21cdb9c1eb",
-        "z8pixelshift/src/browser_fw.inc": "75341a5654403d98224cc1d40b0a541bcde2683ef7284d64411e51860d185d2a",
-        "z8pixelshift/src/crc32_slice8.inc": "1db3afca85d3037f54687f807bce63d52e65046873811ed4a8082c62e400f047",
-        "z8pixelshift/src/firmware.c": "351a25267d6a9959e62601e61e0fafd3eb5f30d43f63ad4d8205cbd39ec88fe3",
-        "z8pixelshift/src/group.c": "74e4ca4d56be1102b8acc9752eac5e746a05cdc6f1eef103dd7b01a826a57238",
-        "z8pixelshift/src/group.h": "3203a35a4ffc8e28552d9f586690a3cffc334bd074a98155162ba0225810d545",
-        "z8pixelshift/src/io_pipe.c": "69970e18aeea1ca057c73dd48267896057cdfe7fe3dd555070a75f7d3577b2e7",
-        "z8pixelshift/src/io_pipe.h": "ca0186d181f3b1420de9780ea9aad729c1ed6c6f32c512817bba88ae2495a0aa",
-        "z8pixelshift/src/job.c": "a2abff5dab0aac0f88b36b81e698f5bf3fc9f5a2c30a4a3b580212a15f968ced",
-        "z8pixelshift/src/job.h": "2337bf56e453d2fbfa64d5f6d00aa1d9d653a5c60b9904cb936937e4a20eac5d",
-        "z8pixelshift/src/nef.c": "4f77bbf14fe8e9fc47e6fc2511d6bfc2a84c9a40ca7c9115456055488d1b4ccf",
-        "z8pixelshift/src/nef.h": "aa19ab0e2c69dd90f7ad0f125ca01bd05ea4f05121e5344905517b28fb534f7c",
-        "z8pixelshift/src/nefx.c": "5833ac5f1983962f4144a461e9156ccfd7f80bf25bdb12cc112f1b7ee5a6a675",
-        "z8pixelshift/src/nefx.h": "62ced5d77b387890b09cc933f8c7f6e8a84698aa60f0a086c077aef988e7aaab",
-        "z8pixelshift/src/ps8.c": "dbd262cd46e99847ba91261dcf0461e27302725cff52d53b7b855d0f15720cff",
-        "z8pixelshift/src/psm.c": "a82467072a66c278251630bf1e1c9784f6deee37274a8efdcc61bbc416fcd8bd",
-        "z8pixelshift/src/psm.h": "8900fe10fea91f8874b5733199f5bf31fc68d26604b10733633383fbc07316c4",
-        "z8pixelshift/src/thumbnail.c": "56939f4a30cc83b462d0e575adcca73526e232015915be48d5bbc677f9ee16ae",
-        "z8pixelshift/src/thumbnail.h": "c382ba1cd37887b6eae221259781d70ace3ead474a3d35af39f7f58b8fd74941",
-        "z8pixelshift/src/ui_strings.h": "006ba0121b166b354bbc05f2d0e2cb5db0a26e044a20f95bfb3f41e2cf70c69d"
-      },
-      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
-      "flags": [
-        "--target=aarch64-none-elf",
-        "-O2",
-        "-ffreestanding",
-        "-fno-builtin",
-        "-fno-stack-protector",
-        "-fno-unwind-tables",
-        "-fno-asynchronous-unwind-tables",
-        "-mstrict-align",
-        "-Wall",
-        "-Wextra",
-        "-Werror",
-        "-ffp-contract=off"
-      ],
-      "resource": "resources/pixelshift-af.bin"
-    },
-    "precapture": {
-      "bytes": 33917,
-      "sha256": "6dc74ff58f0a1bae5a947ea869e07444705b496330687849d728205242b54644",
-      "symbols": {
-        "$x": {
-          "va": "0x409f0040",
-          "bytes": 0
-        },
-        "mark": {
-          "va": "0x409f0040",
-          "bytes": 1296
-        },
-        "e_shape": {
-          "va": "0x409f2e34",
-          "bytes": 284
-        },
-        "crc32": {
-          "va": "0x409f2f50",
-          "bytes": 48
-        },
-        "bound": {
-          "va": "0x409f094c",
-          "bytes": 576
-        },
-        "seal": {
-          "va": "0x409f0c20",
-          "bytes": 80
-        },
-        "get64": {
-          "va": "0x409f0b8c",
-          "bytes": 64
-        },
-        "aux_ok": {
-          "va": "0x409f2f80",
-          "bytes": 124
-        },
-        "aux_seal": {
-          "va": "0x409f0bcc",
-          "bytes": 84
-        },
-        "preview_job": {
-          "va": "0x409f21a4",
-          "bytes": 840
-        },
-        "nef_flags": {
-          "va": "0x409f3070",
-          "bytes": 148
-        },
-        "dual_list": {
-          "va": "0x409f3104",
-          "bytes": 156
-        },
-        "two_lists": {
-          "va": "0x409f2ffc",
-          "bytes": 116
-        },
-        "second": {
-          "va": "0x409f2ab4",
-          "bytes": 252
-        },
-        "take": {
-          "va": "0x409f2bb0",
-          "bytes": 644
-        },
-        "prepare": {
-          "va": "0x409f31a0",
-          "bytes": 1544
-        },
-        "flow": {
-          "va": "0x409f37a8",
-          "bytes": 416
-        },
-        "crc_table": {
-          "va": "0x409f7f94",
-          "bytes": 1024
-        },
-        "preview_stream": {
-          "va": "0x409f3948",
-          "bytes": 368
-        },
-        "jpg_name": {
-          "va": "0x409f3ab8",
-          "bytes": 332
-        },
-        "build": {
-          "va": "0x409f3c04",
-          "bytes": 8412
-        },
-        "register_member": {
-          "va": "0x409f6844",
-          "bytes": 300
-        },
-        "stock_nef": {
-          "va": "0x409f6970",
-          "bytes": 2100
-        },
-        "jpeg_cancelled": {
-          "va": "0x409f71a4",
-          "bytes": 92
-        },
-        "xmp_ns": {
-          "va": "0x409f8460",
-          "bytes": 29
-        },
-        "find": {
-          "va": "0x409f5ce0",
-          "bytes": 288
-        },
-        "ifd_count": {
-          "va": "0x409f5e00",
-          "bytes": 92
-        },
-        "nb": {
-          "va": "0x409f5e5c",
-          "bytes": 268
-        },
-        "crc16": {
-          "va": "0x409f5f68",
-          "bytes": 160
-        },
-        "emit": {
-          "va": "0x409f60bc",
-          "bytes": 1396
-        },
-        "put": {
-          "va": "0x409f6008",
-          "bytes": 180
-        },
-        "skip0": {
-          "va": "0x409f83a6",
-          "bytes": 22
-        },
-        "copy_entries": {
-          "va": "0x409f6630",
-          "bytes": 468
-        },
-        "refbw": {
-          "va": "0x409f83bc",
-          "bytes": 48
-        },
-        "tiffep": {
-          "va": "0x409f83ec",
-          "bytes": 4
-        },
-        "rat300": {
-          "va": "0x409f83f0",
-          "bytes": 8
-        },
-        "cfa_dim": {
-          "va": "0x409f83f8",
-          "bytes": 4
-        },
-        "cfa_rggb": {
-          "va": "0x409f83fc",
-          "bytes": 4
-        },
-        "one8": {
-          "va": "0x409f8400",
-          "bytes": 1
-        },
-        "skipx": {
-          "va": "0x409f8402",
-          "bytes": 18
-        },
-        "pad2": {
-          "va": "0x409f6804",
-          "bytes": 64
-        },
-        "nikon2": {
-          "va": "0x409f8394",
-          "bytes": 18
-        },
-        "skipm": {
-          "va": "0x409f8414",
-          "bytes": 20
-        },
-        "quality_raw": {
-          "va": "0x409f8428",
-          "bytes": 8
-        },
-        "jpgc_nef": {
-          "va": "0x409f8430",
-          "bytes": 2
-        },
-        "type_size": {
-          "va": "0x409f8432",
-          "bytes": 13
-        },
-        "stop_file": {
-          "va": "0x409f7d64",
-          "bytes": 408
-        },
-        "build_footer": {
-          "va": "0x409f72a4",
-          "bytes": 2752
-        },
-        "seg": {
-          "va": "0x409f7200",
-          "bytes": 164
-        },
-        "$d": {
-          "va": "0x409f8460",
-          "bytes": 0
-        },
-        "precapture_tdec_sel_entry": {
-          "va": "0x409f7f00",
-          "bytes": 0
-        },
-        "hn5_tdec_sel": {
-          "va": "0x409f0e00",
-          "bytes": 72
-        },
-        "precapture_area_mode": {
-          "va": "0x409f7f20",
-          "bytes": 0
-        },
-        "precapture_y_size_entry": {
-          "va": "0x409f7f60",
-          "bytes": 0
-        },
-        "hn4_y_size": {
-          "va": "0x409f19c0",
-          "bytes": 456
-        },
-        "precapture_y_alloc_entry": {
-          "va": "0x409f7f68",
-          "bytes": 0
-        },
-        "hn4_y_alloc": {
-          "va": "0x409f1b88",
-          "bytes": 708
-        },
-        "precapture_history_entry": {
-          "va": "0x409f0000",
-          "bytes": 56
-        },
-        "precapture_current_entry": {
-          "va": "0x409f0550",
-          "bytes": 56
-        },
-        "precapture_tdec_release": {
-          "va": "0x409f0588",
-          "bytes": 964
-        },
-        "precapture_tenc_config": {
-          "va": "0x409f0c70",
-          "bytes": 188
-        },
-        "precapture_e_alloc": {
-          "va": "0x409f0d2c",
-          "bytes": 68
-        },
-        "precapture_e_size": {
-          "va": "0x409f0d70",
-          "bytes": 144
-        },
-        "precapture_ready_margin": {
-          "va": "0x409f0e48",
-          "bytes": 116
-        },
-        "precapture_gui_mode": {
-          "va": "0x409f0ebc",
-          "bytes": 80
-        },
-        "precapture_cap_update": {
-          "va": "0x409f0f0c",
-          "bytes": 204
-        },
-        "precapture_ui_mode": {
-          "va": "0x409f0fd8",
-          "bytes": 80
-        },
-        "precapture_quality_code": {
-          "va": "0x409f1028",
-          "bytes": 268
-        },
-        "precapture_quality_star": {
-          "va": "0x409f1134",
-          "bytes": 144
-        },
-        "precapture_ordinary_code": {
-          "va": "0x409f11c4",
-          "bytes": 160
-        },
-        "precapture_ordinary_star": {
-          "va": "0x409f1264",
-          "bytes": 160
-        },
-        "precapture_display_mode": {
-          "va": "0x409f1304",
-          "bytes": 248
-        },
-        "precapture_expand": {
-          "va": "0x409f13fc",
-          "bytes": 1264
-        },
-        "precapture_dcf_item": {
-          "va": "0x409f18ec",
-          "bytes": 212
-        },
-        "precapture_main_step": {
-          "va": "0x409f1e4c",
-          "bytes": 856
-        },
-        "precapture_main_rc": {
-          "va": "0x409f24ec",
-          "bytes": 320
-        },
-        "precapture_write_file": {
-          "va": "0x409f262c",
-          "bytes": 1160
-        },
-        "precapture_dcf_ids": {
-          "va": "0x409f7f70",
-          "bytes": 36
-        }
-      },
-      "source_sha256": {
-        "z8precapture/crc32_table.inc": "fe021e684d78717732adddb6c9dde91f6fc6918f18cb0aeccfb349db5511a515",
-        "z8precapture/firmware.c": "b2320bc917fad7b53030813a4909a5add2aa06d97a2ba293a85e9105ba3fad9c"
-      },
-      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
-      "flags": [
-        "--target=aarch64-none-elf",
-        "-O2",
-        "-ffreestanding",
-        "-fno-builtin",
-        "-fno-stack-protector",
-        "-fno-unwind-tables",
-        "-fno-asynchronous-unwind-tables",
-        "-mgeneral-regs-only",
-        "-mstrict-align",
-        "-Wall",
-        "-Wextra",
-        "-Werror"
-      ],
-      "resource": "resources/precapture.bin"
-    },
     "quality": {
       "bytes": 1676,
       "sha256": "4e814dc9b303f85386e038546cb6d01190d0102690455aa0849604aa942b3284",
@@ -2119,6 +2358,706 @@
       ],
       "resource": "resources/quality.bin"
     },
+    "shared": {
+      "bytes": 280,
+      "sha256": "7fc28f71078f4cb14b44b644ed7977f199980bc59aea9dd4c1e86cc808bfa356",
+      "symbols": {
+        "shared_bank": {
+          "va": "0x40980000",
+          "bytes": 0
+        },
+        "shared_refresh": {
+          "va": "0x409800b0",
+          "bytes": 0
+        }
+      },
+      "source_sha256": {
+        "z8patch/src/shared.S": "d3fbe670c3e9db6f4a6e6a0302b373bd53cbb8e546ecbe215aeab9fc56fcd424"
+      },
+      "compiler": "clang version 19.1.7 (/home/runner/work/llvm-project/llvm-project/clang cd708029e0b2869e80abe31ddb175f7c35361f90)",
+      "flags": [
+        "-target",
+        "aarch64-none-elf",
+        "-x",
+        "assembler-with-cpp"
+      ],
+      "resource": "resources/shared.bin"
+    },
+    "precapture-menu": {
+      "bytes": 312,
+      "sha256": "16271e8013ae619f6a6eabf0b9ca3450bd2217ce588ed13cacf63cbd8ecc2388",
+      "symbols": {
+        "c_photo": {
+          "va": "0x409f9000",
+          "bytes": 0
+        },
+        "raw_menu_value": {
+          "va": "0x409f9040",
+          "bytes": 0
+        },
+        "raw_menu_enter": {
+          "va": "0x409f906c",
+          "bytes": 0
+        },
+        "raw_menu_lossless": {
+          "va": "0x409f9094",
+          "bytes": 0
+        },
+        "raw_menu_star": {
+          "va": "0x409f90b0",
+          "bytes": 0
+        },
+        "raw_menu_size_disabled": {
+          "va": "0x409f90e4",
+          "bytes": 0
+        },
+        "raw_menu_size_live": {
+          "va": "0x409f90f8",
+          "bytes": 0
+        },
+        "raw_menu_size_alt": {
+          "va": "0x409f911c",
+          "bytes": 0
+        }
+      },
+      "source_sha256": {
+        "z8precapture/menu/hooks.S": "5cd2a678f41edb452b1f1744c0b43e08dd78f2690b20df45ceb4e3e0716b4889",
+        "z8precapture/menu/sites.py": "30fae14e8cd7275ee75733957ed33a38674c1987c97b0cc052e3a8b65f1b893a"
+      },
+      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+      "flags": [
+        "-target",
+        "aarch64-none-elf",
+        "-x",
+        "assembler-with-cpp"
+      ],
+      "resource": "resources/precapture-menu.bin"
+    },
+    "heif-icc": {
+      "bytes": 264,
+      "sha256": "08812f870cd19bee16a122e120a1bce8dea43fb89c34c792649c7575d94775ac",
+      "symbols": {
+        "done": {
+          "va": "0x40b71df0",
+          "bytes": 0
+        },
+        "no_mpf": {
+          "va": "0x40b71d9c",
+          "bytes": 0
+        },
+        "emit": {
+          "va": "0x40b71dbc",
+          "bytes": 0
+        },
+        "marker": {
+          "va": "0x40b71df4",
+          "bytes": 0
+        },
+        "jpeg_profile": {
+          "va": "0x40b71d00",
+          "bytes": 0
+        }
+      },
+      "source_sha256": {
+        "z8heif/icc/hooks.S": "571204e53e8c7f825a16e44631417278cd544413346aa2c62170b0bfa05bede1"
+      },
+      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+      "flags": [
+        "-target",
+        "aarch64-none-elf",
+        "-x",
+        "assembler-with-cpp"
+      ],
+      "resource": "resources/heif-icc.bin"
+    },
+    "heif-format": {
+      "bytes": 3104,
+      "sha256": "2ff96ebbb82fd01543f5e264900c4882290f49ba39080c4f0f249a76452bd6c4",
+      "symbols": {
+        "f2_sdr_plain": {
+          "va": "0x40b70000",
+          "bytes": 0
+        },
+        "f2_template": {
+          "va": "0x40b70ba8",
+          "bytes": 0
+        },
+        "f5_adobe_template": {
+          "va": "0x40b70b30",
+          "bytes": 0
+        },
+        "f2_label": {
+          "va": "0x40b70178",
+          "bytes": 0
+        },
+        "f5_choice": {
+          "va": "0x40b70314",
+          "bytes": 0
+        },
+        "f5_texts": {
+          "va": "0x40b70b10",
+          "bytes": 0
+        },
+        "f5_items": {
+          "va": "0x40b70b08",
+          "bytes": 0
+        },
+        "f5_selected": {
+          "va": "0x40b7044c",
+          "bytes": 0
+        },
+        "f6_footer_row": {
+          "va": "0x40b70520",
+          "bytes": 0
+        },
+        "f6_sdr_j": {
+          "va": "0x40b70b20",
+          "bytes": 0
+        },
+        "f6_sdr_h": {
+          "va": "0x40b70b26",
+          "bytes": 0
+        },
+        "f7_group_list": {
+          "va": "0x40b70afc",
+          "bytes": 0
+        },
+        "f2_snap": {
+          "va": "0x40b700b8",
+          "bytes": 0
+        },
+        "f2_tmpl": {
+          "va": "0x40b70120",
+          "bytes": 0
+        },
+        "f2_nclx": {
+          "va": "0x40b70154",
+          "bytes": 0
+        },
+        "f2_l59": {
+          "va": "0x40b701d8",
+          "bytes": 0
+        },
+        "f2_cs1e": {
+          "va": "0x40b701f0",
+          "bytes": 0
+        },
+        "f2_exif": {
+          "va": "0x40b70208",
+          "bytes": 0
+        },
+        "f7_rec": {
+          "va": "0x40b70220",
+          "bytes": 0
+        },
+        "f5_bank": {
+          "va": "0x40b70278",
+          "bytes": 0
+        },
+        "f5_rbank": {
+          "va": "0x40b702a0",
+          "bytes": 0
+        },
+        "f5_rcur": {
+          "va": "0x40b702c4",
+          "bytes": 0
+        },
+        "f5_name_get": {
+          "va": "0x40b702e8",
+          "bytes": 0
+        },
+        "f5_tone_refresh": {
+          "va": "0x40b70330",
+          "bytes": 0
+        },
+        "f5_footer": {
+          "va": "0x40b70514",
+          "bytes": 0
+        },
+        "f5_sub_entry": {
+          "va": "0x40b7039c",
+          "bytes": 0
+        },
+        "f5_sub_ok": {
+          "va": "0x40b703e4",
+          "bytes": 0
+        },
+        "f5_unavailable": {
+          "va": "0x40b70478",
+          "bytes": 0
+        },
+        "f5_set": {
+          "va": "0x40b704d0",
+          "bytes": 0
+        },
+        "f6_move": {
+          "va": "0x40b705d0",
+          "bytes": 0
+        },
+        "f6_touch": {
+          "va": "0x40b7063c",
+          "bytes": 0
+        },
+        "f6_tone_text": {
+          "va": "0x40b70658",
+          "bytes": 0
+        },
+        "f6_dev": {
+          "va": "0x40b70694",
+          "bytes": 0
+        },
+        "f5_format59": {
+          "va": "0x40b70734",
+          "bytes": 0
+        },
+        "f5_colr": {
+          "va": "0x40b70758",
+          "bytes": 0
+        },
+        "f7_key": {
+          "va": "0x40b707ac",
+          "bytes": 0
+        },
+        "f7_ipma": {
+          "va": "0x40b707d4",
+          "bytes": 0
+        },
+        "f8_ftype": {
+          "va": "0x40b70908",
+          "bytes": 0
+        },
+        "f7_m2tone": {
+          "va": "0x40b70954",
+          "bytes": 0
+        },
+        "f8_depth": {
+          "va": "0x40b70978",
+          "bytes": 0
+        },
+        "f8_thmb": {
+          "va": "0x40b709ac",
+          "bytes": 0
+        },
+        "f7_small": {
+          "va": "0x40b70a04",
+          "bytes": 0
+        },
+        "f8_mvmode": {
+          "va": "0x40b70a68",
+          "bytes": 0
+        },
+        "f8_pbcs_x20": {
+          "va": "0x40b70ab8",
+          "bytes": 0
+        },
+        "f8_pbcs_x26": {
+          "va": "0x40b70ac0",
+          "bytes": 0
+        },
+        "f7_group": {
+          "va": "0x40b70ae4",
+          "bytes": 0
+        }
+      },
+      "source_sha256": {
+        "z8heif/format/hooks.S": "33ee2ad9d9ac69dc0867d6f4ea0fc19f381c1df4e20ca17a07da5ffaa3c66b44"
+      },
+      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+      "flags": [
+        "-target",
+        "aarch64-none-elf",
+        "-x",
+        "assembler-with-cpp"
+      ],
+      "resource": "resources/heif-format.bin"
+    },
+    "heif-capture": {
+      "bytes": 116,
+      "sha256": "76813b43952dc198f1f36988827a7f92b2e06b3c16eaabc4808e44778d0a8ad3",
+      "symbols": {
+        "f9_movie_info": {
+          "va": "0x40b718d0",
+          "bytes": 0
+        },
+        "f9_capture_colour": {
+          "va": "0x40b71924",
+          "bytes": 0
+        }
+      },
+      "source_sha256": {
+        "z8heif/capture/hooks.S": "83cc69a53d569661f932a09f5aa6f61b0edc2d4004da82b9bc508a8af3166068"
+      },
+      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+      "flags": [
+        "-target",
+        "aarch64-none-elf",
+        "-x",
+        "assembler-with-cpp"
+      ],
+      "resource": "resources/heif-capture.bin"
+    },
+    "heif-drive": {
+      "bytes": 336,
+      "sha256": "ad06c7c5e58f3ad55c90b0f799cb754fc770eff41fc58295b4ffb52b9a28b836",
+      "symbols": {
+        "jpeg": {
+          "va": "0x40b71b50",
+          "bytes": 0
+        },
+        "grey": {
+          "va": "0x40b71bac",
+          "bytes": 0
+        },
+        "set_grey": {
+          "va": "0x40b71bb0",
+          "bytes": 0
+        },
+        "keep_preference": {
+          "va": "0x40b71c00",
+          "bytes": 0
+        },
+        "keep_native": {
+          "va": "0x40b71c4c",
+          "bytes": 0
+        },
+        "drive_choice": {
+          "va": "0x40b71b00",
+          "bytes": 0
+        },
+        "drive_tone": {
+          "va": "0x40b71b58",
+          "bytes": 0
+        },
+        "drive_enter": {
+          "va": "0x40b71b6c",
+          "bytes": 0
+        },
+        "drive_ok": {
+          "va": "0x40b71bc4",
+          "bytes": 0
+        },
+        "drive_snap": {
+          "va": "0x40b71c04",
+          "bytes": 0
+        }
+      },
+      "source_sha256": {
+        "z8heif/drive/hooks.S": "5890ef33b339886ede74f8d48980c4a1581aae2312c0b4ea5440d2e71609c61a"
+      },
+      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+      "flags": [
+        "-target",
+        "aarch64-none-elf",
+        "-x",
+        "assembler-with-cpp"
+      ],
+      "resource": "resources/heif-drive.bin"
+    },
+    "area-thumbnail": {
+      "bytes": 44,
+      "sha256": "6af1a8175d4bae09c8c6de93f375d0fe6ca13dae36a69a6d50d8750fe25fdeb3",
+      "symbols": {
+        "original_size": {
+          "va": "0x40b91210",
+          "bytes": 0
+        },
+        "dimensions": {
+          "va": "0x40b91228",
+          "bytes": 0
+        },
+        "hif_size": {
+          "va": "0x40b91200",
+          "bytes": 0
+        },
+        "snapshot_size": {
+          "va": "0x40b91214",
+          "bytes": 0
+        }
+      },
+      "source_sha256": {
+        "z8area/thumbnail/hooks.S": "7ca31dcf99ac53268ca9c6e44e3f164221de302157b7cfc3f1df9caa10d4411d"
+      },
+      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+      "flags": [
+        "-target",
+        "aarch64-none-elf",
+        "-x",
+        "assembler-with-cpp"
+      ],
+      "resource": "resources/area-thumbnail.bin"
+    },
+    "area-quick": {
+      "bytes": 1416,
+      "sha256": "f9df8d2f61f53d639b69097aac5eb61987d9c3afccf8437c233f570a91a53125",
+      "symbols": {
+        "get_mask": {
+          "va": "0x40b91800",
+          "bytes": 0
+        },
+        "tagged": {
+          "va": "0x40b91828",
+          "bytes": 0
+        },
+        "fill_list": {
+          "va": "0x40b91834",
+          "bytes": 0
+        },
+        "next_option": {
+          "va": "0x40b91874",
+          "bytes": 0
+        },
+        "enabled": {
+          "va": "0x40b918b0",
+          "bytes": 0
+        },
+        "custom": {
+          "va": "0x40b91894",
+          "bytes": 0
+        },
+        "disabled": {
+          "va": "0x40b918a0",
+          "bytes": 0
+        },
+        "advance": {
+          "va": "0x40b918c0",
+          "bytes": 0
+        },
+        "custom_items": {
+          "va": "0x40b91af0",
+          "bytes": 0
+        },
+        "paint": {
+          "va": "0x40b91a0c",
+          "bytes": 0
+        },
+        "paint_next": {
+          "va": "0x40b91a3c",
+          "bytes": 0
+        },
+        "lookup": {
+          "va": "0x40b91a84",
+          "bytes": 0
+        },
+        "toggle": {
+          "va": "0x40b91aa0",
+          "bytes": 0
+        },
+        "restricted_done": {
+          "va": "0x40b91bf0",
+          "bytes": 0
+        },
+        "restricted_custom": {
+          "va": "0x40b91bdc",
+          "bytes": 0
+        },
+        "physical_photo": {
+          "va": "0x40b91c04",
+          "bytes": 0
+        },
+        "physical_stock": {
+          "va": "0x40b91bfc",
+          "bytes": 0
+        },
+        "physical_records": {
+          "va": "0x40b91d10",
+          "bytes": 0
+        },
+        "find_current": {
+          "va": "0x40b91c1c",
+          "bytes": 0
+        },
+        "physical_list": {
+          "va": "0x40b91c3c",
+          "bytes": 0
+        },
+        "physical_mask": {
+          "va": "0x40b91c70",
+          "bytes": 0
+        },
+        "physical_source": {
+          "va": "0x40b91d80",
+          "bytes": 0
+        },
+        "physical_copy": {
+          "va": "0x40b91ca4",
+          "bytes": 0
+        },
+        "physical_custom": {
+          "va": "0x40b91ccc",
+          "bytes": 0
+        },
+        "physical_enabled": {
+          "va": "0x40b91cd8",
+          "bytes": 0
+        },
+        "quick_primary": {
+          "va": "0x40b91900",
+          "bytes": 0
+        },
+        "quick_alternate": {
+          "va": "0x40b91950",
+          "bytes": 0
+        },
+        "alternate_length": {
+          "va": "0x40b91984",
+          "bytes": 0
+        },
+        "live_picker": {
+          "va": "0x40b9198c",
+          "bytes": 0
+        },
+        "live_disabled": {
+          "va": "0x40b919c8",
+          "bytes": 0
+        },
+        "limit_refresh": {
+          "va": "0x40b919e8",
+          "bytes": 0
+        },
+        "limit_toggle": {
+          "va": "0x40b91a58",
+          "bytes": 0
+        },
+        "quick_records": {
+          "va": "0x40b91b00",
+          "bytes": 0
+        },
+        "grid_dial": {
+          "va": "0x40b91b70",
+          "bytes": 0
+        },
+        "grid_restrict": {
+          "va": "0x40b91b9c",
+          "bytes": 0
+        },
+        "physical_dial": {
+          "va": "0x40b91bf8",
+          "bytes": 0
+        }
+      },
+      "source_sha256": {
+        "z8area/quick/hooks.S": "bb794e3c9f9e4085acb02178cd4ae920ea85fd4e144b00dc8acc60c6787aeff2"
+      },
+      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+      "flags": [
+        "-target",
+        "aarch64-none-elf",
+        "-x",
+        "assembler-with-cpp"
+      ],
+      "resource": "resources/area-quick.bin"
+    },
+    "heif-srgb": {
+      "bytes": 92,
+      "sha256": "86f92d7fd910fb5bfdd2925e26f8c72e3cb5f76e86854e3bc5baeb92bcbc4f38",
+      "symbols": {
+        "clear_mark": {
+          "va": "0x40b71974",
+          "bytes": 0
+        },
+        "set_colour": {
+          "va": "0x40b719a8",
+          "bytes": 0
+        },
+        "srgb_shutter": {
+          "va": "0x40b71950",
+          "bytes": 0
+        },
+        "srgb_register": {
+          "va": "0x40b71980",
+          "bytes": 0
+        }
+      },
+      "source_sha256": {
+        "z8heif/srgb/hooks.S": "c71335f25cb8b5a66f85273475d04596601d09356ac219d26b4be8fae60d5203"
+      },
+      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+      "flags": [
+        "-target",
+        "aarch64-none-elf",
+        "-x",
+        "assembler-with-cpp"
+      ],
+      "resource": "resources/heif-srgb.bin"
+    },
+    "area-sizes": {
+      "bytes": 400,
+      "sha256": "a71a5b8b9612f98e48136c8f1dd152b7b082d392e012fb118d6e0494e2ddab2e",
+      "symbols": {
+        "lms_menu_hook": {
+          "va": "0x40b82000",
+          "bytes": 0
+        },
+        "lms_alt_l_hook": {
+          "va": "0x40b82050",
+          "bytes": 0
+        },
+        "lms_alt_m_hook": {
+          "va": "0x40b82088",
+          "bytes": 0
+        },
+        "lms_alt_s_hook": {
+          "va": "0x40b820c0",
+          "bytes": 0
+        },
+        "lms_metadata_hook": {
+          "va": "0x40b820f8",
+          "bytes": 0
+        },
+        "lms_playback_hook": {
+          "va": "0x40b8211c",
+          "bytes": 0
+        }
+      },
+      "source_sha256": {
+        "z8area/sizes/hooks.S": "74feddf1821f51f673005de51a4e438564b04a16905137d3f16f8700137c466c"
+      },
+      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+      "flags": [
+        "-target",
+        "aarch64-none-elf",
+        "-x",
+        "assembler-with-cpp"
+      ],
+      "resource": "resources/area-sizes.bin"
+    },
+    "area-formula": {
+      "bytes": 136,
+      "sha256": "1d122bde7d4c0b7110fd6db92a39941aa7a6fa14e55b34d4fbf358b671ae2973",
+      "symbols": {
+        "original": {
+          "va": "0x40b7d824",
+          "bytes": 0
+        },
+        "low": {
+          "va": "0x40b7d830",
+          "bytes": 0
+        },
+        "crop_formula": {
+          "va": "0x40b7d800",
+          "bytes": 0
+        },
+        "crop_tracking_to_sensor": {
+          "va": "0x40b7d834",
+          "bytes": 0
+        },
+        "crop_tracking_from_sensor": {
+          "va": "0x40b7d85c",
+          "bytes": 0
+        }
+      },
+      "source_sha256": {
+        "z8area/formula/hooks.S": "3d1598f6f9bd5ee5a05c87fbe55b9cd101772d930a79426385ed8d756faf6e5c"
+      },
+      "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+      "flags": [
+        "-target",
+        "aarch64-none-elf",
+        "-x",
+        "assembler-with-cpp"
+      ],
+      "resource": "resources/area-formula.bin"
+    },
     "video-orientation": {
       "bytes": 704,
       "sha256": "62964a530e9d6b37267f242008be195315258ddb6ff732ad4211db5dc139e868",
@@ -2159,7 +3098,7 @@
       "source_sha256": {
         "z8videoorientation/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "z8videoorientation/matrices.py": "b55feda40ca47eab46b156086f6b3ec2ae4f1a117d6da45c18f0f18c064117fd",
-        "z8videoorientation/patcher.py": "66c978bfad4e921677808e7aedb1b044401857ab984d699109b189bb45bf77b2",
+        "z8videoorientation/patcher.py": "65f2dc62665c80987062db5b8c408c18030595688fa3a3958e840d2e60c0374e",
         "z8videoorientation/src/hooks.S": "35ae0e737e4c569cee5f44827676d87fb6a6d20e96a5dbcbd2a4cd4275c4e4c9",
         "z8videoorientation/translations.py": "819cbe6a606017bb7598d63b945f84acac8e76be334fdd81fb7d7735031dc442"
       },

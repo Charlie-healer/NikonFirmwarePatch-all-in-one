@@ -250,7 +250,7 @@ SOURCE_FILES=(
     'z8videoorientation/src/hooks.S',
     'z8videoorientation/translations.py',
 )
-CODE_FILES=('resources/precapture.bin', 'resources/pixelshift.bin', 'resources/pixelshift-af.bin', 'resources/opengate.bin', 'resources/anamorphic.bin', 'resources/h265.bin', 'resources/log.bin', 'resources/quality.bin', 'resources/shared.bin', 'resources/video-orientation.bin', 'resources/shuttersound.bin')
+CODE_FILES=('resources/precapture.bin', 'resources/pixelshift.bin', 'resources/pixelshift-af.bin', 'resources/opengate.bin', 'resources/anamorphic.bin', 'resources/h265.bin', 'resources/log.bin', 'resources/quality.bin', 'resources/shared.bin', 'resources/precapture-menu.bin', 'resources/heif-icc.bin', 'resources/heif-format.bin', 'resources/heif-capture.bin', 'resources/heif-drive.bin', 'resources/area-thumbnail.bin', 'resources/area-quick.bin', 'resources/heif-srgb.bin', 'resources/area-sizes.bin', 'resources/area-formula.bin', 'resources/video-orientation.bin', 'resources/shuttersound.bin')
 SHUTTER_UNIT='resources/shuttersound.bin'
 MANIFEST='release-manifest.json'
 TAG=r'v[0-9]+\.[0-9]+\.[0-9]+(?:-(?:rc\.[1-9][0-9]*|r[1-9][0-9]*))?'

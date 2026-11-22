@@ -1204,23 +1204,20 @@ class EventsWindowTests(unittest.TestCase):
         self.assertEqual(_struct.unpack_from('<Q', img.new, at)[0], ORIENT_EVENTS_AT)
 
 
-class OldCombinationFreezeTests(unittest.TestCase):
-    """The 15 non-video-orientation combinations keep their frozen recipes byte-exact.
+class NonOrientationCombinationFreezeTests(unittest.TestCase):
+    """Regrouped non-video-orientation combinations keep their frozen recipes byte-exact.
 
-    The eight selections that also contain photo-tools cannot build on this
-    machine (the Apple-clang-reviewed precapture/pixelshift units do not
-    reproduce under LLVM 19.1.7 and the reviewed prebuilt binaries are not
-    present), so this suite exercises the seven buildable ones with
-    check_recipe=True; the recipe refreeze audit (build/vrfix) covers all 15
-    including the photo-tools eight.
+    The selections that load the Apple-clang-reviewed C units (raw-precapture's
+    precapture, still-photo-tools' pixelshift pair) do not reproduce under
+    LLVM 19.1.7, so this suite exercises the locally reproducible regrouped
+    ones with check_recipe=True; the full 31-leg validator covers every
+    selection against the reviewed prebuilt binaries.
     """
 
-    OLD_COMBOS = (['framing'], ['video-quality'], ['log-colour'],
-                  ['framing', 'video-quality'], ['framing', 'log-colour'],
-                  ['video-quality', 'log-colour'],
-                  ['framing', 'video-quality', 'log-colour'])
+    REPRODUCIBLE_COMBOS = (['video-recording'], ['log-colour'],
+                           ['video-recording', 'log-colour'])
 
-    def test_old_combinations_match_frozen_recipes(self):
+    def test_regrouped_combinations_match_frozen_recipes(self):
         import features
         from z8prores.package import Package
         if not FIRMWARE.is_file():
@@ -1229,7 +1226,7 @@ class OldCombinationFreezeTests(unittest.TestCase):
         if not compiler:
             self.skipTest('no clang for the aarch64 unit build')
         eg = Package(FIRMWARE.read_bytes()).eg
-        for names in self.OLD_COMBOS:
+        for names in self.REPRODUCIBLE_COMBOS:
             with self.subTest(features='+'.join(names)):
                 _, _, rows = features.compose(eg, names, compiler, 'source',
                                               check_recipe=True)
@@ -1791,13 +1788,15 @@ class BuildTimeGuardTests(unittest.TestCase):
         assert_no_cross_region_pointers(rows, placements)
 
     def test_registered_entry_mechanism(self):
-        """Asm units register their .global hook labels -- exactly those and
-        nothing else (the bidirectional equality below); the C-unit
-        contract names all exist in the frozen symbol tables inside their
-        spans."""
+        """Asm units register their .global hook labels plus the
+        ASM_UNIT_ENTRY_CONTRACT supplement for hooks whose .global the
+        im_wrap macro hides -- exactly those and nothing else (the
+        bidirectional equality below); the C-unit contract names all exist
+        in the frozen symbol tables inside their spans."""
         import json
         from z8patch import compiled
-        from z8patch.contract import (C_UNIT_ENTRY_CONTRACT, asm_global_declarations,
+        from z8patch.contract import (ASM_UNIT_ENTRY_CONTRACT, C_UNIT_ENTRY_CONTRACT,
+                                      asm_global_declarations,
                                       registered_unit_entries)
         sources = compiled.unit_sources('video-orientation')
         self.assertTrue(all(p.name.endswith('.S') for p in sources))
@@ -1807,8 +1806,9 @@ class BuildTimeGuardTests(unittest.TestCase):
                           'orient_row_hook', 'orient_track_hook'])
         units = json.loads((ROOT / 'resources' / 'compiled.json').read_text())['units']
         # For every asm unit the registration is EXACTLY the .global
-        # declarations intersected with the frozen symbol table, in both
-        # directions.  A registration weakened to the full symbol table
+        # declarations plus the macro-hidden supplement, intersected with
+        # the frozen symbol table, in both directions.  A registration
+        # weakened to the full symbol table
         # would let the pointer sweep pass emit-region qwords naming unit-internal data
         # labels (orient_classify, tier_nominals and friends), and this
         # equality goes red.
@@ -1817,7 +1817,8 @@ class BuildTimeGuardTests(unittest.TestCase):
             symbols = {k: int(v['va'], 16) for k, v in units[name]['symbols'].items()}
             sources = compiled.unit_sources(name)
             registered = registered_unit_entries(name, symbols, sources)
-            expected = asm_global_declarations(sources) & set(symbols)
+            expected = (asm_global_declarations(sources)
+                        | set(ASM_UNIT_ENTRY_CONTRACT.get(name, ()))) & set(symbols)
             self.assertEqual(sorted(registered), sorted(expected), name)
         # The equality only bites where a frozen table carries non-.global
         # unit-internal labels; at least one shipped unit does, so a
