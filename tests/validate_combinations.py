@@ -24,7 +24,8 @@ def main():
         except (ValueError,KeyError):rows.append(dict(test=name,result='REJECTED'))
         else:raise RuntimeError('Accepted negative control: '+name)
     try:
-        for bits in itertools.product((False,True),repeat=len(FEATURES)):
+        legacy=('framing','video-quality','photo-tools')
+        for index,bits in enumerate(itertools.product((False,True),repeat=len(FEATURES))):
             names=[f for f,on in zip(FEATURES,bits) if on]
             if not names:continue
             eg,meta=build(pkg.eg,'00.00','t0',names)
@@ -37,6 +38,8 @@ def main():
             print('+'.join(names)+': PASS',flush=True)
             wrong=[f for f in FEATURES if f not in names] or ['video-recording']
             reject('+'.join(names)+' wrong feature claim',lambda:verify_pair(original,packet,wrong))
+            stale=legacy[index%3]
+            reject('+'.join(names)+' legacy name '+stale+' rejected',lambda:verify_pair(original,packet,[stale]))
         need(sum('video-orientation' in r['test'].split('+') for r in rows)==16,'video-orientation compositions exercised')
         # Source equivalence is scoped per unit: this fork intentionally ships reviewed
         # upstream bytes for units the local toolchain cannot reproduce. Units pinned with
