@@ -41,6 +41,8 @@ def compose(eg, features, compiler='clang', code_source='prebuilt', *, check_rec
         modules.extend(('framing','video-quality'))
     if 'log-colour' in chosen:
         modules.append('log-colour')
+    if 'video-orientation' in chosen:
+        modules.append('video-orientation')
     photo = 'still-photo-tools' in chosen
     joint = photo and 'video-recording' in chosen
     condition_sources = {}
