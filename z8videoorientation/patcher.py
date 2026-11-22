@@ -17,7 +17,7 @@ Builds the hooks from z8videoorientation/src/hooks.S into the stock EG:
   whose opens bypass the recording-side trampoline -- refreshes the pose
   at its track registration, so no deliverable can carry a previous take's
   frozen pose.
-* The synthesized inline-toggle menu row 0x315B (title id 3225,
+* The synthesized inline-toggle menu row 0x315B (title id 3250,
   36-language table in translations.py) cloned field-for-field from
   the stock attenuator row 0x2FC0, with its transition table cloned
   into the fixed cave sub-window and the three toggle
@@ -120,7 +120,7 @@ STORE_TARGET_WHITELIST = {0x40A08160: 'sentinel-arm store: base is the state-win
 
 # Menu row: cloned from the stock audio attenuator row (item 0x2FC0,
 # row index 35 of the 44-row video menu table, class word 0x20901005).
-ROW_ITEM, TITLE_ID = 0x315B, 3225
+ROW_ITEM, TITLE_ID = 0x315B, 3250
 # Value-render path: the stock boolean value widget takes the row's
 # value child and the value byte itself (1 = On / 0 = Off; internal ids
 # 0x125A/0x125C) -- the attenuator row's own path.  The retired string-id
@@ -304,7 +304,7 @@ def row_events(eg, pointer, hook):
 
 
 def strings(eg, context):
-    """Register the 36-language title at id 3225 after proving every glyph.
+    """Register the 36-language title at id 3250 after proving every glyph.
 
     Each title recombines words of the same language's own stock strings
     (ids 2458 and 2214 among them), so the glyph containment below should

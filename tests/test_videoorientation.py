@@ -74,12 +74,21 @@ ORIENT_EVENTS_AT, ORIENT_EVENTS_SIZE = 0x40A09000, 44 * 32
 ORIENT_EVENTS_END = ORIENT_EVENTS_AT + ORIENT_EVENTS_SIZE
 
 
-# The SPECS-declared unit assembly sources at the A1 freeze (14 files
-# across seven folders; pinned independently of SPECS so a registry edit
-# cannot silently reshape the .org scan list).
+# The SPECS-declared unit assembly sources after the v0.5.0 merge
+# (28 files across 17 folders; pinned independently of SPECS so a registry
+# edit cannot silently reshape the .org scan list).
 UNIT_ASM_SOURCE_LIST = [
     'z8anamorphic/src/hooks.S',
+    'z8area/formula/hooks.S',
+    'z8area/quick/hooks.S',
+    'z8area/sizes/hooks.S',
+    'z8area/thumbnail/hooks.S',
     'z8h265/src/hooks.S',
+    'z8heif/capture/hooks.S',
+    'z8heif/drive/hooks.S',
+    'z8heif/format/hooks.S',
+    'z8heif/icc/hooks.S',
+    'z8heif/srgb/hooks.S',
     'z8log/src/hooks.S',
     'z8opengate/src/d10_hooks.S',
     'z8opengate/src/d5_hooks.S',
@@ -87,9 +96,14 @@ UNIT_ASM_SOURCE_LIST = [
     'z8opengate/src/d7_hooks.S',
     'z8opengate/src/d8_hooks.S',
     'z8opengate/src/d9_hooks.S',
+    'z8opengate/src/e1_hooks.S',
+    'z8opengate/src/e2_hooks.S',
+    'z8opengate/src/e3_hooks.S',
+    'z8opengate/src/e4_hooks.S',
     'z8opengate/src/menu_repair_hooks.S',
     'z8opengate/src/ui_hooks.S',
     'z8patch/src/shared.S',
+    'z8precapture/menu/hooks.S',
     'z8quality/src/hooks.S',
     'z8videoorientation/src/hooks.S',
 ]
@@ -408,21 +422,23 @@ class RowEventsTests(unittest.TestCase):
 class SharedExtensionTests(unittest.TestCase):
     """z8patch/shared.py extensions for the fifth feature group.
 
-    STRING_IDS gains 'video-orientation': (3225, 1); the shared string table only
-    grows when the video-orientation provider is actually composed, so every existing
-    combination keeps its reviewed recipe bytes; VideoMenu.emit inserts the
-    synthesized row 0x315B immediately before the stock image-area row
-    0x30A6; CONFIG gains the fifth row-callback slot at +0x28, written only
-    for video-orientation compositions until the recipe freeze.
+    STRING_IDS gains 'video-orientation': (3250, 1) -- past upstream's
+    open-gate E1/E2, SDR HEIF and crop-area groups at 3225..3249 --; the
+    shared string table only grows when the video-orientation provider is
+    actually composed, so every existing combination keeps its reviewed
+    recipe bytes; VideoMenu.emit inserts the synthesized row 0x315B
+    immediately before the stock image-area row 0x30A6; CONFIG gains the
+    fifth row-callback slot at +0x28, written only for video-orientation
+    compositions until the recipe freeze.
     """
 
     def test_string_allocation(self):
         from z8patch.shared import STRING_IDS, Strings
         from z8videoorientation import translations
-        self.assertEqual(STRING_IDS['video-orientation'], (3225, 1))
+        self.assertEqual(STRING_IDS['video-orientation'], (3250, 1))
         context = Strings()
         ids = context.add('video-orientation', [[t] for t in translations.TITLES])
-        self.assertEqual(ids, [3225])
+        self.assertEqual(ids, [3250])
         with self.assertRaises(ValueError):
             context.add('video-orientation', [[t] for t in translations.TITLES])
 
@@ -437,12 +453,12 @@ class SharedExtensionTests(unittest.TestCase):
         context = Strings()
         context.add('log', [['Log'] * 8 for _ in range(36)])
         meta = context.emit(Image(eg))
-        self.assertEqual(meta['entries'], 3226)   # pre-video-orientation end 3225 + 1
+        self.assertEqual(meta['entries'], 3226)   # STRING_END floor 3225 + 1
         self.assertNotIn('video-orientation', meta['features'])
         context = Strings()
         context.add('video-orientation', [['X'] for _ in range(36)])
         meta = context.emit(Image(eg))
-        self.assertEqual(meta['entries'], 3227)   # video-orientation end 3226 + 1
+        self.assertEqual(meta['entries'], 3252)   # video-orientation end 3251 + 1
         self.assertEqual(meta['features'], ['video-orientation'])
 
     def test_video_menu_insertion_and_config(self):
@@ -455,7 +471,7 @@ class SharedExtensionTests(unittest.TestCase):
         eg = Package(FIRMWARE.read_bytes()).eg
         from z8videoorientation import patcher
         template, pointer = patcher.menu_row(eg)
-        row = struct.pack('<11I', 3225, *template[1:6], 0x315B, *template[7:])
+        row = struct.pack('<11I', 3250, *template[1:6], 0x315B, *template[7:])
         events_va = CAVE_BASE + 0x1800
         entries = {'shared_refresh': 0x40980100, 'shared_bank': 0x40980200}
         callbacks = {'video-orientation': CAVE_BASE + 0x1300}
@@ -732,13 +748,13 @@ class MenuRowBuildTests(unittest.TestCase):
         img, meta = patcher.build_main(eg, code, entries, context)
         menu = meta['menu']
         self.assertEqual(menu['item'], '0x315b')
-        self.assertEqual(menu['title_id'], 3225)
+        self.assertEqual(menu['title_id'], 3250)
         self.assertEqual(menu['value_widget'], hex(patcher.VALUE_WIDGET))
         row = struct.unpack_from('<11I', bytes.fromhex(menu['row_hex']))
         # The synthesized row clones the 0x2FC0 template field-for-field
         # (behavior class 0x20901005 incl.) with the new title and item ids.
         template, _ = patcher.menu_row(eg)
-        self.assertEqual(row, (3225, *template[1:6], 0x315B, *template[7:]))
+        self.assertEqual(row, (3250, *template[1:6], 0x315B, *template[7:]))
         self.assertEqual(row[4], 0x20901005)
         # The transition table clone lands at the fixed events sub-window and
         # is registered there (no organic in-unit slot any more).
@@ -753,7 +769,7 @@ class MenuRowBuildTests(unittest.TestCase):
         self.assertEqual(meta['storage']['value_addr'], hex(patcher.VALUE_ADDR))
         self.assertEqual(meta['storage']['item'], hex(patcher.BANK_ITEM))
         from z8videoorientation import translations
-        self.assertEqual(meta['strings']['ids'], [3225])
+        self.assertEqual(meta['strings']['ids'], [3250])
         self.assertEqual(context.groups['video-orientation'], [[t] for t in translations.TITLES])
         # Value-render fallback: both the toggle and the refresh path
         # drive the row's value child through the stock boolean widget; the
@@ -1350,7 +1366,7 @@ class IntegrationTests(unittest.TestCase):
         loader_end = int(detail['loader']['end'], 16)
         self.assertGreaterEqual(loader_end, 0x40A10000)   # covers the video-orientation cave
         self.assertEqual(loader_end % 4096, 0)
-        self.assertEqual(detail['strings']['entries'], 3227)
+        self.assertEqual(detail['strings']['entries'], 3252)
         self.assertIn('video-orientation', detail['strings']['features'])
         # The two gated stock hook sites are part of the composition.
         purposes = [r['purpose'] for r in rows]
@@ -1738,7 +1754,7 @@ class BuildTimeGuardTests(unittest.TestCase):
                     compiled.SPECS = real_specs
 
     def test_repo_assembly_sources_are_org_free(self):
-        """The SPECS-driven scan list is exactly the 14 shipped unit
+        """The SPECS-driven scan list is exactly the 28 shipped unit
         sources (pinned above as transcribed evidence, independent of
         SPECS) and the real tree passes the .org scan on all of them."""
         from z8patch import compiled
@@ -1746,8 +1762,8 @@ class BuildTimeGuardTests(unittest.TestCase):
         sources = compiled.unit_asm_sources()
         self.assertEqual([p.relative_to(ROOT).as_posix() for p in sources],
                          UNIT_ASM_SOURCE_LIST)
-        self.assertEqual(len(UNIT_ASM_SOURCE_LIST), 14)
-        self.assertEqual(assert_no_org_directives(sources), 14)
+        self.assertEqual(len(UNIT_ASM_SOURCE_LIST), 28)
+        self.assertEqual(assert_no_org_directives(sources), 28)
 
     def test_cross_region_pointer_rejects_non_entry_target(self):
         """The pointer sweep: an emit-region qword inside a unit span that does not name a

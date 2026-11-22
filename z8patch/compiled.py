@@ -19,7 +19,7 @@ SPECS = {
     'pixelshift': dict(source='z8pixelshift/src/ps8.c', flags=FLAGS+['-DPS11_REVIEW_LAYOUT=0x409ec800ull'], cave=0x40990000, limit=0x409D8000, entry='psm_menu_action'),
     'pixelshift-af': dict(source='z8pixelshift/src/af_unit.c', flags=[f for f in FLAGS if f!='-mgeneral-regs-only']+['-ffp-contract=off'], cave=0x409D8000, limit=0x409DA000, entry='ps8_af_one_batch'),
     'opengate': dict(source='z8opengate/src/d10_hooks.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp','-DFULL_OUTPUT=1','-DWITH_Q3=1','-DQ3_STASH_RAM=0xa0ff50000','-DQ3_FINE_TABLE=0x40953000','-DQ3_BASIC_TABLE=0x409533f0','-DOG_TIER_DELTA=0x4000'],
-                    asm_sources=('z8opengate/src/d10_hooks.S','z8opengate/src/d5_hooks.S','z8opengate/src/d6_hooks.S','z8opengate/src/d7_hooks.S','z8opengate/src/d8_hooks.S','z8opengate/src/d9_hooks.S','z8opengate/src/menu_repair_hooks.S','z8opengate/src/ui_hooks.S')),
+                    asm_sources=('z8opengate/src/d10_hooks.S','z8opengate/src/d5_hooks.S','z8opengate/src/d6_hooks.S','z8opengate/src/d7_hooks.S','z8opengate/src/d8_hooks.S','z8opengate/src/d9_hooks.S','z8opengate/src/e1_hooks.S','z8opengate/src/e2_hooks.S','z8opengate/src/e3_hooks.S','z8opengate/src/e4_hooks.S','z8opengate/src/menu_repair_hooks.S','z8opengate/src/ui_hooks.S')),
 }
 SPECS.update({
     'anamorphic':dict(source='z8anamorphic/src/hooks.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x40970000,limit=0x40974000,folder='z8anamorphic',asm_sources=('z8anamorphic/src/hooks.S',)),
@@ -44,7 +44,8 @@ for _name, _folder, _base, _limit in (
     ('area-formula','z8area/formula',0x40B7D800,0x40B7E000),
 ):
     SPECS[_name] = dict(source=_folder+'/hooks.S',folder=_folder,asm_base=_base,limit=_limit,
-                        flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'])
+                        flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],
+                        asm_sources=(_folder+'/hooks.S',))
 
 
 def source_files(name):

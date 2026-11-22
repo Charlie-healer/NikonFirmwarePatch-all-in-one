@@ -14,7 +14,7 @@ ROOT=Path(__file__).resolve().parent
 EXPECTED_MODULE='f85e0138e2f5e660ece8560de62e0d12cb795e0e14983e50f20b61dce906c46c'
 EXPECTED_PAYLOAD=None
 # Picker label IDs intercepted in the stock text resolver. Must stay disjoint
-# from feature string IDs (z8patch/shared.py STRING_IDS..STRING_END); the
+# from feature string IDs (z8patch/shared.py STRING_IDS intervals); the
 # disjointness is pinned by tests/test_shuttersound_ids.py.
 WAV_LABEL_BASE=0xD00
 WAV_LABEL_COUNT=21

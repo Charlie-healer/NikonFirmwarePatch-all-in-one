@@ -2,9 +2,9 @@
 """Guard: WAV picker label IDs stay disjoint from feature string IDs.
 
 The shutter-sound picker intercepts the stock text resolver for its label range.
-Feature groups own string IDs 3137..STRING_END-1 through the extended shared
-tables, so any overlap would silently replace feature text with picker
-labels at runtime. Runs anywhere; needs no firmware or unicorn.
+Feature groups own string IDs 3137 up to the registry's highest id through the
+extended shared tables, so any overlap would silently replace feature text with
+picker labels at runtime. Runs anywhere; needs no firmware or unicorn.
 """
 import hashlib
 import json
@@ -15,18 +15,31 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from z8patch.shared import STRING_END, STRING_IDS  # noqa: E402
+from z8patch.shared import STRING_IDS  # noqa: E402
 from z8shuttersound.builder import WAV_LABEL_BASE, WAV_LABEL_COUNT  # noqa: E402
 
 
 def main():
+    intervals = sorted((first, first + count, name) for name, (first, count) in STRING_IDS.items())
+    # Pairwise disjoint: with the intervals sorted by start, each next
+    # interval must begin at or after the previous one ends.  Upstream's
+    # open-gate E1/E2, SDR HEIF and crop-area groups occupy 3225..3249, so
+    # the fork's video-orientation title had to move past them to 3250.
+    for (lo, hi, name), (next_lo, next_hi, next_name) in zip(intervals, intervals[1:]):
+        assert next_lo >= hi, ('Feature string ID intervals overlap: %s [%d,%d) and %s [%d,%d)'
+                               % (name, lo, hi, next_name, next_lo, next_hi))
+    assert STRING_IDS['video-orientation'] == (3250, 1), \
+        'video-orientation title id must sit past the upstream 3225..3249 groups'
     used = set()
     for first, count in STRING_IDS.values():
         used.update(range(first, first + count))
     wav = set(range(WAV_LABEL_BASE, WAV_LABEL_BASE + WAV_LABEL_COUNT))
+    for lo, hi, name in intervals:
+        assert not (lo < WAV_LABEL_BASE + WAV_LABEL_COUNT and WAV_LABEL_BASE < hi), \
+            'WAV label range 0xD00..0xD14 overlaps feature strings of %s [%d,%d)' % (name, lo, hi)
     overlap = used & wav
     assert not overlap, 'WAV label IDs overlap feature strings: ' + ', '.join(hex(i) for i in sorted(overlap))
-    assert max(used) < STRING_END, 'Feature strings exceed the declared STRING_END'
+    assert max(used) < WAV_LABEL_BASE, 'Feature strings reach into the WAV picker label range'
     assert WAV_LABEL_BASE + WAV_LABEL_COUNT <= 4095, 'Label range exceeds the CMP 12-bit immediate limit'
     unit, blob = ROOT / 'resources' / 'shuttersound.json', ROOT / 'resources' / 'shuttersound.bin'
     assert unit.is_file(), 'Pinned shuttersound.json recipe missing from the repository'

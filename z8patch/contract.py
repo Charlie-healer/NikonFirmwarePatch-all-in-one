@@ -54,9 +54,9 @@ def verify_contract(old,new,features):
     # 36 offset arrays: native text offsets are byte-for-byte retained, added IDs
     # are present exactly for their selected modules. String IDs stay fixed across masks.
     ranges=[(3137,3142,framing),(3142,3147,photo),(3147,3153,quality),
-            (3153,3161,framing),(3161,3217,quality),(3217,3225,log),(3225,3234,framing),(3234,3238,photo),(3238,3250,photo)]+([(3225,3226,orient)] if orient else [])
+            (3153,3161,framing),(3161,3217,quality),(3217,3225,log),(3225,3234,framing),(3234,3238,photo),(3238,3250,photo)]+([(3250,3251,orient)] if orient else [])
     entries=3251 if photo else (3235 if framing else 3226)             # the open-gate E1/E2 strings extend the table only with framing
-    entries+=int(orient)
+    entries=3252 if orient else entries                                 # the orientation title at 3250 extends it past every upstream group
     for language in range(36):
         table=read(new,'<Q',0x311C5A0+8*language)[0]
         original_table=read(old,'<Q',0x311C5A0+8*language)[0]
@@ -165,10 +165,10 @@ def verify_contract(old,new,features):
         need(bls.count(0x405121E4) == 2, 'video-orientation boolean value widget calls in cave code')
         need(0x403F645C not in bls, 'video-orientation retired string-id value call still present')
         row_at=rows-base+44*ids.index(0x315B)
-        need(read(new,'<I',row_at)[0]==3225,'video-orientation row title id 3225')
+        need(read(new,'<I',row_at)[0]==3250,'video-orientation row title id 3250')
         need(read(new,'<I',row_at+16)[0]==0x20901005,'video-orientation row class word')
         need(read(new,'<I',row_at+20)[0]==0x1327,'video-orientation row value sub-widget')
-        orient_result=dict(cave=hex(cave),unit_end=hex(unit_end),events_window='0x40a09000-0x40a09580 (fixed cave sub-window)',state_window='0xa0281a800-0xa0281a900 (boot-copied data mirror, EG 0x4b25800)',row='0x315b',title_id=3225,value_widget='0x405121e4 (stock boolean widget; string-id path 0x403f645c retired)',sentinel='0x5A armed at first boot, mirror byte ships 0')
+        orient_result=dict(cave=hex(cave),unit_end=hex(unit_end),events_window='0x40a09000-0x40a09580 (fixed cave sub-window)',state_window='0xa0281a800-0xa0281a900 (boot-copied data mirror, EG 0x4b25800)',row='0x315b',title_id=3250,value_widget='0x405121e4 (stock boolean widget; string-id path 0x403f645c retired)',sentinel='0x5A armed at first boot, mirror byte ships 0')
         need(end>=0x40A10000,'copy boundary covers the video-orientation cave')
     return dict(status='PASS',video_menu=video,language_tables=36 if photo or video else 0,offsets_per_language=entries if photo or video else 3137,
                 exact_group_visibility=True,zero_state=True,loader_end=hex(end),**{"video-orientation":orient_result})

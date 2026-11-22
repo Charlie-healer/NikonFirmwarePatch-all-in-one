@@ -6,15 +6,13 @@ from z8patch.image import BASE, branch
 STRING_IDS = {'opengate-nraw': (3137,5), 'pixelshift': (3142,5), 'prores': (3147,6),
               'anamorphic': (3153,8), 'h265': (3161,56), 'log': (3217,8),
               'opengate-e1': (3225,9), 'sdr-heif': (3234,4), 'photo-areas': (3238,12),
-              'video-orientation': (3225,1)}
+              'video-orientation': (3250,1)}
 TEXT, TABLES, TABLES_END = 0x40A50000, 0x40A7C000, 0x40AF0000   # E2: tables moved up 48 KiB for the open-gate help text
-# Highest allocated id + 1.  Compositions without video-orientation keep the
-# reviewed four-group string-table length (their unused ids stay empty
-# strings, exactly as before), so their recipe bytes are unchanged until
-# the video-orientation release freezes the regenerated recipes.
-STRING_END = max(first + count for first, count in STRING_IDS.values())
-LEGACY_END = max(first + count for name, (first, count) in STRING_IDS.items()
-                 if name != 'video-orientation')
+STRING_END = 3225                 # table floor without the open-gate E1 strings (v0.4.0 layout);
+# the table only grows through the groups a composition selects, so
+# compositions without video-orientation keep their reviewed recipe bytes
+# (its id 3250 extends the table only when selected; ids no selected group
+# covers emit as empty strings).
 BANK, CONFIG = 0x40980000, 0x40980F00
 ROWS, EVENTS, PAGE, CALLBACK = 0x3AA4758, 0x3AA4EE8, 0x4BCC2B0, 0x4BF3A80
 VIDEO_ROWS, VIDEO_EVENTS = 0x40A30000, 0x40A31000
@@ -34,7 +32,6 @@ class Strings:
     def emit(self,img):
         if not self.groups:
             return {}
-        end=STRING_END if 'video-orientation' in self.groups else LEGACY_END
         text,tables=bytearray(),bytearray()
         end=max([STRING_END]+[STRING_IDS[n][0]+STRING_IDS[n][1] for n in self.groups])
         for language in range(36):

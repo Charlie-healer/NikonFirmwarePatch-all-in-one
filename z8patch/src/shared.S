@@ -3,9 +3,10 @@
  * +8 five row-callback slots. Compositions without video-orientation freeze
  * CONFIG after four slots; the fifth slot then reads the stock zero and the
  * cbz below skips it, so their recipes stay byte-identical.
- * Copy only the selected extra bytes: DS 120B +1/+3, 122C/1238 +1 and 1257 +1
- * as reviewed, plus -- video-orientation only -- 1257 +2, the video-orientation
- * per-bank orientation byte (a full-image writer scan: stock only manages +0, and the
+ * Copy only the selected extra bytes: DS 120B +1/+3, 122C +1 and the framing
+ * +2/+3 halfword (open-gate E2's other N-RAW mode), 1238 +1 and 1257 +1
+ * as reviewed, plus -- video-orientation only -- 1257 +2, the per-bank
+ * orientation byte (a full-image writer scan: stock only manages +0, and the
  * shipped tier byte at 1257 +1 rides the same record).
  * Each row callback omits its old call to the native refresh. Call native once here.
  */
