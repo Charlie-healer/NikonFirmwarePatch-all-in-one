@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Build the custom shutter-sound addition on top of selected Nikon Z8 features.
 
-Approach A stacker: the four feature groups compose an equal-length base with
+Approach A stacker: the five feature groups compose an equal-length base with
 features.build(), the vendored z8shuttersound unit stacks on top of that base, and
-stack.pack() repackages the container with the longer module 2. The four-group
+stack.pack() repackages the container with the longer module 2. The five-group
 recipes, verify.py and patch.py stay untouched. The shutter-sound unit honours its
 own --code-source selection; the feature base always uses the reviewed
 prebuilt units (matching patch.py's default distribution).
@@ -151,13 +151,15 @@ def main():
                     or a.llvm_bin or a.code_source != 'prebuilt'):
         ap.error('--check cannot be combined with output options')
     if a.interactive:
-        labels = ['Framing / 画幅', 'Video quality / 视频品质', 'Log colour / Log 色彩', 'Photo tools / 照片工具']
-        print('\n'.join(f'{i}: {name}' for i, name in enumerate(labels, 1)) + '\n5: All / 全选\n0: Shutter sound only / 仅快门声')
+        labels = ['Video recording / 视频录制', 'Log colour / Log 色彩',
+                  'Still photo tools / SDR HEIF＋照片裁切＋像素位移', 'RAW pre-capture / RAW 预拍摄',
+                  'Video orientation / 视频方向自动旋转']
+        print('\n'.join(f'{i}: {name}' for i, name in enumerate(labels, 1)) + '\n6: All / 全选\n0: Shutter sound only / 仅快门声')
         choice = input('Select numbers separated by commas / 用逗号分隔: ').strip()
         parts = [p.strip() for p in choice.split(',')]
-        require(parts and len(parts) == len(set(parts)) and all(p in ('0', '1', '2', '3', '4', '5') for p in parts),
-                'Select 0-4 or 5 for all')
-        if parts == ['5']:
+        require(parts and len(parts) == len(set(parts)) and (parts in (['0'], ['6']) or all(p in ('1', '2', '3', '4', '5') for p in parts)),
+                'Select 0-5, or 6 for all')
+        if parts == ['6']:
             a.features = list(FEATURES)
         elif parts == ['0']:
             a.shutter_sound_only = True
@@ -218,7 +220,7 @@ def main():
                   scope='Selected features plus the shutter-sound addition; camera-verified with every feature enabled')
     if meta['base_report']:
         report['base_details'] = meta['base_report']['details']
-        if 'photo-tools' in meta['base_features']:
+        if 'still-photo-tools' in meta['base_features']:
             report['capture_control'] = dict(control='camera-menu', configuration_required=False,
                                              history_ceiling=30, c15=True, c30=True,
                                              raw_compression=['HE', 'HE-star'], diagnostic_footer=False)

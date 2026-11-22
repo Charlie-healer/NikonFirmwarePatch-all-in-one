@@ -838,6 +838,131 @@
           "zh-Hant": "全按時連同先前的畫面一起儲存：C30 預拍 1 秒最多 30 張。"
         }
       ]
+    },
+    {
+      "id": "video-orientation",
+      "name": {
+        "en": "Video Orientation",
+        "zh-Hans": "视频方向",
+        "zh-Hant": "短片方向"
+      },
+      "summary": {
+        "en": "Portrait and upside-down clips carry QuickTime rotation metadata",
+        "zh-Hans": "竖拍与倒置录像携带 QuickTime 旋转元数据",
+        "zh-Hant": "直拍與倒置短片攜帶 QuickTime 旋轉中繼資料"
+      },
+      "intro": {
+        "en": "Adds one row, Record video orientation, to the video shooting menu directly before Image area: an inline On/Off toggle reusing the camera's own localized texts, stored per movie shooting bank A–D and defaulting to On. When On, both portrait directions and 180° upside-down write a QuickTime tkhd display matrix into every container the camera records — MP4 (H.264), H.265, ProRes 422 HQ, ProRes RAW and N-RAW — so players and editors rotate the clips automatically. Landscape writes no matrix and stays byte-identical to stock.",
+        "zh-Hans": "在视频拍摄菜单“图像区域”一行之前新增“记录视频方向”：行内开／关切换，直接复用原厂的开／关文案，按视频拍摄菜单库 A–D 分别保存，默认开。开启后，两个方向的竖拍与 180° 倒置会在录像容器中写入 QuickTime tkhd 显示矩阵，覆盖相机录制的全部格式——MP4（H.264）、H.265、ProRes 422 HQ、ProRes RAW 与 N-RAW——播放和剪辑软件据此自动旋转画面。横拍不写入矩阵，与原厂输出逐字节一致。",
+        "zh-Hant": "在短片記錄選單「影像區域」一列之前新增「記錄短片方向」：列內開／關切換，直接沿用原廠的開／關文案，依短片記錄選單庫 A–D 分別儲存，預設開。開啟後，兩個方向的直拍與 180° 倒置會在短片容器中寫入 QuickTime tkhd 顯示矩陣，涵蓋相機記錄的全部格式——MP4（H.264）、H.265、ProRes 422 HQ、ProRes RAW 與 N-RAW——播放和剪輯軟體據此自動旋轉畫面。橫拍不寫入矩陣，與原廠輸出逐位元組一致。"
+      },
+      "includes": [
+        {
+          "en": "Menu row Record video orientation, before Image area",
+          "zh-Hans": "菜单行“记录视频方向”，位于“图像区域”之前",
+          "zh-Hant": "選單列「記錄短片方向」，位於「影像區域」之前"
+        },
+        {
+          "en": "Inline On/Off toggle per movie shooting bank A–D, default On",
+          "zh-Hans": "行内开／关切换，按菜单库 A–D 分别保存，默认开",
+          "zh-Hant": "列內開／關切換，依選單庫 A–D 分別儲存，預設開"
+        },
+        {
+          "en": "QuickTime tkhd display matrix for both portrait grips and 180° upside-down",
+          "zh-Hans": "两个方向的竖拍与 180° 倒置写入 QuickTime tkhd 显示矩阵",
+          "zh-Hant": "兩個方向的直拍與 180° 倒置寫入 QuickTime tkhd 顯示矩陣"
+        },
+        {
+          "en": "Covers every camera recording format; landscape stays stock",
+          "zh-Hans": "覆盖相机录制的全部格式；横拍与原厂一致",
+          "zh-Hant": "涵蓋相機記錄的全部格式；橫拍與原廠一致"
+        }
+      ],
+      "camera_entry": {
+        "en": "Video shooting menu › Record video orientation",
+        "zh-Hans": "视频拍摄菜单 › 记录视频方向",
+        "zh-Hant": "短片記錄選單 › 記錄短片方向"
+      },
+      "limits": [
+        {
+          "level": "caution",
+          "title": {
+            "en": "Third-party N-RAW tools may not read the rotation",
+            "zh-Hans": "第三方 N-RAW 工具可能不读旋转矩阵",
+            "zh-Hant": "協力廠商 N-RAW 工具可能不讀旋轉矩陣"
+          },
+          "detail": {
+            "en": "The write covers every camera muxing path, but whether third-party N-RAW tools honour the matrix is unverified; NX Studio is on the camera-test list.",
+            "zh-Hans": "矩阵写入覆盖相机全部封装路径，但第三方 N-RAW 工具是否读取该矩阵未经验证；NX Studio 列为实机测试项。",
+            "zh-Hant": "矩陣寫入涵蓋相機全部封裝路徑，但協力廠商 N-RAW 工具是否讀取該矩陣未經驗證；NX Studio 列為實機測試項。"
+          },
+          "source": {
+            "path": "docs/video-orientation.md",
+            "quote": "第三方 N-RAW 工具是否读取该矩阵未经验证"
+          }
+        },
+        {
+          "level": "note",
+          "title": {
+            "en": "Power cycle returns every bank to On",
+            "zh-Hans": "断电重启后各菜单库回到默认开",
+            "zh-Hant": "斷電重新開機後各選單庫回到預設開"
+          },
+          "detail": {
+            "en": "The value shares the H.265 tier's session semantics: a manual Off lasts the session per bank, and a restart restores the default On. Resetting the movie menu does not reset the row.",
+            "zh-Hans": "该取值与 H.265 档位的会话语义相同：手动关闭按菜单库在本次开机期间有效，重启后回到默认“开”；重设视频拍摄菜单也不会重置该行。",
+            "zh-Hant": "此設定與 H.265 檔位的工作階段語意相同：手動關閉依選單庫在本次開機期間有效，重新開機後回到預設「開」；重設短片記錄選單也不會重設該列。"
+          },
+          "source": {
+            "path": "docs/video-orientation.md",
+            "quote": "断电重启后各菜单库回到默认“开”"
+          }
+        },
+        {
+          "level": "note",
+          "title": {
+            "en": "Some formats sample the grip when recording stops",
+            "zh-Hans": "部分格式在停录时刻采样姿态",
+            "zh-Hant": "部分格式在停止錄製時取樣姿態"
+          },
+          "detail": {
+            "en": "H.265 10-bit, ProRes 422 HQ and the RAW family sample at recording start; the H.264 and H.265 8-bit modes are written by the delivery writer that starts after the recording stops, sampling then.",
+            "zh-Hans": "H.265 10-bit、ProRes 422 HQ 与 RAW 家族在开录时刻采样；H.264 档位与 H.265 8-bit 档位由停录后启动的交付写者写入，在停录时刻采样。",
+            "zh-Hant": "H.265 10-bit、ProRes 422 HQ 與 RAW 家族在開始錄製時取樣；H.264 檔位與 H.265 8-bit 檔位由停止錄製後啟動的交付寫入器寫入，於停止錄製時取樣。"
+          },
+          "source": {
+            "path": "docs/video-orientation.md",
+            "quote": "在停录时刻采样"
+          }
+        }
+      ],
+      "docs": [
+        {
+          "title": {
+            "en": "Video orientation guide",
+            "zh-Hans": "视频方向指南",
+            "zh-Hant": "短片方向指南"
+          },
+          "path": "docs/video-orientation.md"
+        }
+      ],
+      "guide": [
+        {
+          "en": "In the video shooting menu, find Record video orientation after the video-quality rows and before Image area.",
+          "zh-Hans": "在视频拍摄菜单找到“记录视频方向”，位于视频画质各行之后、“图像区域”之前。",
+          "zh-Hant": "在短片記錄選單找到「記錄短片方向」，位於短片品質各列之後、「影像區域」之前。"
+        },
+        {
+          "en": "Press OK, turn the command dial or touch the row to switch between On and Off; banks A–D each keep their own value.",
+          "zh-Hans": "按 OK 键、转动指令拨盘或触摸该行，即可在开／关之间切换；菜单库 A–D 分别记忆各自的取值。",
+          "zh-Hant": "按 OK 鍵、轉動指令轉盤或觸碰該列，即可在開／關之間切換；選單庫 A–D 分別記憶各自的取值。"
+        },
+        {
+          "en": "Portrait grips and 180° upside-down write the rotation matrix; landscape clips stay byte-identical to stock.",
+          "zh-Hans": "竖拍与 180° 倒置写入旋转矩阵；横拍片段与原厂输出逐字节一致。",
+          "zh-Hant": "直拍與 180° 倒置寫入旋轉矩陣；橫拍短片與原廠輸出逐位元組一致。"
+        }
+      ]
     }
   ]
 }

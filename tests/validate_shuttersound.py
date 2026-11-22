@@ -67,20 +67,20 @@ def main():
                              payload_sha256=mmeta['payload_sha256'], package_sha256=sha(mpacket)))
             print('+'.join(names) + '+shutter-sound: PASS (%.1fs)' % (time.time() - t0), flush=True)
 
-        # Detailed controls against the photo-tools packet.
-        packet, meta = build_stacked(original, ['photo-tools'], '00.00', 't0',
+        # Detailed controls against the still-photo-tools packet.
+        packet, meta = build_stacked(original, ['still-photo-tools'], '00.00', 't0',
                                      code_source='prebuilt', llvm=a.llvm_bin, keep=keep / 'a')
-        verified = verify_stacked(original, packet, ['photo-tools'], '00.00', 't0',
+        verified = verify_stacked(original, packet, ['still-photo-tools'], '00.00', 't0',
                                   code_source='prebuilt', llvm=a.llvm_bin)
         need(verified['status'] == 'PASS', 'Stacked verification failed')
         stacked_eg = unpack(pkg, packet, 'eg2070_0000t0.bi')
         stacked_len = len(stacked_eg)
         need(stacked_len > STOCK_LEN, 'Stacked module did not grow')
         need(meta['shutter_sound']['module_bytes'] > STOCK_LEN, 'Reported module length did not grow')
-        need(meta['base_features'] == ['photo-tools'] and meta['shutter_sound']['confirmed_import'], 'Meta mismatch')
-        rows.append(dict(test='photo-tools+shutter-sound prebuilt (detailed)', result='PASS',
+        need(meta['base_features'] == ['still-photo-tools'] and meta['shutter_sound']['confirmed_import'], 'Meta mismatch')
+        rows.append(dict(test='still-photo-tools+shutter-sound prebuilt (detailed)', result='PASS',
                          payload_sha256=sha(stacked_eg), package_sha256=sha(packet)))
-        print('photo-tools+shutter-sound: PASS', flush=True)
+        print('still-photo-tools+shutter-sound: PASS', flush=True)
 
         # WAV-only build on a version-stamped stock base.
         shutter_sound_only, sound_meta = build_stacked(original, [], '00.00', 't0',
@@ -103,10 +103,10 @@ def main():
         print('all features+shutter-sound source/prebuilt equivalence: PASS (%.1fs)' % (time.time() - t0), flush=True)
 
         # Negative controls.
-        rows.append(reject('patched input', lambda: build_stacked(packet, ['photo-tools'], '00.00', 't0')))
-        rows.append(reject('wrong version', lambda: verify_stacked(original, packet, ['photo-tools'], '00.01', 't0',
+        rows.append(reject('patched input', lambda: build_stacked(packet, ['still-photo-tools'], '00.00', 't0')))
+        rows.append(reject('wrong version', lambda: verify_stacked(original, packet, ['still-photo-tools'], '00.01', 't0',
                                                                    code_source='prebuilt', llvm=a.llvm_bin)))
-        rows.append(reject('wrong tag', lambda: verify_stacked(original, packet, ['photo-tools'], '00.00', 't1',
+        rows.append(reject('wrong tag', lambda: verify_stacked(original, packet, ['still-photo-tools'], '00.00', 't1',
                                                                code_source='prebuilt', llvm=a.llvm_bin)))
         rows.append(reject('wrong features', lambda: verify_stacked(original, packet, ['framing'], '00.00', 't0',
                                                                     code_source='prebuilt', llvm=a.llvm_bin)))
@@ -118,7 +118,7 @@ def main():
             eg_len = len(unpack(pkg, packet, 'eg2070_0000t0.bi'))
             at = 581844 + eg_len - 64
             bad[at] ^= 1
-            verify_stacked(original, bytes(bad), ['photo-tools'], '00.00', 't0',
+            verify_stacked(original, bytes(bad), ['still-photo-tools'], '00.00', 't0',
                            code_source='prebuilt', llvm=a.llvm_bin)
 
         rows.append(reject('tampered append byte', tampered_append))
@@ -127,7 +127,7 @@ def main():
             bad = bytearray(packet)
             # A stock-prefix byte far from any declared window (menu text area padding).
             bad[581844 + 0x1400000] ^= 1
-            verify_stacked(original, bytes(bad), ['photo-tools'], '00.00', 't0',
+            verify_stacked(original, bytes(bad), ['still-photo-tools'], '00.00', 't0',
                            code_source='prebuilt', llvm=a.llvm_bin)
 
         rows.append(reject('tampered preserved byte', tampered_window))
@@ -135,7 +135,7 @@ def main():
         def tampered_other_module():
             bad = bytearray(packet)
             bad[700000] ^= 1  # Inside a non-EG module.
-            verify_stacked(original, bytes(bad), ['photo-tools'], '00.00', 't0',
+            verify_stacked(original, bytes(bad), ['still-photo-tools'], '00.00', 't0',
                            code_source='prebuilt', llvm=a.llvm_bin)
 
         rows.append(reject('tampered other module', tampered_other_module))
@@ -152,15 +152,15 @@ def main():
         import subprocess
         out = Path(tmp) / 'cli'
         r = subprocess.run([sys.executable, '-B', str(ROOT / 'shutter_sound.py'), str(a.stock),
-                            '--features', 'photo-tools', '--version', '00.00', '--tag', 't0',
+                            '--features', 'still-photo-tools', '--version', '00.00', '--tag', 't0',
                             '--output', str(out)], capture_output=True, text=True)
         need(r.returncode == 0, 'CLI failed: ' + r.stderr[-400:])
         got = (out / 'Z_8_0000.bin').read_bytes()
         need(got == packet, 'CLI output differs from library build')
         need({p.name for p in out.iterdir()} == {'Z_8_0000.bin', 'manifest.json', 'SHA256SUMS.txt'},
               'Unexpected CLI output members')
-        rows.append(dict(test='CLI photo-tools+shutter-sound', result='PASS'))
-        print('CLI photo-tools+shutter-sound: PASS', flush=True)
+        rows.append(dict(test='CLI still-photo-tools+shutter-sound', result='PASS'))
+        print('CLI still-photo-tools+shutter-sound: PASS', flush=True)
 
     failures = [row for row in rows if row.get('result') not in ('PASS', 'REJECTED')]
     need(not failures, 'Unexpected results: ' + json.dumps(failures))

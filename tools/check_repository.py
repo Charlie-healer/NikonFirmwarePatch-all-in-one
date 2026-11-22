@@ -72,6 +72,11 @@ SCREENSHOTS.update({
 # Exact public colour-transform asset; never a general exemption for .cube inputs.
 PUBLIC_LUT = "luts/RWG_Log3G10_F_v1_65.cube"
 PUBLIC_LUT_SHA = "2862a0c6ee17f73d9e83fcee04a706413742b00d53bc538d224a6a70bb3f93da"
+# Reviewed frozen recipes for all five-group selections (v0.5.1 freeze); a refreeze
+# must update this pin, so an unpinned recipes file falls back to the 512 KiB limit.
+REVIEWED_RECIPES = "resources/combinations.json"
+REVIEWED_RECIPES_SHA = "685b38c22cd0d253271686a76b64f23c4b855dbfcfcb634df108941ca724f608"
+REVIEWED_RECIPES_BYTES = 1024 * 1024
 
 def plain_png(data):
     """Accept small screenshots with valid chunks and no embedded metadata."""
@@ -161,10 +166,12 @@ def main():
         public_lut = path == PUBLIC_LUT and hashlib.sha256(content).hexdigest() == PUBLIC_LUT_SHA
         if public_lut:
             blocked = False
+        reviewed_recipes = path == REVIEWED_RECIPES and hashlib.sha256(content).hexdigest() == REVIEWED_RECIPES_SHA
         if blocked:
             issues.append((path, 'excluded input, private record, or runtime path'))
-        if size > (8 * 1024 * 1024 if public_lut else MAX_BYTES):
-            issues.append((path, 'file exceeds the 512 KiB source-resource limit'))
+        limit = 8 * 1024 * 1024 if public_lut else (REVIEWED_RECIPES_BYTES if reviewed_recipes else MAX_BYTES)
+        if size > limit:
+            issues.append((path, f'file exceeds the {limit // 1024} KiB source-resource limit'))
         screenshot = path in SCREENSHOTS and plain_png(content)
         if path in SCREENSHOTS and not screenshot:
             issues.append((path, 'invalid screenshot or embedded PNG metadata'))

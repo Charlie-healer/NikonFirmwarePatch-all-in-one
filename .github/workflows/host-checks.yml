@@ -15,10 +15,10 @@ on:
         type: string
 
       regression_version:
-        description: 'Full-selection firmware version from the reference build'
+        description: 'Five-group full-selection firmware version from the reference build'
         type: string
       regression_sha256:
-        description: 'Full-selection firmware SHA-256 from the reference build'
+        description: 'Five-group full-selection firmware SHA-256 from the reference build'
         type: string
 
 permissions:
@@ -48,6 +48,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -B tests/test_compiled_paths.py
+      - run: python -B tests/test_shuttersound_ids.py
 
   macos-app:
     # Catalog checks and the app's unit tests; firmware builds run locally (macos/README.md).
@@ -93,10 +94,10 @@ jobs:
           from tools.check_release import check_release
           work = Path(os.environ['RUNNER_TEMP']) / 'nikon-smoke'
           work.mkdir(exist_ok=False)
-          tag = 'v0.5.0'
+          tag = 'v0.5.1'
           prefix = 'NikonFirmwarePatch-' + tag
           filename = prefix + '-toolkit.zip'
-          url = 'https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/download/' + tag + '/' + filename
+          url = 'https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/download/' + tag + '/' + filename
           expected_zip = os.environ['TOOLKIT_SHA256']
           if not re.fullmatch(r'[0-9a-f]{64}', expected_zip):
               raise ValueError('A release toolkit SHA-256 is required')
