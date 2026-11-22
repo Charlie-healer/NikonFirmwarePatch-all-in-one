@@ -6,9 +6,9 @@
 
 ### 功能
 
-`--features video-orientation` 是第五个构建组，随本 fork 的 [v0.4.1](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/tag/v0.4.1) 发布；上游 XinmiaoZhao v0.4.0 工具包不含此组。它在视频拍摄菜单中新增一行**“记录视频方向”**（英文 Record video orientation，日文 動画の縦横位置情報の記録；标题覆盖相机全部 36 个语言槽位），插入在“图像区域”一行之前。取值为行内**开／关**切换，直接复用原厂的开／关文案。设置按视频拍摄菜单库 A–D 分别保存，**默认开**。
+`--features video-orientation` 是第五个构建组，自本 fork 的 [v0.4.1](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/tag/v0.4.1) 起发布，当前随 [v0.5.1](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/tag/v0.5.1) 提供并迁移到新的组名体系（该组自身名称不变）；上游 XinmiaoZhao 工具包（至 v0.5.0）不含此组。它在视频拍摄菜单中新增一行**“记录视频方向”**（英文 Record video orientation，日文 動画の縦横位置情報の記録；标题覆盖相机全部 36 个语言槽位），插入在“图像区域”一行之前。取值为行内**开／关**切换，直接复用原厂的开／关文案。设置按视频拍摄菜单库 A–D 分别保存，**默认开**。
 
-开启时，相机锁定持机姿态（由姿态传感器的重力向量判定）：两个方向的竖拍与 180° 倒置会在录像容器中写入 QuickTime **tkhd 显示矩阵**（旋转元数据）；横拍不写入旋转矩阵，与原厂一致。写入经由相机唯一的视频封装路径，覆盖相机录制的全部格式——MP4（H.264）、H.265、ProRes 422 HQ（MOV；视频品质组的其余 ProRes 档位走同一录制路径）、ProRes RAW 与 N-RAW。姿态在同一段录像的全部容器构建（含断电恢复快照、同录代理、终稿）中保持一致：每个写者在自己的文件启动时采样一次姿态，终稿与恢复快照携带同一标记；锁存在录像收尾时清除，回放或传送时对文件的分析不会复用过期姿态。采样时刻随视频格式不同，与分辨率无关：H.265 10-bit、ProRes 422 HQ 与 RAW 家族（ProRes RAW、N-RAW）在开录时刻采样；H.264 档位与 H.265 8-bit 档位（不可切换色调模式的格式）由停录后启动的交付写者写入，在停录时刻采样（见[已知问题](known-issues.md)）。
+开启时，相机锁定持机姿态（由姿态传感器的重力向量判定）：两个方向的竖拍与 180° 倒置会在录像容器中写入 QuickTime **tkhd 显示矩阵**（旋转元数据）；横拍不写入旋转矩阵，与原厂一致。写入经由相机唯一的视频封装路径，覆盖相机录制的全部格式——MP4（H.264）、H.265、ProRes 422 HQ（MOV；视频录制组的其余 ProRes 档位走同一录制路径）、ProRes RAW 与 N-RAW。姿态在同一段录像的全部容器构建（含断电恢复快照、同录代理、终稿）中保持一致：每个写者在自己的文件启动时采样一次姿态，终稿与恢复快照携带同一标记；锁存在录像收尾时清除，回放或传送时对文件的分析不会复用过期姿态。采样时刻随视频格式不同，与分辨率无关：H.265 10-bit、ProRes 422 HQ 与 RAW 家族（ProRes RAW、N-RAW）在开录时刻采样；H.264 档位与 H.265 8-bit 档位（不可切换色调模式的格式）由停录后启动的交付写者写入，在停录时刻采样（见[已知问题](known-issues.md)）。
 
 关闭（或横拍）时不写入矩阵，容器与原厂输出逐字节一致。不选择该组的构建中，视频拍摄菜单保持原厂行集不变。
 
@@ -31,10 +31,9 @@ ffmpeg（ffplay／ffprobe）、Adobe Premiere Pro、DaVinci Resolve、Final Cut 
 
 ### 验证状态
 
-- **离线检查全部通过**：全量单元测试；非空组合 31 种全部配方冻结（15 份无照片工具组合真实构建逐字节复验，16 份含照片工具组合经混合装配与结构审计冻结）；`verify.py` 对单选与“四视频组＋视频方向”产物独立核验通过。
-- **仿真全部通过**：全系统引导零异常横幅，首次开页武装默认状态并具幂等性；行值以原厂布尔开关样式渲染，翻值即时生效且与存储字节同轨；菜单库切换时取值随库双向搬运。
-- **实机（菜单）全部通过**：保存、菜单库切换、断电回默认开与菜单重设，与已发布的 H.265 档位功能完全一致。
-- **实机（录制）全部通过**：相机录制的全部格式逐握持验证——H.265 10-bit 与 8-bit MOV、H.264 8-bit MP4/MOV、N-RAW（NEV 与同录代理 MP4）、ProRes RAW 10-bit 与 12-bit（含同录代理）；正拍不标记、倒置 180°、两向竖拍各得相反的 90°，全部文件在电脑上以 ffprobe 核验。
+**v0.5.1（当前版本）。** 仓库内单元测试通过，全部 31 种五组组合的配方已在重分组后重新冻结。离线全量验证、仿真冒烟与菜单回归、实机复验尚未完成，结论待回填，见[验证记录](validation.md)；实机结论由用户补充，发布前更新。
+
+**v0.4.1 的历史证据（旧组名五组）。** 离线检查全部通过：全量单元测试；非空组合 31 种全部配方冻结（15 份无照片工具组合真实构建逐字节复验，16 份含照片工具组合经混合装配与结构审计冻结）；`verify.py` 对单选与“四视频组＋视频方向”产物独立核验通过。仿真全部通过：全系统引导零异常横幅，首次开页武装默认状态并具幂等性；行值以原厂布尔开关样式渲染，翻值即时生效且与存储字节同轨；菜单库切换时取值随库双向搬运。实机（菜单）全部通过：保存、菜单库切换、断电回默认开与菜单重设，与已发布的 H.265 档位功能完全一致。实机（录制）全部通过：相机录制的全部格式逐握持验证——H.265 10-bit 与 8-bit MOV、H.264 8-bit MP4/MOV、N-RAW（NEV 与同录代理 MP4）、ProRes RAW 10-bit 与 12-bit（含同录代理）；正拍不标记、倒置 180°、两向竖拍各得相反的 90°，全部文件在电脑上以 ffprobe 核验。
 
 ### 已知问题
 
@@ -44,16 +43,16 @@ ffmpeg（ffplay／ffprobe）、Adobe Premiere Pro、DaVinci Resolve、Final Cut 
 
 ### Overview
 
-`--features video-orientation` is the fifth build group, shipping in this fork's [v0.4.1](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/tag/v0.4.1) release; the upstream XinmiaoZhao v0.4.0 toolkit does not include it. It adds one row, **Record video orientation** (Japanese 動画の縦横位置情報の記録; the title ships in all 36 camera language slots), to the video shooting menu, directly before **Image area**. The row is an inline **On/Off** toggle reusing the camera's own localized On/Off texts. The setting is stored per movie shooting bank A–D and **defaults to On**.
+`--features video-orientation` is the fifth build group. It has shipped in this fork since [v0.4.1](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/tag/v0.4.1) and is currently provided by [v0.5.1](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/tag/v0.5.1) on the regrouped names (the group's own name is unchanged); the upstream XinmiaoZhao toolkits, through v0.5.0, do not include it. It adds one row, **Record video orientation** (Japanese 動画の縦横位置情報の記録; the title ships in all 36 camera language slots), to the video shooting menu, directly before **Image area**. The row is an inline **On/Off** toggle reusing the camera's own localized On/Off texts. The setting is stored per movie shooting bank A–D and **defaults to On**.
 
-When On, the camera locks its grip orientation (classified from the orientation sensor's gravity vector): both portrait directions and 180° upside-down write a QuickTime **tkhd display matrix** (rotation metadata) into the movie container; landscape writes no rotation matrix, exactly like stock. The write goes through the camera's single movie-muxing path and covers every format the camera records: MP4 (H.264), H.265, ProRes 422 HQ (MOV; the video-quality group's other ProRes grades use the same recording path), ProRes RAW and N-RAW. Every container build of one clip -- crash-recovery snapshots, a simultaneous proxy writer and the final build -- carries the same mark, because each writer samples the pose once when its own file starts; the latch clears when the clip ends, so playback- or transfer-side analysis can never reuse a stale pose. The sampling moment depends on the video format, not the resolution: H.265 10-bit, ProRes 422 HQ and the RAW family (ProRes RAW, N-RAW) sample at recording start; the H.264 modes and the H.265 8-bit modes (the formats without tone-mode switching) are written by a delivery writer that starts right after the recording stops and sample at that moment (see [known issues](known-issues.md)).
+When On, the camera locks its grip orientation (classified from the orientation sensor's gravity vector): both portrait directions and 180° upside-down write a QuickTime **tkhd display matrix** (rotation metadata) into the movie container; landscape writes no rotation matrix, exactly like stock. The write goes through the camera's single movie-muxing path and covers every format the camera records: MP4 (H.264), H.265, ProRes 422 HQ (MOV; the video-recording group's other ProRes grades use the same recording path), ProRes RAW and N-RAW. Every container build of one clip -- crash-recovery snapshots, a simultaneous proxy writer and the final build -- carries the same mark, because each writer samples the pose once when its own file starts; the latch clears when the clip ends, so playback- or transfer-side analysis can never reuse a stale pose. The sampling moment depends on the video format, not the resolution: H.265 10-bit, ProRes 422 HQ and the RAW family (ProRes RAW, N-RAW) sample at recording start; the H.264 modes and the H.265 8-bit modes (the formats without tone-mode switching) are written by a delivery writer that starts right after the recording stops and sample at that moment (see [known issues](known-issues.md)).
 
 When Off (or when recording in landscape), no matrix is written and the container is byte-identical to the stock output. Builds that do not select this group keep the video shooting menu at its stock row set.
 
 ### Steps
 
 1. Select `video-orientation` when building; it combines freely with the other groups (31 nonempty combinations with it included).
-2. Find Record video orientation in the video shooting menu, after the video-quality rows and before Image area.
+2. Find Record video orientation in the video shooting menu, after the movie-quality rows and before Image area.
 3. Press OK, turn the command dial or touch the row to switch between On and Off. To use different settings in different banks, select each bank and set its value.
 
 ### Power cycle and banks
@@ -69,10 +68,9 @@ ffmpeg (ffplay/ffprobe), Adobe Premiere Pro, DaVinci Resolve, Final Cut Pro, VLC
 
 ### Validation status
 
-- **Offline checks pass**: the full unit-test suite; all 31 five-group recipes frozen (the 15 without photo-tools rebuilt byte-exactly; the 16 photo-tools combinations via hybrid assembly with a structural audit); `verify.py` independently passes the single-group and four-video-groups-plus-orientation outputs.
-- **Emulation passes**: full-system boot with zero exception banners; the first menu open arms the default state and a second open changes nothing; the value renders in the stock On/Off switch style and toggles immediately in step with the stored byte; the value follows menu-bank switches in both directions.
-- **Camera (menu) passes**: saving, menu-bank switching, the power-cycle default and the reset-menu behaviour all match the shipped H.265 tier feature exactly.
-- **Camera (recording) passes**: every format the camera records is verified per grip -- H.265 10-bit and 8-bit MOV, H.264 8-bit MP4/MOV, N-RAW (the NEV file and its simultaneous proxy MP4) and ProRes RAW in both 10-bit and 12-bit with proxies; landscape stays unmarked, upside-down gets 180 degrees and the two portrait grips get opposite 90-degree marks, with every file checked on a computer through ffprobe.
+**v0.5.1, the current release.** The repository unit suites pass, and the recipes of all 31 five-group selections were refrozen after the regrouping. The full offline battery, the emulator smoke run with the menu regression and the on-camera retest are not finished; their results are pending in the [validation record](validation.md). The on-camera conclusions come from user verification and will be updated before the release.
+
+**Historical v0.4.1 evidence, on the old five-group names.** Offline checks pass: the full unit-test suite; all 31 recipes frozen (the 15 without photo-tools rebuilt byte-exactly; the 16 photo-tools combinations via hybrid assembly with a structural audit); `verify.py` independently passes the single-group and four-video-groups-plus-orientation outputs. Emulation passes: full-system boot with zero exception banners; the first menu open arms the default state and a second open changes nothing; the value renders in the stock On/Off switch style and toggles immediately in step with the stored byte; the value follows menu-bank switches in both directions. Camera (menu) passes: saving, menu-bank switching, the power-cycle default and the reset-menu behaviour all match the shipped H.265 tier feature exactly. Camera (recording) passes: every format the camera records is verified per grip -- H.265 10-bit and 8-bit MOV, H.264 8-bit MP4/MOV, N-RAW (the NEV file and its simultaneous proxy MP4) and ProRes RAW in both 10-bit and 12-bit with proxies; landscape stays unmarked, upside-down gets 180 degrees and the two portrait grips get opposite 90-degree marks, with every file checked on a computer through ffprobe.
 
 ### Known issues
 

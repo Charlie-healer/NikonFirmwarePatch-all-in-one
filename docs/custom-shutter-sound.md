@@ -4,9 +4,9 @@
 
 ## 功能
 
-在五组功能（画幅、视频品质、Log 色彩、照片工具、记录视频方向）任意非空组合之上叠加**自定义快门声**。保留原厂 A–E 快门声音；在设定菜单 → 照相机声音 → 快门音类型中出现 **Load WAV from card** 行，选中后外层类型显示 **CUS**，选择保存在卡内 `M2SND0.CFG` / `M2SND1.CFG`。
+在五组功能（视频录制、Log 色彩、照片工具、RAW 预拍、记录视频方向）任意非空组合之上叠加**自定义快门声**。保留原厂 A–E 快门声音；在设定菜单 → 照相机声音 → 快门音类型中出现 **Load WAV from card** 行，选中后外层类型显示 **CUS**，选择保存在卡内 `M2SND0.CFG` / `M2SND1.CFG`。
 
-移植自 [PIPA12344/z8-card-wav](https://github.com/PIPA12344/z8-card-wav)（GPL-3.0-or-later，Z9 祖先 s3lemming/z9-firmware-patch，出处见 `z8shuttersound/NOTICE`、根 `NOTICE.md` 与 `z8shuttersound/source-provenance.json`）。选择器标签 ID 使用 **0xD00–0xD14**，与功能组的字符串表 3137–3225 不相交（`tests/test_shuttersound_ids.py` 守护）；双次读取确认、有限重试与暂存 IO 始终启用。
+移植自 [PIPA12344/z8-card-wav](https://github.com/PIPA12344/z8-card-wav)（GPL-3.0-or-later，Z9 祖先 s3lemming/z9-firmware-patch，出处见 `z8shuttersound/NOTICE`、根 `NOTICE.md` 与 `z8shuttersound/source-provenance.json`）。选择器标签 ID 使用 **0xD00–0xD14**，与功能组的字符串表 3137–3250 不相交（`tests/test_shuttersound_ids.py` 守护）；双次读取确认、有限重试与暂存 IO 始终启用。
 
 ## 构建与核验
 
@@ -14,7 +14,7 @@
 python3 -m venv .venv && source .venv/bin/activate
 python -m pip install -r requirements.txt
 # 任意非空功能组合 + 快门声（或 --shutter-sound-only 仅快门声；--interactive 交互选择）
-python shutter_sound.py "/path/to/Z_8_0311.bin" --features framing video-quality log-colour photo-tools \
+python shutter_sound.py "/path/to/Z_8_0311.bin" --features video-recording log-colour still-photo-tools raw-precapture video-orientation \
   --version 04.07 --tag w0 --output build/all-wav
 ```
 
@@ -53,17 +53,20 @@ python -B -m z8shuttersound.verify_staged <shutter-sound-build-dir>
 
 ## 验证范围
 
-- 离线：32 种选择全矩阵构建+独立核验通过；ARM 27+13 回归通过；源码/预构建等价（LLVM 19.1.7）。
-- **实机验证**：四组功能与自定义快门声的全部功能组合完整实机验证通过。本工具不写卡、不操作相机；实验固件风险见 `NOTICE.md`。
+**v0.5.1（当前版本）。** 仓库内单元测试通过，32 种选择矩阵的配方体系随重分组更新。离线全量验证（32 种选择全矩阵、源码/预构建等价、ARM 回归）与实机验证尚未完成，结论待回填，见[验证记录](validation.md)；实机结论由用户补充，发布前更新。
+
+**v0.4.1 的历史证据（旧组名五组）。** 32 种选择全矩阵构建+独立核验通过；ARM 27+13 回归通过；源码/预构建等价（LLVM 19.1.7）；四组功能与自定义快门声的全部功能组合完整实机验证通过。
+
+本工具不写卡、不操作相机；实验固件风险见 `NOTICE.md`。
 
 ## English
 
 Stacks the **custom shutter sound** on top of any nonempty combination of the five feature groups. Stock A–E sounds remain; *Load WAV from card* appears under Setup menu → Camera sounds → Type, a custom selection shows **CUS**, and choices persist in `M2SND0.CFG`/`M2SND1.CFG` on the card.
 
-Ported from [PIPA12344/z8-card-wav](https://github.com/PIPA12344/z8-card-wav) (GPL-3.0-or-later; Z9 ancestor s3lemming/z9-firmware-patch). Picker label IDs occupy **0xD00–0xD14**, disjoint from the feature string IDs 3137–3225 (guarded by `tests/test_shuttersound_ids.py`); confirmation, retry and staged IO are unconditional.
+Ported from [PIPA12344/z8-card-wav](https://github.com/PIPA12344/z8-card-wav) (GPL-3.0-or-later; Z9 ancestor s3lemming/z9-firmware-patch). Picker label IDs occupy **0xD00–0xD14**, disjoint from the feature string IDs 3137–3250 (guarded by `tests/test_shuttersound_ids.py`); confirmation, retry and staged IO are unconditional.
 
 Build with `python shutter_sound.py <stock> --features ... --version NN.NN --tag w0 --output DIR` (or `--shutter-sound-only` / `--interactive`). The tag convention for shutter-sound builds is the `w` family. `--code-source` selects only the shutter-sound unit: the reviewed prebuilt zero-slot unit ships with the Release toolkit (git checkouts carry source only); `source` mode must byte-match the pinned recipe (LLVM 19.1.7). The feature base always uses the reviewed prebuilt units. Every build is followed by an independent audit: container roundtrip, full rebuild from the stock input, stock-prefix window audit and identity checks.
 
 WAV requirements: RIFF WAV, uncompressed 16-bit LE PCM, 48 kHz stereo, longer than 0 and at most 1.5 s (PCM ≤ 288,000 bytes), container ≤ 524,288 bytes, ≤ 512 chunks, printable-ASCII filename ≤ 111 characters including `.wav`, placed in `CUSTOM_SOUND` at the card root (max 20 files). Playback restarts each frame and can be interrupted; C15 leads with up to 50 ms of audio, other Cxx up to 40 ms, and the remainder plays once after a burst stops. Up to 20 distinct contents are cached per power-on (288,000 bytes reserved each); read differences, copy-verification failures or audio BUSY never publish PCM or consume a permanent cache slot. Re-select after replacing a same-named WAV.
 
-Validation scope: the full 32-selection offline matrix, 27+13 ARM regressions and source/prebuilt parity pass locally. **Camera verification: the four-group-plus-shutter-sound package passed full on-camera verification with every feature enabled.** The tool never writes a card or operates a camera; see `NOTICE.md` for the experimental-firmware risks.
+Validation scope: **v0.5.1, the current release.** The repository unit suites pass and the 32-selection matrix follows the regrouped feature set. The full offline battery (the 32-selection matrix, source/prebuilt parity, the ARM regressions) and the on-camera verification are not finished; their results are pending in the [validation record](validation.md), and the on-camera conclusions come from user verification, to be updated before the release. **Historical v0.4.1 evidence, on the old five-group names: the 32-selection offline matrix, the 27+13 ARM regressions and source/prebuilt parity passed, and the four-group-plus-shutter-sound package passed complete on-camera verification.** The tool never writes a card or operates a camera; see `NOTICE.md` for the experimental-firmware risks.

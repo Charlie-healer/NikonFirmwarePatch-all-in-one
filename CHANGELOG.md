@@ -1,5 +1,55 @@
 # 更新日志 / Changelog
 
+## [v0.5.1](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/tag/v0.5.1) — 五组并入上游 v0.5.0 重分组 / Five groups on the upstream v0.5.0 regrouping
+
+发布日期：待定，发布前更新。本版 v0.5.1 是本 fork（GoldJohnKing/NikonFirmwarePatch）的第二版，基于上游 [XinmiaoZhao/NikonFirmwarePatch](https://github.com/XinmiaoZhao/NikonFirmwarePatch) v0.5.0（发布提交 edf1433，2026-11-21 发布）。上游 v0.5.0 的功能变化（N-RAW 4.1K 3:2、SDR HEIF、照片裁切比例等）见上一节，本版全部继承；fork 的第五组 `video-orientation` 与自定义快门声叠加迁移到新的组名体系，五组非空组合仍为 31 种。工具包预编译单元由十一份增至二十一份：十八份复用上游 v0.5.0 发布工具包中的字节（打包时逐单元核对钉定配方），上游公共单元 shared 的合并扩展、video-orientation 单元与 shuttersound 单元由本 fork 以 LLVM 19.1.7 编译钉定。因 shared 单元扩展，只选上游四组的组合在本 fork 产出的固件字节也与上游 v0.5.0 不同（与 v0.4.1 时的情形相同）。
+
+### 分组改名映射
+
+本 fork v0.4.1（及上游 v0.4.0）的旧组名到 v0.5.1 新组名的对应：
+
+| 旧组名 | v0.5.1 组名 |
+|---|---|
+| `framing`、`video-quality` | 合并为 `video-recording`，并含上游 v0.5.0 新增的 N-RAW 4.1K 3:2 |
+| `log-colour` | `log-colour`（不变） |
+| `photo-tools` | 拆为 `still-photo-tools`（SDR HEIF、照片裁切、像素位移合成）与 `raw-precapture`（RAW 预拍） |
+| `video-orientation`（仅本 fork v0.4.1） | `video-orientation`（不变） |
+
+v0.4.1 及更早的组名不能用于 v0.5.1，当前 CLI 会拒绝，不会自动换成新组。复现旧包时使用对应版本的源码或工具包。自定义快门声不是构建组，继续由 `shutter_sound.py` 叠加在任意非空组合或仅打版本戳的原厂基底上。
+
+### fork 功能（自 v0.4.1 延续）
+
+- **自定义快门声（叠加构建）。** `shutter_sound.py` 在五组任意非空组合或 `--shutter-sound-only` 版本戳基底之上叠加自定义快门声，产出模块 2 变长的完整更新包。原厂 A–E 声音保留；快门音类型菜单新增 Load WAV from card 行，选中显示 CUS，选择保存于卡内 `M2SND0.CFG`/`M2SND1.CFG`。移植自 PIPA12344/z8-card-wav（GPL-3.0-or-later，Z9 祖先 s3lemming/z9-firmware-patch，出处见 NOTICE）。选择器标签 ID 使用 0xD00–0xD14，与功能组字符串表 3137–3250 不相交（`tests/test_shuttersound_ids.py` 守护）。零槽预编译单元随工具包分发，源码模式钉定 LLVM 19.1.7；功能基底始终用评审过的预编译单元。每次构建后独立核验。详见[自定义快门声指南](docs/custom-shutter-sound.md)。
+- **第五组 `video-orientation`（记录视频方向）。** 视频拍摄菜单新增“记录视频方向”行，插入在“图像区域”之前，按视频拍摄菜单库 A–D 保存，默认开。开启时相机锁定持机姿态：两个方向的竖拍与 180° 倒置把 QuickTime tkhd 显示矩阵（旋转元数据）写入录像容器；横拍不写矩阵，与原厂一致。写入经由相机唯一的视频封装路径，覆盖相机录制的全部格式，同一段录像的全部容器构建（断电恢复快照、同录代理、终稿）携带同一标记。关闭或横拍时容器与原厂输出逐字节一致。断电后各菜单库回到默认“开”。详见[记录视频方向指南](docs/video-orientation.md)。
+
+### 验证状态
+
+仓库内的单元测试与全部 31 种组合的配方冻结已完成。离线全量验证、仿真冒烟与菜单回归、实机验证尚未完成，结论待回填，见[验证记录](docs/validation.md)。实机验证结论由用户补充，发布前更新。
+
+### English
+
+The release date is pending and will be set at release time. v0.5.1 is the second release of this fork (GoldJohnKing/NikonFirmwarePatch), built on upstream [XinmiaoZhao/NikonFirmwarePatch](https://github.com/XinmiaoZhao/NikonFirmwarePatch) v0.5.0 (release commit edf1433, released 2026-11-21). The upstream v0.5.0 feature changes (N-RAW 4.1K 3:2, SDR HEIF, the still crop ratios and the rest) are described in the section above and carry over in full. The fork's fifth group `video-orientation` and the custom shutter sound overlay move onto the regrouped names, and the five groups keep 31 nonempty combinations. The toolkit grows from eleven to twenty-one precompiled units: eighteen reuse the bytes of the upstream v0.5.0 release toolkit, each checked against its pinned recipe at packaging, and the merged extension of the upstream common unit `shared`, the `video-orientation` unit and the `shuttersound` unit are compiled and pinned in this fork with LLVM 19.1.7. Because `shared` is extended, a selection of only the four upstream groups still builds firmware bytes that differ from upstream v0.5.0, as at v0.4.1.
+
+**Group renaming**
+
+| Old name | v0.5.1 name |
+|---|---|
+| `framing`, `video-quality` | merged into `video-recording`, which also carries upstream's new N-RAW 4.1K 3:2 |
+| `log-colour` | `log-colour` (unchanged) |
+| `photo-tools` | split into `still-photo-tools` (SDR HEIF, still crops, pixel-shift merge) and `raw-precapture` (RAW pre-capture) |
+| `video-orientation` (this fork's v0.4.1 only) | `video-orientation` (unchanged) |
+
+Names from v0.4.1 and earlier are rejected by the v0.5.1 CLI rather than substituted. To reproduce an older package, use that release's source or toolkit. The custom shutter sound is not a build group; `shutter_sound.py` keeps stacking it on any nonempty combination or on a version-stamped stock base.
+
+**Fork features (carried from v0.4.1)**
+
+- `shutter_sound.py` layers a custom shutter sound on any nonempty combination of the five groups or on a version-stamped stock base, and repacks the container with the longer module 2. Stock A–E sounds remain; the shutter sound type menu gains a Load WAV from card row that shows CUS and stores the choice in `M2SND0.CFG`/`M2SND1.CFG` on the card. Ported from PIPA12344/z8-card-wav (GPL-3.0-or-later; Z9 ancestor s3lemming/z9-firmware-patch; see NOTICE). Picker label IDs occupy 0xD00–0xD14, disjoint from the feature string tables 3137–3250, guarded by `tests/test_shuttersound_ids.py`. The zero-slot prebuilt unit ships with the toolkit and source builds are pinned to LLVM 19.1.7; the feature base always uses the reviewed prebuilt units. Every build is independently verified. See the [custom shutter sound guide](docs/custom-shutter-sound.md).
+- The fifth build group, `video-orientation` (record video orientation), adds a Record video orientation row before Image area in the video shooting menu, stored per movie shooting bank A–D and defaulting to On. When On, the camera locks its grip orientation: both portrait directions and 180-degree upside-down write a QuickTime tkhd display matrix (rotation metadata) into the movie container, and landscape writes no matrix, exactly like stock. The write goes through the camera's single movie-muxing path and covers every format the camera records, and every container build of one clip carries the same mark. When Off, or when recording in landscape, the container is byte-identical to stock. A power cycle returns every bank to the default On. See the [video-orientation guide](docs/video-orientation.md).
+
+**Validation status**
+
+The offline unit suites and the frozen recipes for all 31 combinations are complete. The full offline validation battery, the emulator smoke run with the menu regression, and the on-camera verification are not finished; their results are pending in the [validation record](docs/validation.md). The on-camera conclusions come from user verification and will be updated before the release.
+
 ## [v0.5.0](https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/tag/v0.5.0) — 四组补丁重新分组 / Regrouped feature set
 
 2026-11-21 发布。以下变化相对于 v0.4.0。
@@ -39,6 +89,25 @@ Released 2026-11-21. Changes are relative to v0.4.0.
 - In C15, C30, C60 and C120, compressed photos use JPEG and HEIF is disabled; C15/C30 disable the lossless option and record a saved lossless setting as HE★. An ordinary release mode restores the active bank’s preferences.
 - With the still-photo tools installed, Adobe RGB SDR JPEGs embed the Nikon Adobe RGB ICC profile, so apps such as macOS Preview and the Xiaomi gallery display them as Adobe RGB.
 - The toolkit now carries only the files that build and verify firmware, plus the text guides, with nineteen matching compiled units. Screenshots, the colour report and its data and the macOS app source stay in the repository.
+
+## [v0.4.1](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/tag/v0.4.1) — 自定义快门声与记录视频方向 / Custom shutter sound and video orientation
+
+2026-11-15 发布，是本 fork（GoldJohnKing/NikonFirmwarePatch）的第一版，基于上游 [XinmiaoZhao/NikonFirmwarePatch](https://github.com/XinmiaoZhao/NikonFirmwarePatch) v0.4.0。新增自定义快门声叠加（`shutter_sound.py`）与第五个构建选项 `video-orientation`，非空组合由 15 种增至 31 种。工具包预编译单元由九份增至十一份：八份复用上游 v0.4.0 发布包中的字节，上游公共单元 shared 的扩展、video-orientation 单元与 shuttersound 单元由本 fork 以 LLVM 19.1.7 编译钉定；因 shared 单元扩展，同样四组组合在本 fork 产出的固件字节与上游 v0.4.0 不同。
+
+### 新增
+
+- **自定义快门声（叠加构建）。** 新增 `shutter_sound.py`：在功能组任意非空组合（含第五组 `video-orientation`，非空组合共 31 种）或 `--shutter-sound-only` 版本戳基底之上叠加自定义快门声，产出模块 2 变长的完整更新包。原厂 A–E 声音保留；菜单快门音类型新增 Load WAV from card 行，选中显示 CUS，选择保存于卡内 `M2SND0.CFG`/`M2SND1.CFG`。移植自 PIPA12344/z8-card-wav（GPL-3.0-or-later，上游 s3lemming/z9-firmware-patch，见 NOTICE）。选择器标签 ID 使用 0xD00–0xD14，与功能组字符串表不相交（`tests/test_shuttersound_ids.py` 守护，覆盖五组）；双次读取确认、有限重试与暂存 IO 始终启用。零槽单元以源码提交，`resources/shuttersound.json` 钉配方，`--code-source source` 以 LLVM 19.1.7 逐字节复现钉定单元，预编译单元随 Release 工具包分发；功能基底始终用评审过的预编译单元，`patch.py`/`verify.py`/配方体系零改动。每次构建后独立核验：容器回读、从原厂输入全量重建、库存前缀窗口审计与身份字段。离线验证：16 种选择全矩阵 + 源码/预编译等价 + 7 项负控全部通过；上游 27+13 项 ARM 回归通过。全部功能（四组 + 自定义快门声）完整实机验证通过，见 `docs/custom-shutter-sound.md`。
+
+- **第五组构建选项 `video-orientation`（记录视频方向）。** 视频拍摄菜单新增“记录视频方向”行（标题逐字对齐经用户确认的 36 语言表，取值复用原厂开／关文案，以原厂布尔开关样式渲染），插入在“图像区域”之前，按视频拍摄菜单库 A–D 保存，默认开。开启时相机锁定持机姿态：两个方向的竖拍与 180° 倒置在开录时刻采样，并把 QuickTime tkhd 显示矩阵（旋转元数据）写入录像容器；横拍不写入矩阵，与原厂一致。同一段录像的全部容器构建（断电恢复快照、同录代理、终稿）携带同一标记；锁存在录像收尾时清除，回放与传送分析不复用过期姿态。写入经由相机唯一的视频封装路径，覆盖全部录像格式——MP4（H.264）、H.265、ProRes 422 HQ、ProRes RAW 与 N-RAW（含同录代理 MP4）；其中 8-bit 格式（H.264 8-bit、H.265 8-bit）由停录后启动的交付写者写入，在停录瞬间采样（见已知问题）。关闭或横拍时容器与原厂输出逐字节一致；不选择该组的构建菜单保持原厂行集。断电后各菜单库回到默认“开”（与 H.265 档位同一类会话语义）。非空组合增至 31 种并冻结全部配方；单元测试、`verify.py` 与全系统仿真引导／菜单回归通过；实机验证：菜单行为与已发布的 H.265 档位完全一致，相机录制的全部格式逐握持验证旋转标记正确（全部文件经 ffprobe 核验）。此组随本 fork 的 v0.4.1 发布。
+
+### English
+
+Released 2026-11-15, the first release of this fork (GoldJohnKing/NikonFirmwarePatch), built on top of upstream [XinmiaoZhao/NikonFirmwarePatch](https://github.com/XinmiaoZhao/NikonFirmwarePatch) v0.4.0. It adds the custom shutter sound overlay (`shutter_sound.py`) and a fifth build group, `video-orientation`; nonempty combinations grow from 15 to 31. The toolkit grows from nine to eleven precompiled units: eight reuse the bytes from the upstream v0.4.0 release, and the extended upstream common unit `shared`, the `video-orientation` unit and the `shuttersound` unit are compiled and pinned in this fork with LLVM 19.1.7; because `shared` is extended, the same four-group combination now builds firmware bytes that differ from upstream v0.4.0.
+
+**Added**
+
+- `shutter_sound.py` layers a custom shutter sound on any combination of the feature groups (including the fifth, `video-orientation`) or a version-stamped stock base via `--shutter-sound-only`, and repacks the container with the longer module 2. Ported from PIPA12344/z8-card-wav (GPL-3.0-or-later; Z9 ancestor s3lemming/z9-firmware-patch). Picker label IDs occupy 0xD00–0xD14, disjoint from the feature string tables, with unconditional confirmation, retry and staged IO. The zero-slot unit ships as source with the recipe pinned in `resources/shuttersound.json`; source builds byte-match the pinned unit under LLVM 19.1.7 and prebuilt units follow the Release toolkit policy. Every build is independently verified (container roundtrip, full rebuild from the stock input, window audit, identity checks). The 16-selection offline matrix, source/prebuilt parity and seven negative controls pass; upstream ARM suites pass. The full feature set passed complete on-camera verification; see `docs/custom-shutter-sound.md`.
+- A fifth build group, `video-orientation` (record video orientation), new in this fork's v0.4.1. It inserts a "Record video orientation" row before "Image area" in the video shooting menu -- titles verbatim from the user-confirmed 36-language table, values rendered through the camera's own boolean switch with its localized On/Off texts -- stored per movie shooting bank A-D and defaulting to On. When On, the camera locks its grip orientation: both portrait directions and 180-degree upside-down are sampled at recording start and written into the movie container as a QuickTime tkhd display matrix (rotation metadata); landscape writes no matrix, exactly like stock. Every container build of one clip -- crash-recovery snapshots, a simultaneous proxy writer and the final build -- carries the same mark, and the latch clears when the clip ends, so playback or transfer analysis can never reuse a stale pose. The write goes through the camera's single muxing path and covers every recorded format -- MP4 (H.264), H.265, ProRes 422 HQ, ProRes RAW and N-RAW, including simultaneous proxy MP4s; the 8-bit formats (H.264 8-bit, H.265 8-bit) are written by a delivery writer that starts right after the recording stops and sample at that moment (see known issues). When Off, or when recording in landscape, the container is byte-identical to stock, and builds without this group keep the stock menu rows. A power cycle returns every bank to the default On, the same session semantics as the H.265 tier. Nonempty combinations grow to 31 with all recipes frozen; the unit suite, `verify.py` and the full-system emulator boot/menu regression pass. On the camera, the menu behaviour matches the shipped H.265 tier exactly, and every format the camera records is verified per grip, with every file checked through ffprobe.
 
 ## [v0.4.0](https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/tag/v0.4.0) — 四组补丁 / Four feature groups
 

@@ -15,10 +15,15 @@ on:
         type: string
 
       regression_version:
-        description: 'Five-group full-selection firmware version from the reference build'
+        description: 'Five-group full-selection firmware version from the reference build (v0.5.1 reference identity: 04.07.p0)'
         type: string
+        default: '04.07'
       regression_sha256:
-        description: 'Five-group full-selection firmware SHA-256 from the reference build'
+        # PLACEHOLDER: fill in the SHA-256 of the v0.5.1 reference build of the
+        # five-group full selection (identity 04.07.p0) once the reference run
+        # supplies the final digest. Do not invent a hash; the job refuses to
+        # run without a valid digest.
+        description: 'Five-group full-selection firmware SHA-256 from the reference build (pending the v0.5.1 reference digest)'
         type: string
 
 permissions:
@@ -49,20 +54,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -B tests/test_compiled_paths.py
       - run: python -B tests/test_shuttersound_ids.py
-
-  macos-app:
-    # Catalog checks and the app's unit tests; firmware builds run locally (macos/README.md).
-    runs-on: macos-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
       - run: python -B tests/validate_gui_catalog.py
-      - run: swift test --package-path macos
 
   windows-toolkit:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.firmware_smoke

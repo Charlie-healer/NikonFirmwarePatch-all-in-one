@@ -1,41 +1,41 @@
-# v0.5.0 验证范围 / Validation coverage
+# v0.5.1 验证范围 / Validation coverage
 
 [简体中文](#简体中文) · [English](#english)
 
 ## 简体中文
 
-输入为用户自行取得的原厂 Z8 C 3.11，SHA-256 `d67413c2ede6b9ce8887175f20700bd9fbad2a973a4820968c45503d15d80d96`。四组全选包已在机身上完成照片与菜单测试。之后修正了 2.39:1 跟踪框的坐标、C15/C30 的 Fn 尺寸显示和 C60/C120 的无损选项，修正后的全选包 06.63.p0（SHA-256 `1ccb5e89…`）由 Git 源码编译和用工具包默认构建（环境中没有编译器）都逐字节复现，并已在机身上复测这三项及相关功能（见下表的照片裁切和 RAW 预拍）。README 示例的 04.07.p0（`e084a43b…`）与 06.63.p0 解码后只有 16 个字节不同，全部是版本号及随之变化的校验：目录中的模块文件名、固件版本页的指令、两处内部身份、EG 模块 CRC 和包体 CRC；包头的 SHA-1 随之变化。两条构建路径对两个版本号的结果相同。旧版本的证据见 [v0.4.0](validation-v0.4.0.md)、[v0.3.1](validation-v0.3.1.md) 和 [v0.2.0](validation-v0.2.0.md)。
+输入为用户自行取得的原厂 Z8 C 3.11，SHA-256 `d67413c2ede6b9ce8887175f20700bd9fbad2a973a4820968c45503d15d80d96`。本版 v0.5.1 是本 fork（GoldJohnKing/NikonFirmwarePatch）基于上游 XinmiaoZhao v0.5.0（发布提交 edf1433）的版本：上游四组功能、fork 的第五组 `video-orientation` 与自定义快门声叠加合入同一套五组构建，非空组合 31 种。上游 v0.5.0 自己的实机与仿真证据属于上游发布记录；本 fork 扩展了 shared 单元，同样的四组选择产出与上游不同的固件字节，所以本版按自己的构建重新跑核验。
 
-| 项目 | 已验证的范围 |
-|---|---|
-| 构建与封装 | 15 种非空组合分别从原厂构建并封装，按参数和自动识别两种方式独立解包，核对原厂五个模块的边界与校验和、全部未改动区域，以及错误选择的拒绝。源码编译与预编译单元两条路径逐组合产出相同字节；工具包 ZIP 单独运行也得到相同结果 |
-| 冷启动 | 15 种组合都从冷启动进入相机，并在固件版本页读到各自的版本号：全选包在机身上，其余 14 种在模拟器中 |
-| 有界执行 | 在 CPU 模拟中执行全选包的共享入口：新增图标的两种查询、菜单条件和触摸键的全部情形。另执行 N-RAW 3:2 的 88 项入口／模式／代理检查、SDR HEIF 的 432 组文件记录、高速画面捕捉的 HEIF 禁用与 JPEG 回退（54 组菜单、864 组快门条件）、RAW 记录页的 54 组条件、Adobe RGB JPEG 的 ICC 写入、Fn 横条的七项绘制，以及像素位移的按键映射与返回路径。2.39:1 在 960 组分派和 90 组完整计算中与机身测过的版本使用相同处理参数 |
-| 模拟器 | 全选包从冷启动走通照片菜单、像素位移页的左键返回、2.39:1 的选择与恢复 FX、在 i 菜单依次选择七种画幅、SDR HEIF 的选择及其与 H.265 码率页之间的往返，以及 C15 下 RAW 记录页禁用与恢复无损 |
-| 照片裁切 | 2.39:1 以仅 RAW、RAW+HEIF、RAW+JPEG 精细★和 HEIF 的 L／M／S 实拍，65:24 以 JPEG＋NEF 和 SDR／HLG HEIF 的 L／M／S 实拍，文件尺寸均与菜单一致；65:24 的 HEIF 主图和预览全部完整解码。4:3、1:1、16:9 与 DX 的 HEIF 尺寸正确。从 FX 和 65:24 起按住 Fn 都出现原厂横向选择条，转动拨盘移动高亮，松开后收起；i 菜单的选择与取消正常。06.63.p0 中，2.39:1 的跟踪框、宽区域、主体检测和触摸对焦框显示正常；单点对焦移到四角时，回放显示的对焦点和文件记录的位置都在 2.39:1 画面内，框的大小与 FX 相同 |
-| SDR HEIF 与 JPEG | `.HIF` 为 10 位 HEVC，按 BT.601 编码，颜色与同场 JPEG 一致，可在 macOS 预览、Windows 11 照片、iPhone 照片与小米相册中打开；间隔拍摄与延时视频通过。Adobe RGB JPEG 嵌入的 Nikon ICC 被 macOS 正确采用，小米相册中的偏色随之消除。进入 C 档时压缩照片改用 JPEG，回到普通拍照后恢复 HEIF |
-| RAW 预拍 | C15 FX 拍出 5 张预拍和 15 张连拍，均为高效率★，每张 8280×5520 个 RAW 采样，约 14.96 张/秒；前后普通拍摄的 NEF 为无损。C30 DX 仅 RAW 直接选高效率★，拍出 9 张预拍和 30 张连拍，每张 5408×3608 个 RAW 采样，约 29.9 张/秒。39 张全部完整解码。06.63.p0 以 RAW+JPEG 复测：C15 和 C30 分别拍出 5 张和 9 张预拍，NEF 为高效率★，JPEG 为 L 精细；两档中 Fn 尺寸固定为 L、M／S 灰显，关机重开和取出电池后不变。回到单张拍摄后 NEF 恢复无损，L／M／S 可以切换。C60／C120 连拍只存 JPEG（5392×3592 与 4128×2752），预拍分别为 18 张和 36 张，与原厂一致 |
-| N-RAW 3:2 | 全选包实拍 4.1K 3:2 30p 连续 3 分 05 秒（5,556 帧），以及 60p、100p、120p 各一段，片段均为 4128×2752。每段的帧数与时码轨一致，每帧大小相同；1080p 代理的帧率和帧数与主片相同，全部完整解码。机内回放和暖启动正常。开发测试包实拍 4.1K 3:2 24／25／30p 与 50p；24p 与原厂同场对照支持过采样生效，REDline 解出 4128×2752，视野与 8.3K 相同。更早的测试包实拍了 4.1K 3:2 120／100／60p 与 8.3K 3:2 30／25／24p |
-| 像素位移 | 发布候选在机内合成的 4 张位移组，与 v0.4.0 合成同一组的 NEFX 逐字节相同。裁切画幅的位移组和高效率★组按设计拒绝。新页面可触摸底栏的 MENU／OK |
-| 机内检查 | 在机身上确认：sRGB HIF 拍后立即回放与重启后颜色一致；触摸“文件格式”可用；反挤压在全高画幅边缘、取景器小尺寸显示和主体检测框下显示正常；ProRes 星标在各菜单与回放页刷新，ProRes 422 帮助标题正确；Log 切换菜单库及断电重开后显示正确 |
-| 与 v0.4.0 相同的部分 | Log 色彩的录像处理、ProRes 与 H.265 档位、RAW 预拍的 NEF 写入和像素位移合成引擎沿用 v0.4.0 的实现，机身证据见 [v0.4.0 验证](validation-v0.4.0.md) |
+**本页尚未完成。** 下表标“已完成”的项已经跑通；标“未完成（待回填）”的项还没有结果，发布前必须补上。在补齐之前，请不要把本页当作完整的验证记录。
 
-录像色彩见[色彩报告](log-colour-report.md)，当前限制见[已知问题](known-issues.md)，机器可读摘要见 [validation-summary.json](validation-summary.json)。
+| 项目 | 状态 | 说明 |
+|---|---|---|
+| 单元测试 | 已完成 | `tests/test_compiled_paths.py`、`tests/test_shuttersound_ids.py`、`tests/test_videoorientation.py` 全部通过（需要外部固件或 unicorn 的用例按套件设计跳过） |
+| 配方冻结 | 已完成 | `resources/combinations.json` 冻结全部 31 种五组组合的配方；`resources/compiled.json` 钉定除快门声外的二十个单元，`resources/shuttersound.json` 钉定快门声单元 |
+| 离线全量验证 | 未完成（待回填） | `validate_combinations.py` 的 31 腿全量构建与独立核验、`validate_prebuilt_cli.py` 的无编译器构建、`validate_shuttersound.py` 的 32 选择矩阵、`validate_distribution.py` 的归档负控、`validate_f_lut.py` 的数值检查：实际运行结果与日期待回填 |
+| 参考哈希 | 未完成（待回填） | 五组全选 04.07.p0 与叠加快门声 04.07.w0 的参考 SHA-256 待回填；发布页与 Windows 回归作业引用同一组值，回填前不得对外公布任何哈希 |
+| 仿真冒烟与菜单回归 | 未完成（待回填） | z8-qemu 全系统引导到拍摄就绪、脚本化采集与菜单回归的结果待回填 |
+| 实机验证 | 未完成（待回填） | 用户实机验证结论待补，发布前更新 |
+
+上游 v0.4.0／v0.5.0 的行为证据见 [v0.4.0 验证](validation-v0.4.0.md)、[v0.3.1](validation-v0.3.1.md) 和 [v0.2.0](validation-v0.2.0.md)；本 fork v0.4.1（旧组名五组）的仿真与实机结论见[更新日志](../CHANGELOG.md) v0.4.1 小节。本版重分组后，这些结论作为历史证据保留，不代替 v0.5.1 自己的回填项。
+
+录像色彩见[色彩报告](log-colour-report.md)，当前限制见[已知问题](known-issues.md)。机器可读摘要 [validation-summary.json](validation-summary.json) 仍是上游 v0.5.0 的记录，v0.5.1 的摘要随离线验证回填。
 
 ## English
 
-The input is the original Z8 C 3.11 firmware obtained by the user, SHA-256 `d67413c2ede6b9ce8887175f20700bd9fbad2a973a4820968c45503d15d80d96`. The all-group package completed photo and menu tests on the camera. The 2.39:1 tracking-box coordinates, the C15/C30 Fn size display and the C60/C120 lossless option were corrected afterwards; compiling the Git source and running the toolkit's default build without a compiler both reproduce the corrected all-group package 06.63.p0 (SHA-256 `1ccb5e89…`) byte for byte, and the camera retested the three corrections and related functions with it (see Still crops and RAW pre-capture below). The README example 04.07.p0 (`e084a43b…`) and 06.63.p0 differ in only 16 decoded bytes, all of them the version and the checks that follow from it: the module file name in the directory, the firmware-version page instructions, two internal identity strings, the EG module CRC and the body CRC; the header SHA-1 changes with them. Both build paths give the same result for both versions. Evidence for earlier releases is in [v0.4.0](validation-v0.4.0.md), [v0.3.1](validation-v0.3.1.md) and [v0.2.0](validation-v0.2.0.md).
+The input is the original Z8 C 3.11 firmware obtained by the user, SHA-256 `d67413c2ede6b9ce8887175f20700bd9fbad2a973a4820968c45503d15d80d96`. This release, v0.5.1 of this fork (GoldJohnKing/NikonFirmwarePatch), builds on upstream XinmiaoZhao v0.5.0 (release commit edf1433): the four upstream groups, the fork's fifth group `video-orientation` and the custom shutter sound overlay share one five-group compose with 31 nonempty combinations. Upstream v0.5.0 recorded its own camera and emulator evidence with its release. This fork extends the shared unit, so the same four-group selection builds bytes that differ from upstream, and this release reruns its own checks.
 
-- **Builds.** Each of the 15 nonempty selections is built from the original firmware, packaged and independently unpacked, both with explicit parameters and by detection, then checked for the boundaries and checksums of the five stock modules, every untouched region and the refusal of wrong selections. Source compilation and the prebuilt units produce identical bytes for every selection, and the toolkit ZIP on its own gives the same result.
-- **Cold start.** All 15 selections start from a cold boot and show their own version on the firmware version page: the all-group package on the camera, the other 14 in the emulator.
-- **Bounded execution.** The shared entry points of the all-group package run under CPU emulation for every case of the added icon lookups, menu conditions and touch keys, together with 88 N-RAW 3:2 entry/mode/proxy checks, 432 SDR HEIF file records, the high-speed HEIF disable and JPEG fallback (54 menu states and 864 shutter conditions), 54 RAW recording page states, the Adobe RGB JPEG ICC writer, the seven-item Fn strip drawing and the pixel-shift key map and return paths. 2.39:1 keeps the processing parameters of the camera-tested version across 960 dispatch cases and 90 full calculations.
-- **Emulator.** From a cold boot the all-group package navigates the photo menu, the pixel-shift left-key return, selecting 2.39:1 and restoring FX, selecting each of the seven image areas in the i menu, selecting SDR HEIF and the round trip with the H.265 bitrate page, and the RAW recording page disabling and restoring lossless at C15.
-- **Still crops.** 2.39:1 was shot as RAW only, RAW+HEIF, RAW+JPEG fine★ and HEIF at L/M/S; 65:24 as JPEG+NEF and SDR/HLG HEIF at L/M/S. All file sizes match the menu, and every 65:24 HEIF main image and preview decoded in full. 4:3, 1:1, 16:9 and DX HEIFs have the correct sizes. Holding Fn from FX and from 65:24 opened the stock image-area strip, the dial moved the highlight and releasing Fn closed it; selecting and cancelling in the i menu worked. With 06.63.p0, the 2.39:1 tracking, wide-area, subject-detection and touch AF boxes display correctly; with single-point AF moved to the four corners, the focus point shown in playback and the position recorded in the file stay inside the 2.39:1 frame, and the box has the FX size.
-- **SDR HEIF and JPEG.** `.HIF` files are 10-bit HEVC coded with BT.601, match same-scene JPEGs and open in macOS Preview, Windows 11 Photos, iPhone Photos and the Xiaomi gallery; interval and time-lapse shooting passed. macOS used the Nikon ICC profile embedded in Adobe RGB JPEGs, which also removed the colour shift in the Xiaomi gallery. C modes switched compressed photos to JPEG, and HEIF returned in ordinary shooting.
-- **RAW pre-capture.** C15 in FX recorded 5 history and 15 burst frames, all HE★ with 8280×5520 RAW samples, at about 14.96 frames/s; the ordinary NEFs before and after were lossless. C30 in DX with RAW only and HE★ selected directly recorded 9 history and 30 burst frames with 5408×3608 RAW samples at about 29.9 frames/s; all 39 decoded in full. A RAW+JPEG retest with 06.63.p0 recorded 5 history frames at C15 and 9 at C30, with HE★ NEFs and L fine JPEGs; in both modes the Fn size stays at L with M/S greyed out, also after a power off/on and after removing the battery. Back in single-frame shooting the NEF returned to lossless and L/M/S could be changed again. C60/C120 bursts saved JPEG only (5392×3592 and 4128×2752) with 18 and 36 history frames, as in the stock firmware.
-- **N-RAW 3:2.** The all-group package recorded 4.1K 3:2 at 30p for 3 min 05 s without a break (5,556 frames), plus one clip each at 60p, 100p and 120p, all 4128×2752. Each clip's frame count matches its timecode track and every frame has the same size; the 1080p proxies have the same frame rate and count as the clips and decode in full. In-camera playback and warm restarts worked. Development builds recorded 4.1K 3:2 at 24/25/30p and 50p, with a same-scene stock comparison at 24p supporting the oversampling and REDline decoding 4128×2752 with the 8.3K field of view; earlier builds recorded 4.1K 3:2 at 120/100/60p and 8.3K 3:2 at 30/25/24p.
-- **Pixel shift.** A four-shot group merged in the camera by the release candidate is byte-identical to the NEFX v0.4.0 merged from the same group. Groups shot in a cropped area or as HE★ are refused, as designed. The new page accepts touches on the MENU/OK bar.
-- **Checked on the camera.** sRGB HIF colour is the same in playback right after shooting and after a restart; touching File format works; desqueeze displays correctly at the edges of full-height areas, in the small viewfinder size and with subject-detection boxes; the ProRes stars refresh in each menu and in playback, and the ProRes 422 help title is correct; Log displays correctly after switching menu banks and after a power cycle.
-- **Unchanged from v0.4.0.** Log recording, the ProRes and H.265 grades, RAW pre-capture NEF writing and the pixel-shift merge engine keep the v0.4.0 implementation; see [v0.4.0 validation](validation-v0.4.0.md).
+**This page is not finished.** The rows marked "done" have passed. The rows marked "pending" have no result yet and must be filled in before the release. Until then, do not read this page as a complete validation record.
 
-See the [colour report](log-colour-report.en.md), [known issues](known-issues.md) and the machine-readable [validation-summary.json](validation-summary.json).
+| Item | Status | Notes |
+|---|---|---|
+| Unit suites | Done | `tests/test_compiled_paths.py`, `tests/test_shuttersound_ids.py` and `tests/test_videoorientation.py` all pass; cases needing an external firmware file or unicorn skip by design |
+| Recipe freeze | Done | `resources/combinations.json` freezes the recipes of all 31 five-group selections; `resources/compiled.json` pins the twenty units besides the shutter sound, and `resources/shuttersound.json` pins the shutter-sound unit |
+| Full offline battery | Pending | The 31-leg build and independent verification of `validate_combinations.py`, the compiler-free builds of `validate_prebuilt_cli.py`, the 32-selection matrix of `validate_shuttersound.py`, the archive negative controls of `validate_distribution.py` and the numerical checks of `validate_f_lut.py`: results and dates to be filled in |
+| Reference hashes | Pending | The reference SHA-256 values of the five-group full selection 04.07.p0 and of the same selection stacked with the shutter sound 04.07.w0 are to be filled in; the release page and the Windows regression job cite the same values, and no hash may be published before they exist |
+| Emulator smoke and menu regression | Pending | The z8-qemu full-system boot to shooting-ready, the scripted capture and the menu regression results are to be filled in |
+| On-camera verification | Pending | The user's on-camera conclusions are pending and will be updated before the release |
+
+Behaviour evidence for upstream v0.4.0/v0.5.0 is in the [v0.4.0 validation](validation-v0.4.0.md), [v0.3.1](validation-v0.3.1.md) and [v0.2.0](validation-v0.2.0.md) pages, and this fork's v0.4.1 (the old five-group names) emulator and camera conclusions are in the v0.4.1 section of the [changelog](../CHANGELOG.md). After the regrouping these remain historical evidence; they do not replace the v0.5.1 rows above.
+
+See the [colour report](log-colour-report.en.md) and [known issues](known-issues.md). The machine-readable [validation-summary.json](validation-summary.json) is still upstream v0.5.0's record; the v0.5.1 summary arrives with the offline battery.
