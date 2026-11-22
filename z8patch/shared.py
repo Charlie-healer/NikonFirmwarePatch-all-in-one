@@ -4,8 +4,10 @@ from z8prores.package import require
 from z8patch.image import BASE, branch
 
 STRING_IDS = {'opengate-nraw': (3137,5), 'pixelshift': (3142,5), 'prores': (3147,6),
-              'anamorphic': (3153,8), 'h265': (3161,56), 'log': (3217,8), 'video-orientation': (3225,1)}
-TEXT, TABLES, TABLES_END = 0x40A50000, 0x40A70000, 0x40AF0000
+              'anamorphic': (3153,8), 'h265': (3161,56), 'log': (3217,8),
+              'opengate-e1': (3225,9), 'sdr-heif': (3234,4), 'photo-areas': (3238,12),
+              'video-orientation': (3225,1)}
+TEXT, TABLES, TABLES_END = 0x40A50000, 0x40A7C000, 0x40AF0000   # E2: tables moved up 48 KiB for the open-gate help text
 # Highest allocated id + 1.  Compositions without video-orientation keep the
 # reviewed four-group string-table length (their unused ids stay empty
 # strings, exactly as before), so their recipe bytes are unchanged until
@@ -34,6 +36,7 @@ class Strings:
             return {}
         end=STRING_END if 'video-orientation' in self.groups else LEGACY_END
         text,tables=bytearray(),bytearray()
+        end=max([STRING_END]+[STRING_IDS[n][0]+STRING_IDS[n][1] for n in self.groups])
         for language in range(36):
             table=img.u64(0x311C5A0+8*language)-BASE
             blob=img.u64(0x387AF58+8*language)-BASE
@@ -137,7 +140,7 @@ class VideoMenu:
 def loader(img,features):
     floor=0x408BF8F0
     if 'framing' in features:floor=max(floor,0x40980000)
-    if 'photo-tools' in features:floor=max(floor,0x409F0000)
+    if 'still-photo-tools' in features:floor=max(floor,0x40BA0000)
     if 'video-orientation' in features:floor=max(floor,0x40A10000)
     if 'video-quality' in features:floor=max(floor,0x40A42000)
     if 'log-colour' in features:floor=max(floor,0x40B50000)

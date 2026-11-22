@@ -15,8 +15,8 @@ sys.path.insert(0, str(ROOT))
 from z8patch import compiled
 from tools.check_release import CODE_FILES, TAG
 
-UNITS = ('precapture','pixelshift','pixelshift-af','opengate','anamorphic','h265','log','quality','shared','video-orientation')
-FOLDERS = {'precapture':'z8precapture/', 'pixelshift':'z8pixelshift/src/', 'pixelshift-af':'z8pixelshift/src/', 'opengate':'z8opengate/src/', 'anamorphic':'z8anamorphic/', 'h265':'z8h265/', 'log':'z8log/', 'quality':'z8quality/', 'shared':'z8patch/src/', 'video-orientation':'z8videoorientation/'}
+UNITS = ('precapture','pixelshift','pixelshift-af','opengate','anamorphic','h265','log','quality','shared','heif-format','heif-capture','heif-srgb','area-sizes','area-formula','video-orientation')
+FOLDERS = {'precapture':'z8precapture/', 'pixelshift':'z8pixelshift/src/', 'pixelshift-af':'z8pixelshift/src/', 'opengate':'z8opengate/src/', 'anamorphic':'z8anamorphic/', 'h265':'z8h265/', 'log':'z8log/', 'quality':'z8quality/', 'shared':'z8patch/src/','heif-format':'z8heif/format/','heif-capture':'z8heif/capture/','heif-srgb':'z8heif/srgb/','area-sizes':'z8area/sizes/','area-formula':'z8area/formula/','video-orientation':'z8videoorientation/'}
 
 
 class WindowsPathView:
@@ -69,6 +69,8 @@ class CompiledPathTests(unittest.TestCase):
             'z8videoorientation/src/hooks.S': b'/* orientation fixture */\n',
             'z8videoorientation/patcher.py': b'# orientation patcher fixture\n',
         }
+        for name in ('heif-format', 'heif-capture', 'heif-srgb', 'area-sizes', 'area-formula'):
+            self.sources[FOLDERS[name]+'hooks.S'] = b'/* assembly fixture */\n'
         for name, raw in self.sources.items():
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)

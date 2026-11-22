@@ -1,23 +1,44 @@
 # 更新日志 / Changelog
 
-## [v0.4.1](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/tag/v0.4.1) — 自定义快门声与记录视频方向 / Custom shutter sound and video orientation
+## [v0.5.0](https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/tag/v0.5.0) — 四组补丁重新分组 / Regrouped feature set
 
-2026-11-15 发布，是本 fork（GoldJohnKing/NikonFirmwarePatch）的第一版，基于上游 [XinmiaoZhao/NikonFirmwarePatch](https://github.com/XinmiaoZhao/NikonFirmwarePatch) v0.4.0。新增自定义快门声叠加（`shutter_sound.py`）与第五个构建选项 `video-orientation`，非空组合由 15 种增至 31 种。工具包预编译单元由九份增至十一份：八份复用上游 v0.4.0 发布包中的字节，上游公共单元 shared 的扩展、video-orientation 单元与 shuttersound 单元由本 fork 以 LLVM 19.1.7 编译钉定；因 shared 单元扩展，同样四组组合在本 fork 产出的固件字节与上游 v0.4.0 不同。
+2026-11-21 发布。以下变化相对于 v0.4.0。
 
 ### 新增
 
-- **自定义快门声（叠加构建）。** 新增 `shutter_sound.py`：在功能组任意非空组合（含第五组 `video-orientation`，非空组合共 31 种）或 `--shutter-sound-only` 版本戳基底之上叠加自定义快门声，产出模块 2 变长的完整更新包。原厂 A–E 声音保留；菜单快门音类型新增 Load WAV from card 行，选中显示 CUS，选择保存于卡内 `M2SND0.CFG`/`M2SND1.CFG`。移植自 PIPA12344/z8-card-wav（GPL-3.0-or-later，上游 s3lemming/z9-firmware-patch，见 NOTICE）。选择器标签 ID 使用 0xD00–0xD14，与功能组字符串表不相交（`tests/test_shuttersound_ids.py` 守护，覆盖五组）；双次读取确认、有限重试与暂存 IO 始终启用。零槽单元以源码提交，`resources/shuttersound.json` 钉配方，`--code-source source` 以 LLVM 19.1.7 逐字节复现钉定单元，预编译单元随 Release 工具包分发；功能基底始终用评审过的预编译单元，`patch.py`/`verify.py`/配方体系零改动。每次构建后独立核验：容器回读、从原厂输入全量重建、库存前缀窗口审计与身份字段。离线验证：32 种选择全矩阵 + 源码/预编译等价 + 7 项负控全部通过；上游 27+13 项 ARM 回归通过。全部功能（四组 + 自定义快门声）完整实机验证通过，见 `docs/custom-shutter-sound.md`。
+- **N-RAW 4.1K 3:2。** N-RAW 3:2 改为独立的视频文件类型“N-RAW 12位 3:2(NEV)”，带专用的 10 项画面尺寸列表和取景画幅标志。除原有 8.3K 30／25／24p 外，新增 4.1K（4128×2752）120／100／60／50／30／25／24p；4.1K 30／25／24p 由 8280×5520 全幅读出按 2:1 过采样。列表中的 `[FX 3:2]` 改为 `[FX]`。
+- **SDR HEIF。** “色调模式”的 SDR 行可选 JPEG 或 HEIF，普通照片无需切换 HLG 即可保存 10 位 `.HIF`；照片菜单显示 SDR-J／SDR-H。颜色与同场 JPEG 一致，sRGB 与 Adobe RGB 均可用。
+- **照片裁切比例。** “选择图像区域”新增 4:3、2.39:1 和 65:24（XPan），取景、JPEG／HEIF 与 NEF 均按比例裁切，L／M／S 各有对应尺寸。照片拍摄菜单、i 菜单和指定的 Fn 键（按住并转动拨盘）都可选择七种画幅。
+- **Mac app。** 新增图形界面的 Z8 补丁构建器（Apple 芯片，macOS 14 或更高），内置同一版工具包，按顺序完成输入检查、构建、独立核验和读回校验，界面有简体中文、繁體中文和英文。见 [Mac app 说明](docs/macos-app.md)。
 
-- **第五组构建选项 `video-orientation`（记录视频方向）。** 视频拍摄菜单新增“记录视频方向”行（标题逐字对齐经用户确认的 36 语言表，取值复用原厂开／关文案，以原厂布尔开关样式渲染），插入在“图像区域”之前，按视频拍摄菜单库 A–D 保存，默认开。开启时相机锁定持机姿态：两个方向的竖拍与 180° 倒置在开录时刻采样，并把 QuickTime tkhd 显示矩阵（旋转元数据）写入录像容器；横拍不写入矩阵，与原厂一致。同一段录像的全部容器构建（断电恢复快照、同录代理、终稿）携带同一标记；锁存在录像收尾时清除，回放与传送分析不复用过期姿态。写入经由相机唯一的视频封装路径，覆盖全部录像格式——MP4（H.264）、H.265、ProRes 422 HQ、ProRes RAW 与 N-RAW（含同录代理 MP4）；其中 8-bit 格式（H.264 8-bit、H.265 8-bit）由停录后启动的交付写者写入，在停录瞬间采样（见已知问题）。关闭或横拍时容器与原厂输出逐字节一致；不选择该组的构建菜单保持原厂行集。断电后各菜单库回到默认“开”（与 H.265 档位同一类会话语义）。非空组合增至 31 种并冻结全部配方；单元测试、`verify.py` 与全系统仿真引导／菜单回归通过；实机验证：菜单行为与已发布的 H.265 档位完全一致，相机录制的全部格式逐握持验证旋转标记正确（全部文件经 ffprobe 核验）。此组随本 fork 的 v0.4.1 发布。
+### 修改与修复
+
+- **分组。** 构建选项改为 `video-recording`、`log-colour`、`still-photo-tools`、`raw-precapture`。原 `framing` 与 `video-quality` 合并为视频录制；原 `photo-tools` 拆为照片工具和 RAW 预拍，只装预拍时不再附带像素位移合成。v0.4.0 的组名会被拒绝。
+- **像素位移页面。** 改用原厂菜单的按键、可点按底栏（MENU 取消／OK 确定）和字形宽度；左键与 MENU 一样返回，确认页取消回到列表，有损压缩的组提示“仅支持无损压缩”。合成引擎不变。
+- **ProRes 文件类型名称。** 装入视频录制组后，ProRes 行显示“ProRes 422 10位(MOV)”，文件类型帮助的标题相应改为 ProRes 422。
+- **高速画面捕捉的照片格式。** 在 C15、C30、C60、C120 中，压缩照片临时使用 JPEG，HEIF 禁用；C15/C30 中无损压缩选项禁用，保存的无损按高效率★记录。回到普通释放模式即恢复当前菜单库的偏好。
+- **Adobe RGB JPEG。** 安装照片工具后，Adobe RGB 的 SDR JPEG 嵌入 Nikon Adobe RGB ICC，macOS 预览、小米相册等软件因此按 Adobe RGB 显示。
+- **分发。** 工具包只收构建与核验所需的文件和文字说明，带十九份与源码匹配的编译单元。截图、色彩报告与数据和 macOS app 源码只留在仓库中。
 
 ### English
 
-Released 2026-11-15, the first release of this fork (GoldJohnKing/NikonFirmwarePatch), built on top of upstream [XinmiaoZhao/NikonFirmwarePatch](https://github.com/XinmiaoZhao/NikonFirmwarePatch) v0.4.0. It adds the custom shutter sound overlay (`shutter_sound.py`) and a fifth build group, `video-orientation`; nonempty combinations grow from 15 to 31. The toolkit grows from nine to eleven precompiled units: eight reuse the bytes from the upstream v0.4.0 release, and the extended upstream common unit `shared`, the `video-orientation` unit and the `shuttersound` unit are compiled and pinned in this fork with LLVM 19.1.7; because `shared` is extended, the same four-group combination now builds firmware bytes that differ from upstream v0.4.0.
+Released 2026-11-21. Changes are relative to v0.4.0.
 
 **Added**
 
-- `shutter_sound.py` layers a custom shutter sound on any combination of the feature groups (including the fifth, `video-orientation`) or a version-stamped stock base via `--shutter-sound-only`, and repacks the container with the longer module 2. Ported from PIPA12344/z8-card-wav (GPL-3.0-or-later; Z9 ancestor s3lemming/z9-firmware-patch). Picker label IDs occupy 0xD00–0xD14, disjoint from the feature string tables, with unconditional confirmation, retry and staged IO. The zero-slot unit ships as source with the recipe pinned in `resources/shuttersound.json`; source builds byte-match the pinned unit under LLVM 19.1.7 and prebuilt units follow the Release toolkit policy. Every build is independently verified (container roundtrip, full rebuild from the stock input, window audit, identity checks). The 32-selection offline matrix, source/prebuilt parity and seven negative controls pass; upstream ARM suites pass. The four feature groups plus the custom shutter sound passed complete on-camera verification; see `docs/custom-shutter-sound.md`.
-- A fifth build group, `video-orientation` (record video orientation), new in this fork's v0.4.1. It inserts a "Record video orientation" row before "Image area" in the video shooting menu -- titles verbatim from the user-confirmed 36-language table, values rendered through the camera's own boolean switch with its localized On/Off texts -- stored per movie shooting bank A-D and defaulting to On. When On, the camera locks its grip orientation: both portrait directions and 180-degree upside-down are sampled at recording start and written into the movie container as a QuickTime tkhd display matrix (rotation metadata); landscape writes no matrix, exactly like stock. Every container build of one clip -- crash-recovery snapshots, a simultaneous proxy writer and the final build -- carries the same mark, and the latch clears when the clip ends, so playback or transfer analysis can never reuse a stale pose. The write goes through the camera's single muxing path and covers every recorded format -- MP4 (H.264), H.265, ProRes 422 HQ, ProRes RAW and N-RAW, including simultaneous proxy MP4s; the 8-bit formats (H.264 8-bit, H.265 8-bit) are written by a delivery writer that starts right after the recording stops and sample at that moment (see known issues). When Off, or when recording in landscape, the container is byte-identical to stock, and builds without this group keep the stock menu rows. A power cycle returns every bank to the default On, the same session semantics as the H.265 tier. Nonempty combinations grow to 31 with all recipes frozen; the unit suite, `verify.py` and the full-system emulator boot/menu regression pass. On the camera, the menu behaviour matches the shipped H.265 tier exactly, and every format the camera records is verified per grip, with every file checked through ffprobe.
+- N-RAW 3:2 is now its own movie file type, N-RAW 12-bit 3:2 (NEV), with a ten-entry frame size list and a separate live-view framing mark. Besides 8.3K 30/25/24p it adds 4.1K (4128×2752) at 120/100/60/50/30/25/24p; 4.1K 30/25/24p is oversampled 2:1 from the full 8280×5520 readout. `[FX 3:2]` in the list becomes `[FX]`.
+- The SDR row of Tone mode chooses JPEG or HEIF, so ordinary photos can be saved as 10-bit `.HIF` without HLG; the photo menu shows SDR-J or SDR-H. Colours match a same-scene JPEG in sRGB and Adobe RGB.
+- Choose image area adds 4:3, 2.39:1 and 65:24 (XPan). Live view, JPEG/HEIF and NEF are cropped, with matching L/M/S sizes. The photo shooting menu, the i menu and an assigned Fn button (hold and turn the dial) all offer the seven areas.
+- Z8 Patch Builder, a Mac app for Apple silicon and macOS 14 or later, bundles the same toolkit and runs the input check, build, independent verification and read-back in one pass, in Simplified Chinese, Traditional Chinese and English. See the [Mac app guide](docs/macos-app.md).
+
+**Changed and fixed**
+
+- Build options are now `video-recording`, `log-colour`, `still-photo-tools` and `raw-precapture`. `framing` and `video-quality` merge into video recording; `photo-tools` splits into the still-photo tools and RAW pre-capture, so pre-capture alone no longer brings pixel-shift merge. v0.4.0 group names are rejected.
+- The pixel-shift page uses the stock menu keys, a tappable footer (MENU Cancel / OK) and stock glyph widths. The left key goes back like MENU, Cancel on the confirmation page returns to the list, and lossy groups show "Use lossless". The merge engine is unchanged.
+- With video recording installed, the ProRes file type row reads "ProRes 422 10-bit (MOV)", and the file type help heading reads ProRes 422.
+- In C15, C30, C60 and C120, compressed photos use JPEG and HEIF is disabled; C15/C30 disable the lossless option and record a saved lossless setting as HE★. An ordinary release mode restores the active bank’s preferences.
+- With the still-photo tools installed, Adobe RGB SDR JPEGs embed the Nikon Adobe RGB ICC profile, so apps such as macOS Preview and the Xiaomi gallery display them as Adobe RGB.
+- The toolkit now carries only the files that build and verify firmware, plus the text guides, with nineteen matching compiled units. Screenshots, the colour report and its data and the macOS app source stay in the repository.
 
 ## [v0.4.0](https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/tag/v0.4.0) — 四组补丁 / Four feature groups
 

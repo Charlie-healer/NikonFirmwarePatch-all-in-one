@@ -54,7 +54,7 @@ def main():
     try:
         with tempfile.TemporaryDirectory(prefix='nikon-prebuilt-cli-') as directory:
             for label, features, version in (
-                    ('video-photo', ['video-quality', 'photo-tools'], '00.01'),
+                    ('video-photo', ['video-recording', 'still-photo-tools'], '00.01'),
                     ('all', list(FEATURES), args.all_version)):
                 check = json.loads(run(ROOT / 'patch.py', stock, '--features', *features, '--check'))
                 if check['status'] != 'COMPATIBLE':
