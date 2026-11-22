@@ -1,5 +1,7 @@
 # Z8 补丁构建器 / Z8 Patch Builder（macOS）
 
+本目录的 app 源码跟随上游 XinmiaoZhao v0.5.0 的四组功能状态，本 fork 不维护这个 app，发布也不附带 app（发布内容见[发布说明](../docs/releases.md)）。
+
 本目录是 `patch.py` / `verify.py` 的 macOS 图形界面。它不重写构建逻辑：应用内置与 Release 工具包逐字节相同的运行文件、一个精简的 CPython 3.12 和 capstone 5.0.7，按顺序调用命令行工具。
 
 ## 应用做什么
@@ -71,6 +73,8 @@ swift test --package-path macos
 - “跟随系统”按 macOS“首选语言”列表的顺序，取第一个应用提供的语言（简体中文、繁體中文或英文），都没有时用英文。香港、澳门的繁體中文和粤语也显示为繁體中文（台湾用语），没有单独的香港版。
 
 ## English
+
+The app source in this folder tracks the four-group state of upstream XinmiaoZhao v0.5.0. This fork does not maintain the app, and no release of this fork ships an app (see the [releases document](../docs/releases.md)).
 
 This folder is a macOS front end for `patch.py` and `verify.py`. It does not reimplement the builder: the app bundles the release toolkit's runtime files byte for byte, a trimmed CPython 3.12 and capstone 5.0.7, and runs the command-line tools in order — `patch.py --check`, the build, `verify.py` in a separate process, then a read-back of the `.bin` against `manifest.json` and `SHA256SUMS.txt`. Outputs always go to a new folder. Cancelling removes the incomplete output; a failed verification renames the firmware to `.bin.unverified`. The app never writes to memory cards or updates a camera. At launch it checks every bundled toolkit file against `release-manifest.json` and disables building on any mismatch. Requires macOS 14 or later on Apple silicon. The interface is in Simplified Chinese, Traditional Chinese (Taiwan usage) and English: interface strings are written in English in the code and translated in the String Catalog `Resources/Localizable.xcstrings` (refresh it with `macos/scripts/sync_strings.py`); feature text in `resources/gui-catalog.json` carries `en`, `zh-Hans` and `zh-Hant`.
 

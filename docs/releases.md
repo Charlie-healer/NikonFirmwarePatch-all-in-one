@@ -35,20 +35,26 @@ toolkit ZIP 只收构建和核验固件需要的文件：`patch.py`、`shutter_s
 
 ## 发布者复现
 
-从最终审阅的干净提交生成源码、文档与附件。下面的 `VERSION` 和 `COMMIT_SHA` 使用本次实际版本和提交：
+从最终审阅的干净提交生成源码、文档与附件。先做两步准备：用 LLVM 从源码重编快门声单元，再取得上游 v0.5.0 工具包并核对摘要。下面的 `VERSION` 和 `COMMIT_SHA` 使用本次实际版本和提交：
 
 ```sh
 python -B tests/test_compiled_paths.py
-python tools/build_release.py --tag VERSION --compiler clang --upstream-toolkit /path/to/NikonFirmwarePatch-v0.5.0-toolkit.zip --shutter-unit /path/to/shuttersound.bin --output /path/to/new-assets
+python -B tests/test_shuttersound_ids.py
+python -B tests/test_videoorientation.py
+python shutter_sound.py /path/to/Z_8_0311.bin --shutter-sound-only --version 00.01 --output /path/to/shutter-out --code-source source --llvm-bin /path/to/llvm-19.1.7/bin --keep /path/to/shutter-build
+sha256sum /path/to/NikonFirmwarePatch-v0.5.0-toolkit.zip # f88181d69b55441dfff44cf7ac838d92d7493ddcdb7b1afef46ff3ed98516c18
+python tools/build_release.py --tag VERSION --compiler clang --upstream-toolkit /path/to/NikonFirmwarePatch-v0.5.0-toolkit.zip --shutter-unit /path/to/shutter-build/shuttersound.bin --output /path/to/new-assets
 python tools/check_release.py /path/to/new-assets/NikonFirmwarePatch-VERSION-toolkit.zip --commit COMMIT_SHA
 python tests/validate_distribution.py --archive /path/to/new-assets/NikonFirmwarePatch-VERSION-toolkit.zip --archive-only --report /path/to/archive-report.json
+python tests/validate_shuttersound.py --stock /path/to/Z_8_0311.bin --report /path/to/shuttersound-report.json --llvm-bin /path/to/llvm-19.1.7/bin
 python tests/validate_combinations.py --stock /path/to/Z_8_0311.bin --report /path/to/combinations-report.json
 python tests/validate_prebuilt_cli.py --stock /path/to/Z_8_0311.bin --report /path/to/prebuilt-cli-report.json
 python tests/validate_f_lut.py
+python tests/validate_gui_catalog.py
 python tools/check_repository.py --all
 ```
 
-`build_release.py` 只生成工具包 ZIP 和对应的 `SHA256SUMS.txt`，F LUT 不再单独打包，留在仓库的 `luts/` 目录由 `validate_f_lut.py` 校验。`--shutter-unit` 传入审阅定版的快门声单元，`--upstream-toolkit` 传入上游发布的工具包，逐个核对沿用单元的固定字节后取用。发布工具只纳入明确列出的已提交文件。独立检查器核对成员、源码字节、代码及来源，额外固件、缺失文件和错误身份会被拒绝。附件保持不可变，修订发布新版本。
+`build_release.py` 只生成工具包 ZIP 和对应的 `SHA256SUMS.txt`，F LUT 不再单独打包，留在仓库的 `luts/` 目录由 `validate_f_lut.py` 校验。`--shutter-unit` 传入准备步骤在 `--keep` 目录产出的 `shuttersound.bin`（构建时与 `resources/shuttersound.json` 的钉定字节核对，对不上会拒绝），`--upstream-toolkit` 传入从上游 v0.5.0 发布页取得的工具包 zip（先用上面 `sha256sum` 一行的摘要核对），逐个核对沿用单元的固定字节后取用。发布工具只纳入明确列出的已提交文件。独立检查器核对成员、源码字节、代码及来源，额外固件、缺失文件和错误身份会被拒绝。附件保持不可变，修订发布新版本。
 
 ## Windows 状态
 
@@ -63,3 +69,5 @@ The five groups ship in v0.5.1 of this fork. A release has two assets: the comma
 The toolkit ZIP carries what builds and verifies firmware: `patch.py`, `shutter_sound.py`, `verify.py`, feature source, recipes and icons, tests and checkers, the license, changelog and text guides, plus twenty-one reviewed precompiled patch units. Eighteen of those units reuse the bytes of the upstream v0.5.0 release toolkit, each checked against its pinned recipe at packaging; the merged extension of the upstream common unit `shared`, the `video-orientation` unit and the `shuttersound` unit are compiled and pinned in this fork with LLVM 19.1.7. The upstream-reused units are pinned to Apple clang 21.0.0. Other tracked files stay in the repository and in GitHub’s source archive of the tag: screenshots, the colour report with its figures, data and plotting scripts, the F LUT in `luts/`, earlier validation pages, repository configuration, publisher-only tools, and the macOS app source. `tools/check_release.py` assigns every tracked file to one of the two lists, and the release tool refuses unassigned files. Original/full modified firmware, camera media, runtimes and compilers are not distributed.
 
 Source checkouts use explicit source compilation or the toolkit of the same release. Independent verification checks the exact input, declared edits, untouched bytes, other modules and identities; `resources/combinations.json` records the 31 five-group selections. Release assets are built from a clean reviewed commit and retain that identity. Windows firmware jobs verify the published toolkit digest and source commit, then build from its extracted files on Python 3.12 and 3.13 and compare the five-group full-selection firmware against the supplied reference digest.
+
+Publisher reproduction: from the final reviewed clean commit, first produce the shutter-sound unit by running `shutter_sound.py` on the stock input with `--shutter-sound-only --version 00.01 --output <dir> --code-source source --llvm-bin <llvm> --keep <dir>`; the unit is the `shuttersound.bin` written into the keep directory, and the build checks it against the pinned recipe in `resources/shuttersound.json`. Then fetch the upstream v0.5.0 toolkit ZIP from the upstream release page and digest-check it against SHA-256 `f88181d69b55441dfff44cf7ac838d92d7493ddcdb7b1afef46ff3ed98516c18` before feeding the unit and the archive to `build_release.py`. The full command block above also runs the unit suites `test_compiled_paths.py`, `test_shuttersound_ids.py` and `test_videoorientation.py` and the validators `validate_distribution.py`, `validate_shuttersound.py`, `validate_combinations.py`, `validate_prebuilt_cli.py`, `validate_f_lut.py`, `validate_gui_catalog.py` and `check_repository.py --all`, with `check_release.py` and `build_release.py` in the same sequence.

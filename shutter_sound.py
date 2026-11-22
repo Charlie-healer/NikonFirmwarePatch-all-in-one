@@ -217,7 +217,7 @@ def main():
                                 staged_confirmation=meta['shutter_sound']['staged_confirmation'],
                                 patches=len(meta['shutter_sound']['patches']), compiler=meta['shutter_sound']['compiler']),
                   independent_verification=independent,
-                  scope='Selected features plus the shutter-sound addition; camera-verified with every feature enabled')
+                  scope='Selected features plus the shutter-sound addition; offline-verified only; on-camera status per docs/validation.md')
     if meta['base_report']:
         report['base_details'] = meta['base_report']['details']
         if 'still-photo-tools' in meta['base_features']:
