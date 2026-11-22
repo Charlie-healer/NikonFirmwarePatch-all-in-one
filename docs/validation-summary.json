@@ -351,6 +351,82 @@
  "windows_firmware_smoke": "Regression digest pinned in host-checks.yml (04.07.p0); the workflow_dispatch job runs on main after the release merge",
  "scope": [
   "Offline byte equivalence, envelope and integrity checks only; no camera or CPU execution",
-  "Emulator smoke, menu regression and on-camera rows stay pending and are filled before the release"
- ]
+  "Emulator smokes recorded 2026-11-22; the three video-orientation menu-row checks and the on-camera rows stay pending user verification"
+ ],
+ "emulator": {
+  "date": "2026-11-22",
+  "environment": "z8-qemu full-system simulation (original EX, WSL2)",
+  "boot_to_shooting_ready": [
+   {
+    "identity": "04.07.p0",
+    "package_sha256": "ce25e9716a1b0248c37d22b8711ffb2a8e32fd67695773b66e416dbd14578346",
+    "main_sha256": "882663b12e348a9691d1f371d0f4afcdd47e72295e4d185c301e1d7d287945d5",
+    "checks": 208,
+    "all_passed": true,
+    "error": null,
+    "zero_exception_events": true,
+    "first_ready_virtual_seconds": 12.32
+   },
+   {
+    "identity": "04.07.w0",
+    "package_sha256": "5087a9f108520ddaed83f22c52f43ccd41262cc3235c7c864462a2e853fbcb23",
+    "main_sha256": "bbcf6f3204ee189f30970bce744e8fed30eb55574f44b5f6f9b682c2ec483c7b",
+    "checks": 208,
+    "all_passed": true,
+    "error": null,
+    "zero_exception_events": true,
+    "first_ready_virtual_seconds": 12.3
+   }
+  ],
+  "raw_capture_fixed_sequence": [
+   {
+    "identity": "04.07.p0",
+    "checks": 3926,
+    "all_passed": true,
+    "nef_bytes": 35110512,
+    "nef_sha256": "9dc66bb2a1bcb29b5356386d76acb66bf9e2227f994c88e0ade6727aeba598e8"
+   },
+   {
+    "identity": "04.07.w0",
+    "checks": 3941,
+    "all_passed": true,
+    "nef_bytes": 35110512,
+    "nef_sha256": "28350035112fe0950df993c84cc5f1ab33d57195b35bce09955107d5a145a61b"
+   }
+  ],
+  "movie_recording": {
+   "identity": "04.07.p0",
+   "checks": 412,
+   "all_passed": true,
+   "delivered_contacts": 8,
+   "serial5_pcm_blocks": 1746,
+   "movs": [
+    {
+     "file": "DSC_0001.MOV",
+     "bytes": 724741,
+     "sha256": "f2cf6d7fc84ccd398ba656b60497471be27402407be5ccffbfef2893f1fcc788"
+    },
+    {
+     "file": "DSC_0002.MOV",
+     "bytes": 724741,
+     "sha256": "693ba893d4bec56bfd1c65f8bfc6a9315872add9b4228f66dfb6c6005d3ed9e5"
+    }
+   ],
+   "video": "HEVC 3840x2160 30000/1001 fps, ~1 s, 30 packets per file",
+   "audio": "LPCM 24-bit 48 kHz stereo, 48 packets per file",
+   "decode": "ffmpeg zero errors",
+   "fsck": "clean (5 directories, 4 files)",
+   "rotation": "no rotation matrix in either container (identity tkhd display matrices; matches stock landscape)"
+  },
+  "menu_row_regression": {
+   "status": "partial",
+   "idempotence_reentry": "observed no-byte-change across close/reopen (trivially; nothing was armed)",
+   "pending_user_verification": [
+    "first-open armed default On (sentinel 0xA0281A877 -> 0x5A, five DS 0x1257 +2 bytes -> 1)",
+    "OK toggles the row value byte",
+    "value carries across movie shooting banks, both directions"
+   ],
+   "navigation_gap": "the native-EX session opens no menu in movie mode in this emulator (photo mode works; identical key plan and timing on the stock firmware behaves the same), so the video-menu page never opened and the arming refresh never dispatched; keys verifiably reached MAIN and the camera was verifiably in movie mode (EX switch report byte 0x57 = 1)"
+  }
+ }
 }
