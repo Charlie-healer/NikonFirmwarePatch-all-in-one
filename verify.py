@@ -77,7 +77,7 @@ def verify_pair(original, candidate, features=None, *, expected_version=None, ex
     profiles=recipes['profiles']
     if features is None:
         features=[]
-    for name,offset in [('video-recording',0x62E150),('log-colour',0xFBA508),('still-photo-tools',0x40EC8D24-0x40160000),('raw-precapture',0xE0FE90),('video-orientation',0xB8FD60)]:
+        for name,offset in [('video-recording',0x62E150),('log-colour',0xFBA508),('still-photo-tools',0x40EC8D24-0x40160000),('raw-precapture',0xE0FE90),('video-orientation',0xB8FD60)]:
             if old[offset:offset+4]!=new[offset:offset+4]:features.append(name)
     need(features and len(features)==len(set(features)) and set(features)<=set(order),'Invalid feature selection')
     features=[f for f in order if f in features]
