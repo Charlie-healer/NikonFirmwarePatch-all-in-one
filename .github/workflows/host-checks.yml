@@ -23,7 +23,8 @@ on:
         # five-group full selection (identity 04.07.p0) once the reference run
         # supplies the final digest. Do not invent a hash; the job refuses to
         # run without a valid digest.
-        description: 'Five-group full-selection firmware SHA-256 from the reference build (pending the v0.5.1 reference digest)'
+        description: 'Five-group full-selection firmware SHA-256 from the reference build (v0.5.1 reference digest 04.07.p0)'
+        default: 'ce25e9716a1b0248c37d22b8711ffb2a8e32fd67695773b66e416dbd14578346'
         type: string
 
 permissions:
