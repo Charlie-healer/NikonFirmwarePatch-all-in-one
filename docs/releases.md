@@ -1,6 +1,6 @@
 # 工具包、源码与验证 / Toolkit, source and verification
 
-当前五组工具包为 [v0.5.1](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/tag/v0.5.1)。已经发布的版本、附件与对应提交见 [GitHub Releases](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases)；功能变化见[更新日志](../CHANGELOG.md)。工具包版本与用户选择的固件版本相互独立。
+当前五组工具包为未发布版本（基于上游 XinmiaoZhao v0.5.1）。已经发布的版本、附件与对应提交见 [GitHub Releases](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases)；功能变化见[更新日志](../CHANGELOG.md)。工具包版本与用户选择的固件版本相互独立。
 
 ## 发布附件
 
@@ -15,9 +15,9 @@
 
 ## 工具包内容
 
-toolkit ZIP 只收构建和核验固件需要的文件：`patch.py`、`shutter_sound.py`、`verify.py` 与各功能的源码、配方和图标，测试与检查脚本，许可证、更新日志和文字说明（功能指南、已知问题、当前验证），以及二十一份经审阅的预编译补丁单元：
+toolkit ZIP 只收构建和核验固件需要的文件：`patch.py`、`shutter_sound.py`、`verify.py` 与各功能的源码、配方和图标，测试与检查脚本，许可证、更新日志和文字说明（功能指南、已知问题、当前验证），以及二十二份经审阅的预编译补丁单元（十八份复用上游 v0.5.1 工具包字节，四份由本 fork 以 LLVM 19.1.7 编译钉定，其中 open-gate fixes 单元为去 `.org` 的字节等价重写）：
 
-`precapture.bin`、`pixelshift.bin`、`pixelshift-af.bin`、`opengate.bin`、`anamorphic.bin`、`h265.bin`、`log.bin`、`quality.bin`、`shared.bin`、`heif-format.bin`、`heif-capture.bin`、`heif-srgb.bin`、`area-sizes.bin`、`area-formula.bin`、`area-quick.bin`、`area-thumbnail.bin`、`heif-drive.bin`、`heif-icc.bin`、`precapture-menu.bin`、`video-orientation.bin`、`shuttersound.bin`。
+`precapture.bin`、`pixelshift.bin`、`pixelshift-af.bin`、`opengate.bin`、`anamorphic.bin`、`h265.bin`、`log.bin`、`quality.bin`、`shared.bin`、`heif-format.bin`、`heif-capture.bin`、`heif-srgb.bin`、`area-sizes.bin`、`area-formula.bin`、`area-quick.bin`、`area-thumbnail.bin`、`heif-drive.bin`、`heif-icc.bin`、`precapture-menu.bin`、`framing-fixes.bin`、`video-orientation.bin`、`shuttersound.bin`。
 
 其中十八份复用上游 v0.5.0 发布工具包中的字节（打包时逐单元核对钉定配方），另外三份（上游公共单元 shared 的合并扩展、video-orientation、shuttersound）由本 fork 以 LLVM 19.1.7 编译钉定；上游复用单元钉定于 Apple clang 21.0.0。
 
@@ -52,9 +52,12 @@ python tests/validate_prebuilt_cli.py --stock /path/to/Z_8_0311.bin --report /pa
 python tests/validate_f_lut.py
 python tests/validate_gui_catalog.py
 python tools/check_repository.py --all
+cd /path/to/extracted/NikonFirmwarePatch-VERSION
+python tests/validate_combinations.py --stock /path/to/Z_8_0311.bin --report /path/to/combinations-report.json
+python tests/validate_prebuilt_cli.py --stock /path/to/Z_8_0311.bin --report /path/to/prebuilt-cli-report.json
 ```
 
-`build_release.py` 只生成工具包 ZIP 和对应的 `SHA256SUMS.txt`，F LUT 不再单独打包，留在仓库的 `luts/` 目录由 `validate_f_lut.py` 校验。`--shutter-unit` 传入准备步骤在 `--keep` 目录产出的 `shuttersound.bin`（构建时与 `resources/shuttersound.json` 的钉定字节核对，对不上会拒绝），`--upstream-toolkit` 传入从上游 v0.5.0 发布页取得的工具包 zip（先用上面 `sha256sum` 一行的摘要核对），逐个核对沿用单元的固定字节后取用。发布工具只纳入明确列出的已提交文件。独立检查器核对成员、源码字节、代码及来源，额外固件、缺失文件和错误身份会被拒绝。附件保持不可变，修订发布新版本。
+`build_release.py` 只生成工具包 ZIP 和对应的 `SHA256SUMS.txt`，F LUT 不再单独打包，留在仓库的 `luts/` 目录由 `validate_f_lut.py` 校验。`--shutter-unit` 传入准备步骤在 `--keep` 目录产出的 `shuttersound.bin`（构建时与 `resources/shuttersound.json` 的钉定字节核对，对不上会拒绝），`--upstream-toolkit` 传入从上游 v0.5.1 发布页取得的工具包 zip（先用上面 `sha256sum` 一行的摘要核对），逐个核对沿用单元的固定字节后取用。发布工具只纳入明确列出的已提交文件。独立检查器核对成员、源码字节、代码及来源，额外固件、缺失文件和错误身份会被拒绝。附件保持不可变，修订发布新版本。
 
 ## Windows 状态
 
@@ -64,9 +67,9 @@ python tools/check_repository.py --all
 
 ## English
 
-The five groups ship in v0.5.1 of this fork. A release has two assets: the command-line toolkit ZIP and `SHA256SUMS.txt` covering it. `build_release.py` writes both. The post-production F LUT is not a release asset; it stays in the repository's `luts/` directory and is checked by `validate_f_lut.py`. The fork does not ship the Mac app; upstream v0.5.0 publishes its own DMG, and the runtime files it needs remain in this toolkit.
+The five groups ship in the unreleased toolkit of this fork, based on upstream v0.5.1. A release has two assets: the command-line toolkit ZIP and `SHA256SUMS.txt` covering it. `build_release.py` writes both. The post-production F LUT is not a release asset; it stays in the repository's `luts/` directory and is checked by `validate_f_lut.py`. The fork does not ship the Mac app; upstream v0.5.1 publishes its own DMG, and the runtime files it needs remain in this toolkit.
 
-The toolkit ZIP carries what builds and verifies firmware: `patch.py`, `shutter_sound.py`, `verify.py`, feature source, recipes and icons, tests and checkers, the license, changelog and text guides, plus twenty-one reviewed precompiled patch units. Eighteen of those units reuse the bytes of the upstream v0.5.0 release toolkit, each checked against its pinned recipe at packaging; the merged extension of the upstream common unit `shared`, the `video-orientation` unit and the `shuttersound` unit are compiled and pinned in this fork with LLVM 19.1.7. The upstream-reused units are pinned to Apple clang 21.0.0. Other tracked files stay in the repository and in GitHub’s source archive of the tag: screenshots, the colour report with its figures, data and plotting scripts, the F LUT in `luts/`, earlier validation pages, repository configuration, publisher-only tools, and the macOS app source. `tools/check_release.py` assigns every tracked file to one of the two lists, and the release tool refuses unassigned files. Original/full modified firmware, camera media, runtimes and compilers are not distributed.
+The toolkit ZIP carries what builds and verifies firmware: `patch.py`, `shutter_sound.py`, `verify.py`, feature source, recipes and icons, tests and checkers, the license, changelog and text guides, plus twenty-two reviewed precompiled patch units. Eighteen of those units reuse the bytes of the upstream v0.5.1 release toolkit, and four (the merged extension of the upstream common unit `shared`, the `video-orientation` unit, the `shuttersound` unit and the open-gate fixes unit, whose `.org` layout is rewritten as byte-equivalent `.space` padding for this repository's address-coupling rules) are compiled and pinned in this fork with LLVM 19.1.7. Other tracked files stay in the repository and in GitHub’s source archive of the tag: screenshots, the colour report with its figures, data and plotting scripts, the F LUT in `luts/`, earlier validation pages, repository configuration, publisher-only tools, and the macOS app source. `tools/check_release.py` assigns every tracked file to one of the two lists, and the release tool refuses unassigned files. Original/full modified firmware, camera media, runtimes and compilers are not distributed.
 
 Source checkouts use explicit source compilation or the toolkit of the same release. Independent verification checks the exact input, declared edits, untouched bytes, other modules and identities; `resources/combinations.json` records the 31 five-group selections. Release assets are built from a clean reviewed commit and retain that identity. Windows firmware jobs verify the published toolkit digest and source commit, then build from its extracted files on Python 3.12 and 3.13 and compare the five-group full-selection firmware against the supplied reference digest.
 

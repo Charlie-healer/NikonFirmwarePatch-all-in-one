@@ -170,6 +170,16 @@ def verify_contract(old,new,features):
         need(read(new,'<I',row_at+20)[0]==0x1327,'video-orientation row value sub-widget')
         orient_result=dict(cave=hex(cave),unit_end=hex(unit_end),events_window='0x40a09000-0x40a09580 (fixed cave sub-window)',state_window='0xa0281a800-0xa0281a900 (boot-copied data mirror, EG 0x4b25800)',row='0x315b',title_id=3250,value_widget='0x405121e4 (stock boolean widget; string-id path 0x403f645c retired)',sentinel='0x5A armed at first boot, mirror byte ships 0')
         need(end>=0x40A10000,'copy boundary covers the video-orientation cave')
+    # v0.5.1, video recording only: the local movie output slot holds one 1280x848 NV12 frame, and both 4.1K 3:2
+    # AF geometry calls enter the fix unit in the open-gate code tail. Without the group both stay stock.
+    lo,hi=read(new,'<I',0x40CF4620-base)[0],read(new,'<I',0x40CF4630-base)[0]
+    need(lo&0xFFE0001F==0x5280000D and hi&0xFFE0001F==0x72A0000D,'movie output slot instruction shape')
+    need(((lo>>5)&65535)|(((hi>>5)&65535)<<16)==(0x18D800 if framing else 0x151800),'movie output slot size')
+    for site in (0x41055AC0,0x410567DC):
+        word=read(new,'<I',site-base)[0]
+        target=site+(((word&0x3FFFFFF)^0x2000000)-0x2000000)*4
+        need((word>>26==0x25 and target==0x40968000) if framing else new[site-base:site-base+4]==old[site-base:site-base+4],
+             '4.1K 3:2 AF geometry entry')
     return dict(status='PASS',video_menu=video,language_tables=36 if photo or video else 0,offsets_per_language=entries if photo or video else 3137,
                 exact_group_visibility=True,zero_state=True,loader_end=hex(end),**{"video-orientation":orient_result})
 

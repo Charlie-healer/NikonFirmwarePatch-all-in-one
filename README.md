@@ -1,6 +1,6 @@
 # NikonFirmwarePatch — Nikon Z8 功能扩展
 
-[简体中文](#简体中文) · [English](#english) · [功能预览 / Preview](#功能预览--feature-preview) · [Changelog](CHANGELOG.md)
+[简体中文](#简体中文) · [English](#english) · [功能预览 / Preview](#功能预览--feature-preview) · [介绍视频 / Intro video](https://www.bilibili.com/video/BV1siygzeEDW/) · [Changelog](CHANGELOG.md)
 
 ## 功能预览 / Feature preview
 
@@ -18,7 +18,7 @@
 
 ## 简体中文
 
-Nikon Z8 C 3.11 实验补丁的离线构建工具。本仓库是 fork（GoldJohnKing/NikonFirmwarePatch），当前版本 **v0.5.1**，基于上游 XinmiaoZhao/NikonFirmwarePatch [v0.5.0](https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/tag/v0.5.0)。提供五组可独立选择的功能，并可一次构建任意非空组合，共 31 种。上游 v0.5.0 的全部功能在本版可用，包括 N-RAW 4.1K 3:2（最高 120p）、SDR HEIF 和三种照片裁切比例；fork 另有第五组 `video-orientation`（[记录视频方向](docs/video-orientation.md)）和自定义快门声（`shutter_sound.py`，[说明](docs/custom-shutter-sound.md)），快门声可叠加在任意功能组合之上，也可叠加在只打版本戳的原厂基底上。[下载工具包与校验清单](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/tag/v0.5.1)。
+Nikon Z8 C 3.11 实验补丁的离线构建工具。本仓库是 fork（GoldJohnKing/NikonFirmwarePatch），下一版未发布，将基于上游 XinmiaoZhao/NikonFirmwarePatch [v0.5.1](https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/tag/v0.5.1)。提供五组可独立选择的功能，并可一次构建任意非空组合，共 31 种。上游 v0.5.0 与 v0.5.1 的全部功能在本版可用，包括 N-RAW 4.1K 3:2（最高 120p）、SDR HEIF、三种照片裁切比例，以及 v0.5.1 的 N-RAW 3:2 修复（取景冻结、录制中触屏对焦卡顿、取景器回放花屏，见[更新日志](CHANGELOG.md)）；fork 另有第五组 `video-orientation`（[记录视频方向](docs/video-orientation.md)）和自定义快门声（`shutter_sound.py`，[说明](docs/custom-shutter-sound.md)），快门声可叠加在任意功能组合之上，也可叠加在只打版本戳的原厂基底上。[下载工具包与校验清单](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases)。
 
 **使用风险。** 这是实验固件，构建或安装可能造成数据丢失、卡损坏或相机故障。离线检查不等于实机安全保证，请勿用于不可替代的工作。无担保及责任条款见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE.md)。
 
@@ -36,9 +36,9 @@ N-RAW 3:2 是单独的视频文件类型，ProRes 与 H.265 仍为 16:9；反挤
 
 ### 获取固件与工具包
 
-下载 [toolkit ZIP](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/download/v0.5.1/NikonFirmwarePatch-v0.5.1-toolkit.zip)，按 [SHA256SUMS.txt](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/download/v0.5.1/SHA256SUMS.txt) 核对后解压。本 fork 的发布附件只有这两个文件。工具包含有构建和核验固件所需的全部文件，即源码、配方、测试和二十一个经审阅的预编译补丁单元：十八份复用上游 v0.5.0 发布工具包中的字节，另外三份（上游公共单元 shared 的合并扩展、video-orientation 单元、shuttersound 单元）由本 fork 以 LLVM 19.1.7 编译钉定。后期 F LUT 不作为发布附件，留在仓库 `luts/` 目录，可从 Git 克隆或 Source code 归档取得；本 fork 不发布 Mac app，上游 v0.5.0 的 DMG 见其发布页。截图和色彩报告同样只在仓库中。GitHub 自动生成的 Source code 归档和 Git 克隆不带预编译单元。工具源码、预编译单元及配方须来自同一版。
+从 [GitHub Releases](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases) 下载 toolkit ZIP 与 `SHA256SUMS.txt`，核对后解压；本版发布前，两个附件都不会出现。本 fork 的发布附件只有这两个文件。工具包含有构建和核验固件所需的全部文件，即源码、配方、测试和二十二个经审阅的预编译补丁单元：十八份复用上游 v0.5.1 发布工具包中的字节；其余四份（shared 的合并扩展、video-orientation、shuttersound、open-gate fixes）由本 fork 以 LLVM 19.1.7 编译钉定，其中 open-gate fixes 单元把上游的 `.org` 布局改写为字节等价的 `.space` 填充以符合本仓库的地址耦合铁律。后期 F LUT 不作为发布附件，留在仓库 `luts/` 目录，可从 Git 克隆或 Source code 归档取得；本 fork 不发布 Mac app，上游 v0.5.1 的 DMG 见其发布页。截图和色彩报告同样只在仓库中。GitHub 自动生成的 Source code 归档和 Git 克隆不带预编译单元。工具源码、预编译单元及配方须来自同一版。
 
-请自行从 Nikon 取得 [Z8 C 3.11 官方输入](https://download.nikonimglib.com/archive8/wP5Vr003qbpC07ibhJ666rmRfF47/Z_8_0311.bin) 并遵守其许可条款。尼康原 C 3.11 说明页已下线，可查阅[原说明页的 Wayback 快照](https://web.archive.org/web/20260920232234/https://downloadcenter.nikonimglib.com/en/download/fw/606.html)。固件由尼康服务器提供，另有[尼康备用下载链接](https://download.nikonimglib.com/archive8/ulkCY0035nUW07Elwhy66zV8P546/Z_8_0311.bin)。两个链接的完整文件核验记录见 [issue #11](https://github.com/XinmiaoZhao/NikonFirmwarePatch/issues/11#issuecomment-6493044598)。
+请自行取得 [Z8 C 3.11 原厂固件](https://web.archive.org/web/20260921081340id_/https://download.nikonimglib.com/archive8/wP5Vr003qbpC07ibhJ666rmRfF47/Z_8_0311.bin)，并遵守尼康的许可条款。尼康已撤下 C 3.11 的说明页和下载链接，现在只提供 C 3.12；上面的链接是 Internet Archive（Wayback Machine）保存的尼康原始下载，原说明页及其许可条款见[原说明页的 Wayback 快照](https://web.archive.org/web/20260920232234/https://downloadcenter.nikonimglib.com/en/download/fw/606.html)。文件从哪里取得都可以，工具会先核对下面的长度和 SHA-256。背景见 [issue #11](https://github.com/XinmiaoZhao/NikonFirmwarePatch/issues/11)。
 
 ### 构建与核验
 
@@ -80,12 +80,12 @@ python patch.py Z_8_0311.bin --check
 
 ```sh
 # 单独构建视频录制组。
-python patch.py Z_8_0311.bin --features video-recording --version 04.07 --tag p0 --output build/video
+python patch.py Z_8_0311.bin --features video-recording --version 04.08 --tag p0 --output build/video
 
 # 全选五组，版本号用于标识本次输出。
 python patch.py Z_8_0311.bin --features video-recording log-colour still-photo-tools raw-precapture video-orientation --version 04.07 --tag p0 --output build/all
-# 五组全选 04.07.p0 的参考 SHA-256 随 v0.5.1 发布页公布。本 fork 扩展了 shared 单元，
-# 即使只选上游的四组，产出字节也与上游 v0.5.0 公布的参考值不同。
+# 五组全选 04.07.p0 的参考 SHA-256 随发布页公布。本 fork 扩展了 shared 单元，
+# 即使只选上游的四组，产出字节也与上游 v0.5.1 公布的参考值不同。
 
 # 交互选择功能组；预编译工具包默认不调用编译器。
 python patch.py Z_8_0311.bin --interactive --version 04.07 --tag p0 --output build/chosen
@@ -135,7 +135,7 @@ python verify.py Z_8_0311.bin build/all/Z_8_0407.bin --features video-recording 
 
 ## English
 
-This offline toolkit builds experimental patches for the original Nikon Z8 C 3.11 firmware. This repository is a fork (GoldJohnKing/NikonFirmwarePatch). The current release is **v0.5.1**, built on upstream XinmiaoZhao/NikonFirmwarePatch [v0.5.0](https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/tag/v0.5.0). Select any of five feature groups or combine them in one build, 31 nonempty combinations in all. Everything in upstream v0.5.0 is available here, including N-RAW 4.1K 3:2 up to 120p, SDR HEIF and three still crop ratios. The fork adds the fifth build group `video-orientation` ([record video orientation](docs/video-orientation.md)) and the custom shutter sound (`shutter_sound.py`, see the [guide](docs/custom-shutter-sound.md)), which stacks on any feature combination or on a version-stamped stock base. [Download the toolkit and checksums](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/tag/v0.5.1).
+This offline toolkit builds experimental patches for the original Nikon Z8 C 3.11 firmware. This repository is a fork (GoldJohnKing/NikonFirmwarePatch). The next release is unpublished and will be built on upstream XinmiaoZhao/NikonFirmwarePatch [v0.5.1](https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/tag/v0.5.1). Select any of five feature groups or combine them in one build, 31 nonempty combinations in all. Everything in upstream v0.5.0 and v0.5.1 is available here, including N-RAW 4.1K 3:2 up to 120p, SDR HEIF, three still crop ratios, and the v0.5.1 N-RAW 3:2 fixes (live-view freeze, touch-AF stalls during recording, viewfinder playback corruption; see the [changelog](CHANGELOG.md)). The fork adds the fifth build group `video-orientation` ([record video orientation](docs/video-orientation.md)) and the custom shutter sound (`shutter_sound.py`, see the [guide](docs/custom-shutter-sound.md)), which stacks on any feature combination or on a version-stamped stock base. [Download the toolkit and checksums](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases).
 
 **Risk of use.** Building or installing experimental firmware can cause data loss, card corruption or camera malfunction. Offline checks cannot guarantee safe operation on a camera. Avoid using experimental firmware for irreplaceable work. See the warranty and liability terms in [LICENSE](LICENSE) and [NOTICE](NOTICE.md).
 
@@ -153,9 +153,9 @@ There are 31 nonempty combinations. The current CLI rejects this fork's v0.4.1 n
 
 ### Get the firmware and toolkit
 
-Download the [toolkit ZIP](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/download/v0.5.1/NikonFirmwarePatch-v0.5.1-toolkit.zip), check it against [SHA256SUMS.txt](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/download/v0.5.1/SHA256SUMS.txt), then extract it. These two files are the fork's only release assets. The toolkit holds everything needed to build and verify firmware: source, recipes, tests and twenty-one reviewed precompiled patch units. Eighteen of those units reuse the bytes of the upstream v0.5.0 release toolkit, and three (the merged extension of the upstream common unit `shared`, the `video-orientation` unit and the `shuttersound` unit) are compiled and pinned in this fork with LLVM 19.1.7. The post-production F LUT is not a release asset; it stays in the repository's `luts/` directory, available from a Git clone or the Source code archive. The fork does not ship the Mac app; upstream v0.5.0 publishes its own DMG. Screenshots and the colour report stay in the repository as well. Git clones and GitHub’s automatic source archives do not include the precompiled units. Use tools, patch units and recipes from the same release.
+Download the toolkit ZIP and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases) and check them against each other; before this release is published, neither asset is available. These two files are the fork's only release assets. The toolkit holds everything needed to build and verify firmware: source, recipes, tests and twenty-two reviewed precompiled patch units. Eighteen of those units reuse the bytes of the upstream v0.5.1 release toolkit, and four (the merged extension of the upstream common unit `shared`, the `video-orientation` unit, the `shuttersound` unit and the open-gate fixes unit, whose `.org` layout is rewritten as byte-equivalent `.space` padding for this repository's address-coupling rules) are compiled and pinned in this fork with LLVM 19.1.7. The post-production F LUT is not a release asset; it stays in the repository's `luts/` directory, available from a Git clone or the Source code archive. The fork does not ship the Mac app; upstream v0.5.1 publishes its own DMG. Screenshots and the colour report stay in the repository as well. Git clones and GitHub’s automatic source archives do not include the precompiled units. Use tools, patch units and recipes from the same release.
 
-Obtain the [original Z8 C 3.11 firmware](https://download.nikonimglib.com/archive8/wP5Vr003qbpC07ibhJ666rmRfF47/Z_8_0311.bin) from Nikon under its license terms. Nikon has withdrawn the original C 3.11 landing page. The [Wayback snapshot of the original instructions](https://web.archive.org/web/20260920232234/https://downloadcenter.nikonimglib.com/en/download/fw/606.html) preserves that page. The firmware download is served by Nikon, with an [alternate Nikon download](https://download.nikonimglib.com/archive8/ulkCY0035nUW07Elwhy66zV8P546/Z_8_0311.bin). Both downloads were verified in full in [issue #11](https://github.com/XinmiaoZhao/NikonFirmwarePatch/issues/11#issuecomment-6493044598).
+Obtain the [original Z8 C 3.11 firmware](https://web.archive.org/web/20260921081340id_/https://download.nikonimglib.com/archive8/wP5Vr003qbpC07ibhJ666rmRfF47/Z_8_0311.bin) under Nikon's license terms. Nikon has withdrawn the C 3.11 landing page and its downloads and now offers only C 3.12. The link above is Nikon's original download as preserved by the Internet Archive (Wayback Machine); the [Wayback snapshot of the original instructions](https://web.archive.org/web/20260920232234/https://downloadcenter.nikonimglib.com/en/download/fw/606.html) preserves the landing page and its license terms. Any copy will do: the tool checks the length and SHA-256 below first. See [issue #11](https://github.com/XinmiaoZhao/NikonFirmwarePatch/issues/11) for the background.
 
 ### Build and verify
 
@@ -197,13 +197,13 @@ The commands below use the toolkit’s default prebuilt mode. When building dire
 
 ```sh
 # Build only the video recording group.
-python patch.py Z_8_0311.bin --features video-recording --version 04.07 --tag p0 --output build/video
+python patch.py Z_8_0311.bin --features video-recording --version 04.08 --tag p0 --output build/video
 
 # Build all five groups; the version identifies the output.
 python patch.py Z_8_0311.bin --features video-recording log-colour still-photo-tools raw-precapture video-orientation --version 04.07 --tag p0 --output build/all
-# The reference SHA-256 of the five-group full selection, 04.07.p0, is published with
-# the v0.5.1 release page. This fork extends the shared unit, so even a selection of
-# only the four upstream groups builds bytes that differ from upstream v0.5.0's
+# The reference SHA-256 of the five-group full selection, 04.07.p0, will be published
+# with the release page. This fork extends the shared unit, so even a selection of
+# only the four upstream groups builds bytes that differ from upstream v0.5.1's
 # published reference values.
 
 # Choose groups interactively; prebuilt mode runs without a compiler.

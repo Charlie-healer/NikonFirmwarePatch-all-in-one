@@ -125,6 +125,8 @@ SOURCE_FILES=(
     'z8opengate/icons/og32_menu.png',
     'z8opengate/imenu.py',
     'z8opengate/linker.py',
+    'z8opengate/fix_sites.py',
+    'z8opengate/fixes/hooks.S',
     'z8opengate/patcher.py',
     'z8opengate/quality.py',
     'z8opengate/sites.py',
@@ -369,7 +371,7 @@ REPOSITORY_FILES=(
     'tools/replay_log_controls.py',
 )
 
-CODE_FILES=('resources/precapture.bin', 'resources/pixelshift.bin', 'resources/pixelshift-af.bin', 'resources/opengate.bin', 'resources/anamorphic.bin', 'resources/h265.bin', 'resources/log.bin', 'resources/quality.bin', 'resources/shared.bin', 'resources/precapture-menu.bin', 'resources/heif-icc.bin', 'resources/heif-format.bin', 'resources/heif-capture.bin', 'resources/heif-drive.bin', 'resources/area-thumbnail.bin', 'resources/area-quick.bin', 'resources/heif-srgb.bin', 'resources/area-sizes.bin', 'resources/area-formula.bin', 'resources/video-orientation.bin', 'resources/shuttersound.bin')
+CODE_FILES=('resources/precapture.bin', 'resources/pixelshift.bin', 'resources/pixelshift-af.bin', 'resources/opengate.bin', 'resources/anamorphic.bin', 'resources/h265.bin', 'resources/log.bin', 'resources/quality.bin', 'resources/shared.bin', 'resources/precapture-menu.bin', 'resources/heif-icc.bin', 'resources/heif-format.bin', 'resources/heif-capture.bin', 'resources/heif-drive.bin', 'resources/area-thumbnail.bin', 'resources/area-quick.bin', 'resources/heif-srgb.bin', 'resources/area-sizes.bin', 'resources/area-formula.bin', 'resources/video-orientation.bin', 'resources/shuttersound.bin', 'resources/framing-fixes.bin')
 SHUTTER_UNIT='resources/shuttersound.bin'
 MANIFEST='release-manifest.json'
 TAG=r'v[0-9]+\.[0-9]+\.[0-9]+(?:-(?:rc\.[1-9][0-9]*|r[1-9][0-9]*))?'

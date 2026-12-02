@@ -28,6 +28,7 @@ SPECS.update({
     'quality':dict(source='z8quality/src/hooks.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x40A41000,limit=0x40A50000,folder='z8quality',asm_sources=('z8quality/src/hooks.S',)),
     'video-orientation':dict(source='z8videoorientation/src/hooks.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x40A08000,limit=0x40A10000,folder='z8videoorientation',asm_sources=('z8videoorientation/src/hooks.S',)),
     'shared':dict(source='z8patch/src/shared.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x40980000,limit=0x40980F00,folder='z8patch/src',asm_sources=('z8patch/src/shared.S',)),
+    'framing-fixes':dict(source='z8opengate/fixes/hooks.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x40968000,limit=0x4096F000,folder='z8opengate/fixes',asm_sources=('z8opengate/fixes/hooks.S',)),
 })
 
 

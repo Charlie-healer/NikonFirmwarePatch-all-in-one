@@ -1,15 +1,14 @@
 {
  "schema": 3,
- "release": "v0.5.1",
+ "release": "unreleased",
  "platform": "Linux x86_64 (WSL2 Ubuntu 26.04)",
  "input_sha256": "d67413c2ede6b9ce8887175f20700bd9fbad2a973a4820968c45503d15d80d96",
  "offline_battery": {
-  "date": "2026-11-22",
+  "date": "2026-12-02",
   "stages": {
    "validate_distribution": {
-    "status": "PASS",
-    "checks": 49,
-    "mode": "archive-only"
+    "status": "PENDING",
+    "note": "No release archive exists on the merged basis yet; the 49-check archive validation runs in the release process"
    },
    "validate_combinations": {
     "status": "PASS",
@@ -49,7 +48,8 @@
    "check_repository": {
     "status": "PASS"
    }
-  }
+  },
+  "note": "Rerun on the merged (upstream v0.5.1) basis: recipes refrozen first, then the full battery."
  },
  "references": {
   "04.07.p0": {
@@ -60,10 +60,10 @@
     "raw-precapture",
     "video-orientation"
    ],
-   "package_sha256": "ce25e9716a1b0248c37d22b8711ffb2a8e32fd67695773b66e416dbd14578346",
-   "payload_sha256": "8363e5c1fd937d14b7468da07d7985922507d10f448bf00570dfe485bc4a6319",
+   "package_sha256": "8120be17cf9dd937c0d14e1e414bb7169ff3c322813a186aa215b1f6ea456b64",
+   "payload_sha256": "14e5458921ecf5df1361f8dc2b62ccce168942d1c4a11a1c26e1cc9d427eec8d",
    "bytes": 99051117,
-   "built_from": "shipped toolkit extraction, prebuilt mode"
+   "built_from": "repository prebuilt mode, post-merge rebuild 2026-12-02"
   },
   "04.07.w0": {
    "features": [
@@ -74,10 +74,10 @@
     "video-orientation"
    ],
    "shutter_sound": true,
-   "package_sha256": "5087a9f108520ddaed83f22c52f43ccd41262cc3235c7c864462a2e853fbcb23",
-   "payload_sha256": "f18c7843d63b30b62a2ebe1dc8d1be428553c46c53b428ad521e2a24850a6974",
+   "package_sha256": "e61d7eed41ff03f44d2df1a2e3ce6be35790199aa871b6bd82eca3a0ca4da11a",
+   "payload_sha256": "58d1d52482dad56714089bcb338dfa5f3a48c1802f353ef6dcf7077a71ed9af6",
    "bytes": 99099685,
-   "built_from": "shipped toolkit extraction, prebuilt mode"
+   "built_from": "repository prebuilt mode, post-merge rebuild 2026-12-02"
   }
  },
  "cases": [
@@ -351,82 +351,10 @@
  "windows_firmware_smoke": "Regression digest pinned in host-checks.yml (04.07.p0); the workflow_dispatch job runs on main after the release merge",
  "scope": [
   "Offline byte equivalence, envelope and integrity checks only; no camera or CPU execution",
-  "Emulator smokes recorded 2026-11-22; the three video-orientation menu-row checks and the on-camera rows stay pending user verification"
+  "Offline battery, recipe refreeze and reference hashes rerun 2026-12-02 on the merged (upstream v0.5.1) basis; the emulator smoke and on-camera rows are pending redo, and the 2026-11-22 records apply to the pre-merge build"
  ],
  "emulator": {
-  "date": "2026-11-22",
-  "environment": "z8-qemu full-system simulation (original EX, WSL2)",
-  "boot_to_shooting_ready": [
-   {
-    "identity": "04.07.p0",
-    "package_sha256": "ce25e9716a1b0248c37d22b8711ffb2a8e32fd67695773b66e416dbd14578346",
-    "main_sha256": "882663b12e348a9691d1f371d0f4afcdd47e72295e4d185c301e1d7d287945d5",
-    "checks": 208,
-    "all_passed": true,
-    "error": null,
-    "zero_exception_events": true,
-    "first_ready_virtual_seconds": 12.32
-   },
-   {
-    "identity": "04.07.w0",
-    "package_sha256": "5087a9f108520ddaed83f22c52f43ccd41262cc3235c7c864462a2e853fbcb23",
-    "main_sha256": "bbcf6f3204ee189f30970bce744e8fed30eb55574f44b5f6f9b682c2ec483c7b",
-    "checks": 208,
-    "all_passed": true,
-    "error": null,
-    "zero_exception_events": true,
-    "first_ready_virtual_seconds": 12.3
-   }
-  ],
-  "raw_capture_fixed_sequence": [
-   {
-    "identity": "04.07.p0",
-    "checks": 3926,
-    "all_passed": true,
-    "nef_bytes": 35110512,
-    "nef_sha256": "9dc66bb2a1bcb29b5356386d76acb66bf9e2227f994c88e0ade6727aeba598e8"
-   },
-   {
-    "identity": "04.07.w0",
-    "checks": 3941,
-    "all_passed": true,
-    "nef_bytes": 35110512,
-    "nef_sha256": "28350035112fe0950df993c84cc5f1ab33d57195b35bce09955107d5a145a61b"
-   }
-  ],
-  "movie_recording": {
-   "identity": "04.07.p0",
-   "checks": 412,
-   "all_passed": true,
-   "delivered_contacts": 8,
-   "serial5_pcm_blocks": 1746,
-   "movs": [
-    {
-     "file": "DSC_0001.MOV",
-     "bytes": 724741,
-     "sha256": "f2cf6d7fc84ccd398ba656b60497471be27402407be5ccffbfef2893f1fcc788"
-    },
-    {
-     "file": "DSC_0002.MOV",
-     "bytes": 724741,
-     "sha256": "693ba893d4bec56bfd1c65f8bfc6a9315872add9b4228f66dfb6c6005d3ed9e5"
-    }
-   ],
-   "video": "HEVC 3840x2160 30000/1001 fps, ~1 s, 30 packets per file",
-   "audio": "LPCM 24-bit 48 kHz stereo, 48 packets per file",
-   "decode": "ffmpeg zero errors",
-   "fsck": "clean (5 directories, 4 files)",
-   "rotation": "no rotation matrix in either container (identity tkhd display matrices; matches stock landscape)"
-  },
-  "menu_row_regression": {
-   "status": "partial",
-   "idempotence_reentry": "observed no-byte-change across close/reopen (trivially; nothing was armed)",
-   "pending_user_verification": [
-    "first-open armed default On (sentinel 0xA0281A877 -> 0x5A, five DS 0x1257 +2 bytes -> 1)",
-    "OK toggles the row value byte",
-    "value carries across movie shooting banks, both directions"
-   ],
-   "navigation_gap": "the native-EX session opens no menu in movie mode in this emulator (photo mode works; identical key plan and timing on the stock firmware behaves the same), so the video-menu page never opened and the arming refresh never dispatched; keys verifiably reached MAIN and the camera was verifiably in movie mode (EX switch report byte 0x57 = 1)"
-  }
+  "status": "PENDING",
+  "note": "The upstream v0.5.1 merge changed the firmware bytes of all 16 selections with video recording; the smoke run and menu regression must be redone on the new build. The 2026-11-22 record (boot to shooting-ready, scripted RAW capture, Record/Stop movie smoke, shutter-sound menu regression) applies to the pre-merge build on the upstream v0.5.0 basis and is preserved in git history."
  }
 }

@@ -74,8 +74,8 @@ ORIENT_EVENTS_AT, ORIENT_EVENTS_SIZE = 0x40A09000, 44 * 32
 ORIENT_EVENTS_END = ORIENT_EVENTS_AT + ORIENT_EVENTS_SIZE
 
 
-# The SPECS-declared unit assembly sources after the v0.5.0 merge
-# (28 files across 17 folders; pinned independently of SPECS so a registry
+# The SPECS-declared unit assembly sources after the upstream v0.5.1 merge
+# (29 files across 18 folders; pinned independently of SPECS so a registry
 # edit cannot silently reshape the .org scan list).
 UNIT_ASM_SOURCE_LIST = [
     'z8anamorphic/src/hooks.S',
@@ -90,6 +90,7 @@ UNIT_ASM_SOURCE_LIST = [
     'z8heif/icc/hooks.S',
     'z8heif/srgb/hooks.S',
     'z8log/src/hooks.S',
+    'z8opengate/fixes/hooks.S',
     'z8opengate/src/d10_hooks.S',
     'z8opengate/src/d5_hooks.S',
     'z8opengate/src/d6_hooks.S',
@@ -1751,7 +1752,7 @@ class BuildTimeGuardTests(unittest.TestCase):
                     compiled.SPECS = real_specs
 
     def test_repo_assembly_sources_are_org_free(self):
-        """The SPECS-driven scan list is exactly the 28 shipped unit
+        """The SPECS-driven scan list is exactly the 29 shipped unit
         sources (pinned above as transcribed evidence, independent of
         SPECS) and the real tree passes the .org scan on all of them."""
         from z8patch import compiled
@@ -1759,8 +1760,8 @@ class BuildTimeGuardTests(unittest.TestCase):
         sources = compiled.unit_asm_sources()
         self.assertEqual([p.relative_to(ROOT).as_posix() for p in sources],
                          UNIT_ASM_SOURCE_LIST)
-        self.assertEqual(len(UNIT_ASM_SOURCE_LIST), 28)
-        self.assertEqual(assert_no_org_directives(sources), 28)
+        self.assertEqual(len(UNIT_ASM_SOURCE_LIST), 29)
+        self.assertEqual(assert_no_org_directives(sources), 29)
 
     def test_cross_region_pointer_rejects_non_entry_target(self):
         """The pointer sweep: an emit-region qword inside a unit span that does not name a

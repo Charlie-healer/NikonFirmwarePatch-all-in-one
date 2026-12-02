@@ -15,13 +15,13 @@ on:
         type: string
 
       regression_version:
-        description: 'Five-group full-selection firmware version from the reference build (v0.5.1 reference identity: 04.07.p0)'
+        description: 'Five-group full-selection firmware version from the reference build (unreleased reference identity: 04.07.p0)'
         type: string
         default: '04.07'
       regression_sha256:
-        # v0.5.1 reference digest 04.07.p0; update on refreeze
-        description: 'Five-group full-selection firmware SHA-256 from the reference build (v0.5.1 reference digest 04.07.p0)'
-        default: 'ce25e9716a1b0248c37d22b8711ffb2a8e32fd67695773b66e416dbd14578346'
+        # unreleased reference digest 04.07.p0 (upstream v0.5.1 merge refreeze); update on refreeze
+        description: 'Five-group full-selection firmware SHA-256 from the reference build (unreleased reference digest 04.07.p0)'
+        default: '8120be17cf9dd937c0d14e1e414bb7169ff3c322813a186aa215b1f6ea456b64'
         type: string
 
 permissions:
@@ -105,7 +105,8 @@ jobs:
           toolkit = work / prefix
           (work / 'host-inputs.json').write_text(json.dumps(inputs, indent=2) + '\n', encoding='utf-8')
           expected = json.loads((root / 'resources/input.json').read_text(encoding='utf-8'))
-          url = 'https://download.nikonimglib.com/archive8/wP5Vr003qbpC07ibhJ666rmRfF47/Z_8_0311.bin'
+          # Nikon withdrew C 3.11; this is the Internet Archive copy of its original download.
+          url = 'https://web.archive.org/web/20260921081340id_/https://download.nikonimglib.com/archive8/wP5Vr003qbpC07ibhJ666rmRfF47/Z_8_0311.bin'
           received = 0
           digest = hashlib.sha256()
           with urllib.request.urlopen(url, timeout=60) as response, (work / 'Z_8_0311.bin').open('xb') as output:
