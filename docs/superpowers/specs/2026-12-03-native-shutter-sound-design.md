@@ -122,8 +122,8 @@ C（否决）compose 内部调用叠加器：调用方改变，产物形态不�
 ### 4.1 产品形态
 
 - FEATURES 元组末尾加第六项 custom-shutter-sound。
-- 唯一支持的选择是六组全选。守卫放在 features.build()：选择不等于 set(FEATURES) 即拒绝，错误消息写明唯一支持的组合。
-- patch.py 去掉交互式组选择菜单。--features 保留，但传参必须等于全集合，默认全选。
+- 唯一支持的选择是六组全选。守卫放在 features.compose() 入口：选择不等于 set(FEATURES) 即拒绝，错误消息写明唯一支持的组合。features.build()、测试与维护者工具都经过这一处，子集请求得到明确拒绝而不是配方缺失报错。
+- patch.py 去掉交互式组选择菜单。--features 保留，但传参必须等于全集合，默认全选。--keep 落盘构建产物，与 sp_af.py 的既有参数一致，产物清单见 4.6。
 - combinations.json 从 31 个档案变成 1 个，id 位串 111111，schema 不变。
 
 ### 4.2 单元改造
@@ -166,14 +166,15 @@ C（否决）compose 内部调用叠加器：调用方改变，产物形态不�
 - tools/compile_units.py 为请求的单元补 record-layouts 转储（clang -Xclang -fdump-record-layouts -fsyntax-only）。
 - tools/check_repository.py 的 REVIEWED_RECIPES_SHA 重算。
 - tools/check_release.py：CODE_FILES 与 SOURCE_FILES 白名单重排。shuttersound.bin 从特判变为普通单元资源。manifest 的 shuttersound_unit 溯源段改为普通单元条目，source-provenance.json 继续作出处证据。
+- tools/build_release.py：--shutter-unit 参数取消，shuttersound.bin 按普通单元资源读入。git 跟踪文件等于 SOURCE_FILES 加 REPOSITORY_FILES 的核对随退役与新增文件同步。manifest schema 从 3 升到 4：字段集变了就升号，删除 shuttersound_unit 段，快门声单元进普通单元列表。tests/validate_distribution.py 的旧记录兼容逻辑保留，用于校验旧归档。
 
 ### 4.6 测试与验证
 
 - tests/validate_combinations.py：一只构建腿（六组全选，prebuilt 与 source 两态）加请求式与探测式验证。负控四类：子集选择拒绝、单选快门声拒绝、旧组名拒绝（framing、video-quality、photo-tools 轮换）、未知名拒绝。单元 source 与 prebuilt 等价测试含 shuttersound。
-- tests/validate_shuttersound.py 的 32 选择叠加矩阵退役。unicorn verify_integration 27 项与 verify_staged 13 项保留。构建产物 payload.bin、symbols.txt、record-layouts.txt 由六组全选构建的 --keep 落盘。
+- tests/validate_shuttersound.py 的 32 选择叠加矩阵退役。unicorn verify_integration 27 项与 verify_staged 13 项保留。构建产物由 patch.py 的 --keep 落盘：payload.bin 为去 CRC 的模块载荷，symbols.txt 取钉定符号表并保持 nm -n 三列格式，record-layouts.txt 在 prebuilt 态取自 resources/shuttersound.json。三个产物保证 verify_integration 零行修改。
 - tests/validate_prebuilt_cli.py 改六组全选。
 - tests/test_compiled_paths.py：UNITS 与 FOLDERS 加 shuttersound。CODE_FILES 算术重写。
-- tests/test_videoorientation.py：CENSUS 加一行。
+- tests/test_videoorientation.py：CENSUS 加一行。NonOrientationCombinationFreezeTests 与 test_orientation_recipe_frozen 改为对六组全选配方断言：配方含 orientation 编辑行，mask 与菜单条目数按全选值重写。子集选择改为拒绝负控。配方冻结覆盖收窄到唯一档案，由 validate_combinations 的 check_recipe 路径承担。
 - tests/test_shuttersound_ids.py 保留，区间断言不变。
 - z8-qemu 冒烟：载荷回到 stock 长度。按主仓常规流程跑拍摄就绪会话，不再需要 experimental-grown-main。
 - 真机清单见 4.9。
@@ -186,7 +187,7 @@ C（否决）compose 内部调用叠加器：调用方改变，产物形态不�
 
 ### 4.8 改动文件清单
 
-代码与注册：features.py、z8patch/compiled.py、z8patch/contract.py、z8patch/shared.py、verify.py、z8shuttersound/src/firmware.c（新增）、z8shuttersound/patcher.py（新增）、z8shuttersound/builder.py（降级）、resources/compiled.json、resources/shuttersound.json、resources/shuttersound.bin（转 SPECS 资源）、resources/combinations.json、tools/review_recipes.py、tools/compile_units.py、patch.py。
+代码与注册：features.py、z8patch/compiled.py、z8patch/contract.py、z8patch/shared.py、verify.py、z8shuttersound/src/firmware.c（新增）、z8shuttersound/patcher.py（新增）、z8shuttersound/builder.py（降级）、resources/compiled.json、resources/shuttersound.json、resources/shuttersound.bin（转 SPECS 资源）、resources/combinations.json、tools/review_recipes.py、tools/compile_units.py、tools/build_release.py、patch.py。
 
 测试：tests/validate_combinations.py、tests/validate_shuttersound.py、tests/validate_prebuilt_cli.py、tests/test_compiled_paths.py、tests/test_videoorientation.py、tests/test_shuttersound_ids.py、tests/validate_distribution.py、tests/validate_gui_catalog.py、tools/check_repository.py、tools/check_release.py。
 
