@@ -4,7 +4,7 @@
 
 **Goal:** 把自定义快门声从叠加层改成 features.py 组合体系内的第六个原生功能组，六组全选成为唯一支持的组合。
 
-**Architecture:** 单元以 unity 翻译单元重编译进代码洞 0x40981000，零槽机制保留，25 条补丁与 3 张只读表全部转配方编辑，叠加器、macOS 应用与旧 31 条配方退役。先在不动产品的情况下备好单元与钉定（T1 到 T4），再一次性翻转组合守卫并重冻结（T5、T6），最后接 CLI、unicorn、发布链与文档（T7 到 T10）。
+**Architecture:** 单元以 unity 翻译单元重编译进代码洞 0x40981000，零槽机制保留，25 条补丁与 3 张只读表全部转配方编辑，叠加器、macOS 应用与旧 31 条配方退役，sp_af.py 去掉快门声第四层并改为消费等长基底（spec 4.10 两阶段）。先备好单元与钉定并退役叠加链（T1 到 T4），再一次性翻转组合守卫并重冻结（T5、T6），最后接 CLI、unicorn、发布链与文档（T7 到 T10）。
 
 **Tech Stack:** Python 3 + capstone 5.0.7 + unicorn 2.1.4（uv 管理）、LLVM 19.1.7（clang/ld.lld/llvm-nm/llvm-objcopy/llvm-objdump）、AArch64 裸机 C 与文件级汇编。
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- 工作树：/home/gjk/git-repos/Nikon_Z8_RE/refs/NikonFirmwarePatch/.worktrees/native-shutter-sound，分支 feature/native-shutter-sound。不得检出或修改 sp-af-overlay 与主工作区的未跟踪文件。
+- 工作树：/home/gjk/git-repos/Nikon_Z8_RE/refs/NikonFirmwarePatch/.worktrees/native-shutter-sound，分支 feature/native-shutter-sound，基线 all-in-one 64e954d（sp-af 已并入，两阶段适配见 spec 4.10）。主工作树在 all-in-one，不得改动其状态。
 - LLVM 191.7 工具链：/home/gjk/git-repos/Nikon_Z8_RE/tools/llvm-19.1.7/bin。
 - Python 依赖用 uv 运行：`uv run --with capstone==5.0.7 --with unicorn==2.1.4 python3 ...`。
 - 固件输入 firmware/Z_8_0311.bin 不进 git。首次需要时从主工作树建立符号链接：`ln -s /home/gjk/git-repos/Nikon_Z8_RE/refs/NikonFirmwarePatch/firmware/Z_8_0311.bin firmware/Z_8_0311.bin`。测试按仓库惯例在输入缺失时 SKIP。
@@ -135,21 +135,23 @@ git add z8shuttersound/builder.py tools/compile_units.py tests/test_shuttersound
 git commit -m "feat: the shutter sound freeze tool with record layouts"
 ```
 
-### Task 3: 叠加产品退役
+### Task 3: 叠加产品退役与 SP 适配一阶段
 
 **Files:**
 - Delete: `shutter_sound.py`、`z8shuttersound/stack.py`、`tests/validate_shuttersound.py`
 - Modify: `z8shuttersound/builder.py`（删除旧 build/pack/RX/BSS 编辑路径，只留冻结）
+- Modify: `sp_af.py`（删第四层：去掉 `from z8shuttersound import stack` 与 `from shutter_sound import module_name/identity`，module_name 与 identity 辅助内化为自有常量，打包改用 `package.replace_eg` 等长路径（先例 patch.py:58），verify_spaf 的独立重建与回读同步，窗口并集审计的 sound patches 并入 base edits）
+- Modify: `tests/test_spaf_cli.py`、`tests/validate_spaf.py`（无第四层流程）
 - Modify: `tools/check_repository.py`、`tools/check_release.py`（名单与 CODE_FILES 算术去掉叠加专属条目，最小改动保绿；manifest 与发布链的完整改造在 T9）
 - Test: 既有套件回归（无新测试文件）
 
 **Interfaces:**
 - Consumes: T2 的 freeze 已可用（builder 不再被 stack.py 引用）。
-- Produces: 仓库里不再存在叠加构建入口。`z8shuttersound/verify_integration.py` 与 `verify_staged.py` 保留为孤儿文件，T8 重接。
+- Produces: 仓库里不再存在叠加构建入口。sp_af 产物为五组加 SP，暂无自定义快门声（分支内过渡态，T6 恢复）。`z8shuttersound/verify_integration.py` 与 `verify_staged.py` 保留为孤儿文件，T8 重接。
 
-- [ ] **Step 1: 删除叠加链**
+- [ ] **Step 1: 删除叠加链并改造 sp_af.py**
 
-删三个文件，删 builder.py 里 stack.py 调用过的追加、layout.ld 生成、pack、RX、BSS 编辑函数。
+删三个文件与 builder.py 里 stack.py 调用过的追加、layout.ld 生成、pack、RX、BSS 编辑函数。sp_af.py 按 spec 4.10 第一阶段改造，产物模块 2 回到等长。
 
 - [ ] **Step 2: 名单与算术同步到绿**
 
@@ -161,11 +163,16 @@ Expected: PASS。红则继续改名单（resources/shuttersound.bin 与 shutters
 Run: `uv run --with capstone==5.0.7 python3 patch.py firmware/Z_8_0311.bin --features video-recording log-colour still-photo-tools raw-precapture video-orientation --version 04.07 --tag p0 --output /tmp/opencode/ss-regression`
 Expected: 构建成功，产物包 sha256 等于 8120be17cf9dd937c0d14e1e414bb7169ff3c322813a186aa215b1f6ea456b64（docs/validation.md 钉定的五组全选 04.07.p0 参考值）。
 
-- [ ] **Step 4: 提交**
+- [ ] **Step 4: SP 产品回归对照**
+
+Run: `uv run --with capstone==5.0.7 python3 -B tests/validate_spaf.py`
+Expected: PASS（无第四层流程下全链路：构建、独立核验、确定性、负控、CLI 端到端）。需要 vendor 二进制与真固件：从主工作树 `vendor/SP-z8-spd-v36lite/data/` 拷贝两个 .bin，固件软链见 Global Constraints；缺项时按仓库惯例 SKIP。
+
+- [ ] **Step 5: 提交**
 
 ```bash
 git add -A
-git commit -m "feat: retire the stacked shutter sound product"
+git commit -m "feat: retire the stacked shutter sound and drop the sp-af sound layer"
 ```
 
 ### Task 4: 装钉
@@ -267,12 +274,14 @@ git commit -m "feat: the native shutter sound patcher with the contract entries"
 - Modify: `tools/review_recipes.py`（单档案模式）
 - Modify: `resources/combinations.json`（31 档案退役为 1 档案 `z8-c311-groups-v2-111111`）
 - Modify: `tools/check_repository.py`（REVIEWED_RECIPES_SHA 重算）
-- Modify: `verify.py`（order 元组、探测点表加 `custom-shutter-sound: 0x40E3133C`、argparse choices）
+- Modify: `verify.py`（order 元组、探测点表加 `custom-shutter-sound: 0x40E3133C`；删除 --features 参数）
 - Modify: `z8patch/contract.py`（verify_contract 加 custom-shutter-sound 固定事实段）
+- Modify: `z8spaf/overlay.py`（ALL_FEATURES_PROFILE 改读六组全选单档案键；链安全扫描改恰两处，见 spec 4.10 第二阶段）
 - Modify: `tests/validate_combinations.py`（单腿加负控）
 - Modify: `tests/test_videoorientation.py`（NonOrientationCombinationFreezeTests 与 test_orientation_recipe_frozen 改为对六组全选配方断言，子集改拒绝负控）
-- Modify: `tests/validate_prebuilt_cli.py`（六组全选）
-- Test: 上述三个测试文件
+- Modify: `tests/test_spaf_repoint.py`（PROFILE_KEY 夹具与两处链扫描断言同步）
+- Modify: `tests/validate_prebuilt_cli.py`（六组全选，不再传 --features）
+- Test: 上述测试文件
 
 **Interfaces:**
 - Consumes: T5 的 `patcher.build_main(eg, code, symbols, img, detail)` 与 T4 的 `load('shuttersound', ...)`。
@@ -302,14 +311,14 @@ loader 调用把 custom-shutter-sound 传入组列表。
 
 review_recipes.py 改单档案模式（只生成六组全选一条），跑出 combinations.json，check_repository.py 的 REVIEWED_RECIPES_SHA 同步。旧 31 档案删除。
 
-- [ ] **Step 4: verify 接线与测试改写**
+- [ ] **Step 4: verify 接线、测试改写与 SP 适配二阶段**
 
-verify.py 与 verify_contract 固定事实段按 spec 4.4 的清单接入（洞零、单元 sha、filled sha、callback_slots 64 qword 指向单元内、十条钩子分支解码进洞、BSS 尺寸字、五条镜像编辑、三子窗、loader 地板不低于 0x40990000）。verify.py 删除 --features 参数，CLI 只走自动检测。test_videoorientation 的两处子集配方测试改写为六组全选断言加子集拒绝负控。validate_prebuilt_cli 改六组全选，调用不再传 --features。
+verify.py 与 verify_contract 固定事实段按 spec 4.4 的清单接入（洞零、单元 sha、filled sha、callback_slots 64 qword 指向单元内、十条钩子分支解码进洞、BSS 尺寸字、五条镜像编辑、三子窗、loader 地板不低于 0x40990000）。verify.py 删除 --features 参数，CLI 只走自动检测。test_videoorientation 的两处子集配方测试改写为六组全选断言加子集拒绝负控。validate_prebuilt_cli 改六组全选，调用不再传 --features。SP 二阶段（spec 4.10）：z8spaf/overlay.py 的 ALL_FEATURES_PROFILE 改为六组全选单档案键；链安全扫描改为恰两处（洞内单元 displaced_label 回跳一处加 SP 大 span 尾调 0x40F41290 一处，两处分别校验字节来源）；test_spaf_repoint 的夹具同步。sp_af 的基底经 list(FEATURES) 自动变为六组全选。
 
 - [ ] **Step 5: 运行确认通过**
 
-Run: `uv run --with capstone==5.0.7 python3 -B tests/validate_combinations.py && uv run --with capstone==5.0.7 python3 -B tests/validate_prebuilt_cli.py && uv run --with capstone==5.0.7 python3 -B tests/test_videoorientation.py && uv run --with capstone==5.0.7 python3 -B tests/test_shuttersound_patcher.py`
-Expected: 全 PASS。
+Run: `uv run --with capstone==5.0.7 python3 -B tests/validate_combinations.py && uv run --with capstone==5.0.7 python3 -B tests/validate_prebuilt_cli.py && uv run --with capstone==5.0.7 python3 -B tests/test_videoorientation.py && uv run --with capstone==5.0.7 python3 -B tests/test_shuttersound_patcher.py && uv run --with capstone==5.0.7 python3 -B tests/test_spaf_repoint.py && uv run --with capstone==5.0.7 python3 -B tests/validate_spaf.py`
+Expected: 全 PASS（validate_spaf 缺 vendor 或固件时 SKIP）。
 
 - [ ] **Step 6: 提交**
 
@@ -438,16 +447,16 @@ feature-groups.md 与 README 改为六组、唯一组合、31 到 1 的口径，
 
 - [ ] **Step 2: 全量离线验证**
 
-Run: `uv run --with capstone==5.0.7 --with unicorn==2.1.4 python3 -B tests/validate_combinations.py && uv run --with capstone==5.0.7 --with unicorn==2.1.4 python3 -B tests/validate_shuttersound.py && uv run --with capstone==5.0.7 python3 -B tests/validate_prebuilt_cli.py && uv run --with capstone==5.0.7 python3 -B tests/validate_distribution.py && uv run python3 tools/check_repository.py --all`
-Expected: 全 PASS。
+Run: `uv run --with capstone==5.0.7 --with unicorn==2.1.4 python3 -B tests/validate_combinations.py && uv run --with capstone==5.0.7 --with unicorn==2.1.4 python3 -B tests/validate_shuttersound.py && uv run --with capstone==5.0.7 python3 -B tests/validate_prebuilt_cli.py && uv run --with capstone==5.0.7 python3 -B tests/test_spaf_overlay.py && uv run --with capstone==5.0.7 python3 -B tests/test_spaf_repoint.py && uv run --with capstone==5.0.7 python3 -B tests/validate_spaf.py && uv run --with capstone==5.0.7 python3 -B tests/validate_distribution.py && uv run python3 tools/check_repository.py --all`
+Expected: 全 PASS（SP 项缺 vendor 或固件时按仓库惯例 SKIP）。
 
 - [ ] **Step 3: 记录参考哈希**
 
-构建六组全选 04.47.p0（示例身份）到临时目录，把包 sha256 与载荷 EG sha256 写进 docs/validation.md 的新版本段。
+构建六组全选 04.47.p0（示例身份）到临时目录，把包 sha256 与载荷 EG sha256 写进 docs/validation.md 的新版本段。同批跑一次 validate_spaf 的产物构建，记录其身份与哈希。
 
 - [ ] **Step 4: z8-qemu 冒烟**
 
-按主仓 docs/z8-qemu 的部署与拍摄就绪流程，以六组全选载荷做全系统原生会话：到达拍摄就绪、运行检查全过、干净关停。载荷为 stock 长度，不需要 experimental-grown-main 分支。会话脚本化启动与结束，不做菜单交互核验；交互核验按主仓规范先报方案征得用户同意。
+按主仓 docs/z8-qemu 的部署与拍摄就绪流程，以六组全选载荷做全系统原生会话：到达拍摄就绪、运行检查全过、干净关停。载荷为 stock 长度，不需要 experimental-grown-main 分支。sp_af 产物同批做一次冒烟（等长载荷，同流程）。会话脚本化启动与结束，不做菜单交互核验；交互核验按主仓规范先报方案征得用户同意。
 
 - [ ] **Step 5: 真机清单交接**
 

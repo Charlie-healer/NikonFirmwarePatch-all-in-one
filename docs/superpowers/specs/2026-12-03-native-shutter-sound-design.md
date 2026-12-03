@@ -99,7 +99,7 @@ verify_integration.py 的 Lab 对 0x44F6C000 零引用。单元地址全部来�
 
 ### 2.8 git 基线
 
-all-in-one 顶端 10cf222 已推送，工作区无跟踪文件改动。sp-af-overlay 在独立 worktree 且只在本地。本设计在新 worktree native-shutter-sound 上进行，不触碰两者。
+all-in-one 顶端 64e954d（合并提交，sp-af-overlay 已并入：sp_af.py、z8spaf、vendor 快照、五套 SP 测试全部入树，既有代码文件零改动）。sp-af 的独立 worktree 已移除。本分支 feature/native-shutter-sound 自 64e954d 分出。SP 与本设计的共处方案见 4.10。
 
 ### 2.9 仓库先例
 
@@ -189,9 +189,9 @@ C（否决）compose 内部调用叠加器：调用方改变，产物形态不�
 
 ### 4.8 改动文件清单
 
-代码与注册：features.py、z8patch/compiled.py、z8patch/contract.py、z8patch/shared.py、verify.py、z8shuttersound/src/firmware.c（新增）、z8shuttersound/patcher.py（新增）、z8shuttersound/builder.py（降级）、resources/compiled.json、resources/shuttersound.json、resources/shuttersound.bin（转 SPECS 资源）、resources/combinations.json、tools/review_recipes.py、tools/compile_units.py、tools/build_release.py、patch.py。
+代码与注册：features.py、z8patch/compiled.py、z8patch/contract.py、z8patch/shared.py、verify.py、z8shuttersound/src/firmware.c（新增）、z8shuttersound/patcher.py（新增）、z8shuttersound/builder.py（降级）、resources/compiled.json、resources/shuttersound.json、resources/shuttersound.bin（转 SPECS 资源）、resources/combinations.json、tools/review_recipes.py、tools/compile_units.py、tools/build_release.py、patch.py、sp_af.py、z8spaf/overlay.py（见 4.10 两阶段）。
 
-测试：tests/validate_combinations.py、tests/validate_shuttersound.py、tests/validate_prebuilt_cli.py、tests/test_compiled_paths.py、tests/test_videoorientation.py、tests/test_shuttersound_ids.py、tests/validate_distribution.py、tests/validate_gui_catalog.py、tools/check_repository.py、tools/check_release.py。
+测试：tests/validate_combinations.py、tests/validate_shuttersound.py、tests/validate_prebuilt_cli.py、tests/test_compiled_paths.py、tests/test_videoorientation.py、tests/test_shuttersound_ids.py、tests/validate_distribution.py、tests/test_spaf_cli.py、tests/test_spaf_repoint.py、tests/validate_spaf.py、tools/check_repository.py、tools/check_release.py。
 
 退役：shutter_sound.py、z8shuttersound/stack.py、macos/ 目录、docs/macos-app.md、resources/gui-catalog.json、tests/validate_gui_catalog.py、docs/images/macos-app-*.png（8 张）。
 
@@ -201,10 +201,17 @@ C（否决）compose 内部调用叠加器：调用方改变，产物形态不�
 
 刷机前在六组全选产物上核对：原声 A 到 E 五档不变。设定菜单出现 Load WAV from card 行。外层快门音类型显示 CUS。导入确认流与双卡提交正常。干净关机重启后选择保持。五组功能回归（opengate 快照归一化单独核验）。
 
-### 4.10 分支与后续兼容
+### 4.10 与 SP 叠加层的共处
 
-- 新分支 feature/native-shutter-sound 自 10cf222 分出。不触碰 sp-af-overlay 与主工作区未跟踪文件。
-- SP 后续 rebase 预告：基底将自带一条指向 0x4032E134 的回跳（洞内单元 displaced_label 的 b native_text_continue）。SP 叠加层的「全镜像指向 0x4032E134 恰一处」扫描需要改范围，改为洞内单元一处加大 span 内一处。Q3 冲突（0x40F3E78C）与身份位冲突故事不变。sp_af.py 的快门声层（第四层）届时删除，改为直接消费六组基底。
+all-in-one 已在 64e954d 并入 sp-af。核查结论：SP 叠加层的全部写入与快门声原生的 25 条编辑、3 张表、单元落洞零字节重叠。既有安排不变：0x4032E130 由基底写（SP 的丢弃清单继续成立），0x4032E134 由 SP 写链补丁，Q3 重定点（0x40F3E78C）与身份位故事不受影响。
+
+硬耦合四处，分两阶段解决：
+
+- 第一阶段（随 T3，装钉之前）：sp_af.py 删除第四层。去掉 `from z8shuttersound import stack` 与 `from shutter_sound import module_name/identity`（内化为自有常量），打包改用 patch.py 同款的 `package.replace_eg` 等长路径，verify_spaf 的独立重建与回读同步改造，窗口并集审计里的 sound patches 并入 base edits。此时 sp_af 产物为五组加 SP，暂无自定义快门声，属分支内过渡态，第二阶段恢复。tests/test_spaf_cli.py 与 tests/validate_spaf.py 同步。
+- 第二阶段（随 T6，翻转之后）：z8spaf/overlay.py 的 ALL_FEATURES_PROFILE 改读六组全选单档案的键。链安全扫描从「指向 0x4032E134 恰一处」改为「恰两处」：洞内单元 displaced_label 的回跳一处，加 SP 大 span 尾调 0x40F41290 一处，两处分别校验字节来源。sp_af 的基底经 list(FEATURES) 自动变为六组全选，自定义快门声以原生形态回归。tests/test_spaf_repoint.py 的 PROFILE_KEY 夹具同步。
+- T10 全量验证加入 tests/validate_spaf.py 与 test_spaf 单元测试，sp_af 产物同批做一次 z8-qemu 冒烟。
+
+SP 的原生化（前一轮讨论的路线 C）不受本节影响，仍是独立后续工作。
 
 ## 5. 非目标
 
