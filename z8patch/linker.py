@@ -1,4 +1,5 @@
 """Small checked AArch64 ELF linker; only read-only PROGBITS sections are accepted."""
+import re
 import struct
 from z8prores.package import require
 CAVE, CAVE_END = 0x40960000, 0x40970000
@@ -49,9 +50,16 @@ def link(raw, cave=0x409F0000, limit=0x40A00000, entry="precapture_history_entry
             off, info, addend = struct.unpack_from('<QQq', raw, at)
             typ, idx = (info & 4294967295, info >> 32)
             sym = syms[idx]
-            require(sym['section'] in where, ('unresolved symbol', sym))
             p = where[target] + off
-            s = sym['va'] + addend
+            if sym['section'] in where:
+                s = sym['va'] + addend
+            else:
+                # An undefined symbol original_<hex> is a unit hook's back-jump to the stock
+                # address <hex> (z8patch/asm.py resolves the same names). Only a direct branch
+                # (B or BL) can carry one; the branch check below bounds the distance to +-128 MB.
+                stock = re.fullmatch(r'original_([0-9a-f]+)', sym['name'])
+                require(stock and typ in (282, 283), ('unresolved symbol', sym))
+                s = int(stock.group(1), 16) + addend
             o = p - CAVE
             before = struct.unpack_from('<I', out, o)[0]
             w = before

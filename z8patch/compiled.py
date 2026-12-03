@@ -18,6 +18,7 @@ SPECS = {
     'precapture': dict(source='z8precapture/firmware.c', flags=FLAGS, cave=0x409F0000, limit=0x40A00000, entry='precapture_history_entry'),
     'pixelshift': dict(source='z8pixelshift/src/ps8.c', flags=FLAGS+['-DPS11_REVIEW_LAYOUT=0x409ec800ull'], cave=0x40990000, limit=0x409D8000, entry='psm_menu_action'),
     'pixelshift-af': dict(source='z8pixelshift/src/af_unit.c', flags=[f for f in FLAGS if f!='-mgeneral-regs-only']+['-ffp-contract=off'], cave=0x409D8000, limit=0x409DA000, entry='ps8_af_one_batch'),
+    'shuttersound': dict(source='z8shuttersound/src/firmware.c', flags=FLAGS+['-fno-pic','-march=armv8-a','-mno-outline-atomics','-DM2_CONFIRM_IMPORT=1','-DM2_CONFIRM_RETRY=1','-DM2_STAGED_CONFIRM=1'], cave=0x40981000, limit=0x40986000, entry='m2_notice_slot'),
     'opengate': dict(source='z8opengate/src/d10_hooks.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp','-DFULL_OUTPUT=1','-DWITH_Q3=1','-DQ3_STASH_RAM=0xa0ff50000','-DQ3_FINE_TABLE=0x40953000','-DQ3_BASIC_TABLE=0x409533f0','-DOG_TIER_DELTA=0x4000'],
                     asm_sources=('z8opengate/src/d10_hooks.S','z8opengate/src/d5_hooks.S','z8opengate/src/d6_hooks.S','z8opengate/src/d7_hooks.S','z8opengate/src/d8_hooks.S','z8opengate/src/d9_hooks.S','z8opengate/src/e1_hooks.S','z8opengate/src/e2_hooks.S','z8opengate/src/e3_hooks.S','z8opengate/src/e4_hooks.S','z8opengate/src/menu_repair_hooks.S','z8opengate/src/ui_hooks.S')),
 }
@@ -54,8 +55,12 @@ def source_files(name):
         folder=ROOT/SPECS[name]['folder']
         return {p.relative_to(ROOT).as_posix():sha(p.read_bytes()) for p in sorted(folder.rglob('*'))
                 if p.is_file() and p.suffix in ('.py','.S','.json','.png')}
-    folder = ROOT/('z8precapture' if name=='precapture' else 'z8opengate/src' if name=='opengate' else 'z8pixelshift/src')
-    return {p.relative_to(ROOT).as_posix():sha(p.read_bytes()) for p in sorted(folder.iterdir()) if p.suffix in ('.c','.h','.inc','.S')}
+    # The shutter sound unit is one unity source that includes the nine vendored
+    # mark2 sources, so both folders belong to its fingerprint.
+    folders = (['z8shuttersound/src','z8shuttersound/firmware'] if name=='shuttersound' else
+               ['z8precapture' if name=='precapture' else 'z8opengate/src' if name=='opengate' else 'z8pixelshift/src'])
+    return {p.relative_to(ROOT).as_posix():sha(p.read_bytes()) for rel in folders
+            for p in sorted((ROOT/rel).iterdir()) if p.suffix in ('.c','.h','.inc','.S')}
 
 
 
