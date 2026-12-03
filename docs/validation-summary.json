@@ -351,10 +351,36 @@
  "windows_firmware_smoke": "Regression digest pinned in host-checks.yml (04.07.p0); the workflow_dispatch job runs on main after the release merge",
  "scope": [
   "Offline byte equivalence, envelope and integrity checks only; no camera or CPU execution",
-  "Offline battery, recipe refreeze and reference hashes rerun 2026-12-02 on the merged (upstream v0.5.1) basis; the emulator smoke and on-camera rows are pending redo, and the 2026-11-22 records apply to the pre-merge build"
+  "Offline battery, recipe refreeze and reference hashes rerun 2026-12-02 on the merged (upstream v0.5.1) basis; the emulator booted the merged build to shooting-ready and the user manually verified it on 2026-12-03; the scripted capture/movie smoke and the on-camera rows are pending, and the 2026-11-22 records apply to the pre-merge build"
  ],
  "emulator": {
-  "status": "PENDING",
-  "note": "The upstream v0.5.1 merge changed the firmware bytes of all 16 selections with video recording; the smoke run and menu regression must be redone on the new build. The 2026-11-22 record (boot to shooting-ready, scripted RAW capture, Record/Stop movie smoke, shutter-sound menu regression) applies to the pre-merge build on the upstream v0.5.0 basis and is preserved in git history."
+  "date": "2026-12-03",
+  "environment": "z8-qemu full-system simulation (original EX, WSL2)",
+  "boot_to_shooting_ready": [
+   {
+    "identity": "04.07.p0",
+    "package_sha256": "8120be17cf9dd937c0d14e1e414bb7169ff3c322813a186aa215b1f6ea456b64",
+    "main_sha256": "881b55cb8624a326339b7532b53227c963d3b8999d6ec033475f28a6332c4259",
+    "mcu_sha256": "8ce129fa3689d1d619f25ba1c44a3a9f1964c76fe77b95adeb4ea912463c8c63",
+    "checks": 237,
+    "all_passed": true,
+    "error": null,
+    "irq_events": 0,
+    "owned_qemu_stopped": true,
+    "firmware_timeouts_changed": false,
+    "first_ready_virtual_seconds": 14.9
+   }
+  ],
+  "idle_standby_observation": {
+   "virtual_seconds_idle": 33,
+   "panel_display_on": true,
+   "display_frames_growing": true,
+   "entered_standby": false
+  },
+  "user_manual_verification": "passed over the web control port on 2026-12-03",
+  "pending": [
+   "scripted RAW capture per photo-capture.md",
+   "Record/Stop movie smoke per movie-recording.md"
+  ]
  }
 }
