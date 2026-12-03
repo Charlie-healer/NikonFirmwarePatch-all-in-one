@@ -460,7 +460,7 @@ git commit -m "feat: remove the macos app and ship the schema-4 release chain"
 ### Task 10: 文档、全量验证与冒烟
 
 **Files:**
-- Modify: `docs/feature-groups.md`、`docs/custom-shutter-sound.md`、`README.md`、`CHANGELOG.md`、`NOTICE.md`、`docs/validation.md`、`docs/sp-af.md`（SP 产物的基底从五组加叠加快门声改为六组原生）、十份功能指南（`docs/anamorphic.md`、`h265.md`、`log-colour.md`、`opengate-nraw.md`、`photo-crop.md`、`pixelshift.md`、`prores.md`、`raw-precapture.md`、`sdr-heif.md`、`video-orientation.md`，全部含 --features 示例）
+- Modify: `docs/feature-groups.md`、`docs/custom-shutter-sound.md`、`README.md`、`CHANGELOG.md`、`NOTICE.md`、`docs/validation.md`、`docs/validation-summary.json`（随工具包发布的验证记录，删 validate_shuttersound 与 shutter_sound 过期条目）、`docs/sp-af.md`（SP 产物的基底从五组加叠加快门声改为六组原生）、十份功能指南（`docs/anamorphic.md`、`h265.md`、`log-colour.md`、`opengate-nraw.md`、`photo-crop.md`、`pixelshift.md`、`prores.md`、`raw-precapture.md`、`sdr-heif.md`、`video-orientation.md`，全部含 --features 示例）
 - Modify: `.github/workflows/host-checks.yml`（validate_prebuilt_cli 的 --all-version 与 --all-sha256 默认值同步新参考哈希）
 - Test: 全量离线套件与 z8-qemu 冒烟
 
