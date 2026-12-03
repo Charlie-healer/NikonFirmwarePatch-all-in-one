@@ -2,7 +2,8 @@
 """Guard: the SP overlay layers onto a five-group base with preimage audits.
 
 The fixture is synthetic: a zero payload that carries each non-discarded
-write's stock preimage, so the test needs no firmware image while still
+write's stock preimage, plus the planted fake return word the Task 3
+re-pointing step looks for, so the test needs no firmware image while still
 exercising the real vendor JSON and binaries.  The two negative paths prove
 the overlay refuses a stale span preimage, and refuses the identity
 double-write when the span discard list is bypassed.  Runs anywhere with
@@ -31,6 +32,9 @@ OPENGATE_TARGET = 0x40960000  # fake hook target inside the opengate unit window
 IDENTITY_POSITIONS = ((0xEB29FC, 12), (0x14EAA90, 8), (0x4E04954, 8))  # file offsets
 CORE_OFF, CORE_LEN = 0x40000, 1552
 ARENA_OFF, ARENA_LEN = 0x84000, 7600
+RET_VA = 0x40F3E790        # the instruction after the NFP Q3 hook site
+RETURN_WORD_OFF = 0x55000  # the planted fake return word's file offset
+SCAN_RANGE = (0x50000, 0x60000)  # stands in for the real NFP recipe regions
 
 
 def encode_b(src: int, dst: int) -> bytes:
@@ -87,12 +91,19 @@ def in_windows(j: int, windows) -> bool:
 def main():
     v = load_vendor(ROOT)
     base, stock = build_synth(v)
+    # Plant the fake baked return word (b RET_VA) where the scan range looks
+    # for it; the re-pointing step rewrites it onto the moved str's successor.
+    planted = bytearray(base)
+    planted[RETURN_WORD_OFF:RETURN_WORD_OFF + 4] = encode_b(BASE + RETURN_WORD_OFF, RET_VA)
+    base = bytes(planted)
     assert decode_b(base, HOOK_VA) == OPENGATE_TARGET, 'fixture hook word does not decode to its target'
-    image, report = apply(base, stock, v)
+    image, report = apply(base, stock, v, unit_ranges=[SCAN_RANGE])
     assert report['spans_applied'] == 34 and report['hooks_applied'] == 32 and report['patches_applied'] == 19
+    assert report['repoint']['R'] == BASE + RETURN_WORD_OFF
     # Windows cover exactly the writes actually performed: spans, hooks,
-    # patches, plus the core and arena placements.
-    assert len(report['windows']) == 34 + 32 + 19 + 2
+    # patches, the core and arena placements, plus the three Task 3 writes
+    # (the re-pointed hook branch, the rewritten return word, the chain patch).
+    assert len(report['windows']) == 34 + 32 + 19 + 2 + 3
     assert report['drops'] == {
         'spans': [0x4032E130, 0x410129FC, 0x4164AA90, 0x4327C6B8, 0x44F64954],
         'hooks': [0x4032E130],
@@ -112,14 +123,14 @@ def main():
     broken = bytearray(base)
     broken[0xDDA000] ^= 1
     try:
-        apply(bytes(broken), stock, v)
+        apply(bytes(broken), stock, v, unit_ranges=[SCAN_RANGE])
         raise AssertionError('stale preimage accepted')
     except ValueError as e:
         assert 'preimage' in str(e), 'rejected by the wrong assertion: %s' % e
     # Negative path 2: dropping nothing lets the identity spans write; the
     # identity assertion must reject the double-write.
     try:
-        apply(base, stock, v, drop_overrides=set())
+        apply(base, stock, v, unit_ranges=[SCAN_RANGE], drop_overrides=set())
         raise AssertionError('identity double-write accepted')
     except ValueError as e:
         assert 'identity' in str(e), 'rejected by the wrong assertion: %s' % e
