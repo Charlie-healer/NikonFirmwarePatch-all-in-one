@@ -1,0 +1,236 @@
+# 自定义快门声原生化设计
+
+状态：草案，待用户确认。
+分支：feature/native-shutter-sound，自 all-in-one 10cf222 分出，工作树 .worktrees/native-shutter-sound。
+日期：2026-12-03。
+
+## 1. 意图
+
+把自定义快门声从「叠在任意基底上的独立产品」改成 features.py 组合体系里的原生功能组。三条动机：
+
+1. 单一构建入口。六组全选成为唯一支持的组合，patch.py 一条命令产出全功能固件。
+2. 模块回到原厂长度 81,807,711 字节。追加区、容器重排、RX 映射补丁全部消失。z8-qemu 冒烟不再需要 experimental-grown-main 分支。
+3. 为后续 SP 原生化准备干净的组合底座。
+
+产品形态由用户 2026-12-03 决定：快门声作为第六个功能组参与组合机器。组合不做遍历，只保留六组全选一条配方。既有的 31 条五组配方退役。
+
+## 2. 已核实的事实
+
+### 2.1 现状管线
+
+shutter_sound.py 的 build_stacked 先用 features.build 造等长基底。z8shuttersound/stack.py 再调 builder.build 造加长模块，stack.pack 重排整个容器。模块 2 实际加长 48,568 字节。stock 模块载荷止于 VA 0x44F6495D，单元链在 0x44F6C000。
+
+### 2.2 单元结构
+
+- 单元 18,184 字节。全部段为只读 PROGBITS：.text 族 0x431C 字节，.rodata 族 0x3E8 字节。无可写段，无 BSS。
+- 状态在绝对地址 RAM：P=0xA04B89000（struct state，sizeof 1512）、K=0xA04B89600（struct picker）、HOLDER=0xA028CB030。0x401680E8 处的原生启动 BSS 尺寸字从 0x208E000 改 0x209000，即加 8192 字节，覆盖这些地址。
+- 出现的重定位类型：JUMP26、CALL26、ABS64、ADR_PREL_PG_HI21、ADD_ABS_LO12_NC、CONDBR19。全部在 z8patch/linker.py link() 的白名单内。
+- 符号 m2_notice_slot 现在恰好是链接基址上的第一个符号，可作 SPECS 入口。
+- 持久化走卡上 M2SND0/1.CFG（profile.c 的 CRC 编解码），不走 DS 记录。本设计不改这一点。
+
+### 2.3 钩子与零槽
+
+DISPLACED 十项。原厂指令字只由 filled_sha256 传递性钉定，仓库文本不携带。
+
+| 名称 | 位点 | 原厂字 | continue 地址 |
+|---|---|---|---|
+| api | 0x40E3133C | 0xF81C0FF8 | 0x40E31340 |
+| pcm | 0x40D23C4C | 0xD10243FF | 0x40D23C50 |
+| flags | 0x40F9C5CC | 0xD10103FF | 0x40F9C5D0 |
+| terminal | 0x40F9CDA0 | 0xF81E0FF4 | 0x40F9CDA4 |
+| fast_timer | 0x40F9CC64 | 0xD28DF808 | 0x40F9CC68 |
+| composite | 0x40F9CFA4 | 0xF81F0FFE | 0x40F9CFA8 |
+| cxx_stop | 0x40F9D00C | 0xD28E0129 | 0x40F9D010 |
+| notice_sync_end | 0x40E35420 | 0xA9427BF3 | 0x40E35424 |
+| notice_async_end | 0x40E35590 | 0x320003E0 | 0x40E35594 |
+| label | 0x4032E130 | 0xD2958909 | 0x4032E134 |
+
+零槽机制：resources/shuttersound.bin 的十个槽为零，sha256 369acfa607adcfb1b2b68b16ca79671d7069e78e5129d4fa4b361b04fea99fbe。构建期从用户输入读原厂字回填。filled_sha256 钉回填后的完整 18,184 字节镜像。
+
+### 2.4 单元之外的 27 条补丁与 3 张追加表
+
+镜像区 VA 换算文件偏移的公式：0x4B13000 + (VA - 0xA02808000)。
+
+| VA | 长度 | stock 前像 | 新值 | 用途 |
+|---|---|---|---|---|
+| 0xA028CB040 | 8 | 0x43D64D94 | 指向 rp 新址 | 声音行表指针 |
+| 0xA028CB048 | 8 | 0x43D64E70 | 指向 ep 新址 | 事件绑定指针 |
+| 0xA028CB050 | 2 | 0x0005 | 6 | 行数 |
+| 0xA028CB058 | 2 | 0x01E0 | 416 | 列表矩形 |
+| 0xA028CB060 | 2 | 0x01E0 | 416 | 列表矩形 |
+| 0x403EE460 | 4 | 0xD2947980 | MOVZ 重写 | 分类器常量重定位 |
+| 0x403EE464 | 4 | 0xF2A86400 | MOVK 重写 | 同上 |
+| 0x403EE468 | 4 | 0xF2C00000 | MOVK 重写 | 同上 |
+| 0x403EE46C | 4 | 0xF2E00000 | MOVK 重写 | 同上 |
+| 0x40E3133C | 4 | 0xF81C0FF8 | B 到 hook_api | api 钩子 |
+| 0x40D23C4C | 4 | 0xD10243FF | B 到 hook_pcm | pcm 钩子 |
+| 0x40F9C5CC | 4 | 0xD10103FF | B 到 hook_flags | flags 钩子 |
+| 0x40F9CDA0 | 4 | 0xF81E0FF4 | B 到 hook_terminal | terminal 钩子 |
+| 0x40F9CC64 | 4 | 0xD28DF808 | B 到 hook_fast_timer | fast_timer 钩子 |
+| 0x40F9CFA4 | 4 | 0xF81F0FFE | B 到 hook_composite | composite 钩子 |
+| 0x40F9D00C | 4 | 0xD28E0129 | B 到 hook_cxx_stop | cxx_stop 钩子 |
+| 0x40E35420 | 4 | 0xA9427BF3 | B 到 hook_notice_sync_end | 回调退役 |
+| 0x40E35590 | 4 | 0x320003E0 | B 到 hook_notice_async_end | 回调退役 |
+| 0xA02AAB050 | 32 | (IIQQQ) 见 builder | RX 映射 | 追加区专用，取消 |
+| 0xA02AAB120 | 8 | 0x44F64950 | RO 结束界 | 追加区专用，取消 |
+| 0x401680E8 | 8 | 0x208E000 | 0x209000 | 私有 BSS 加 8192 |
+| 0x43D9EE68 | 8 | 0x405A5878 | 指向 mark2_discovery_submit | submit 事件 |
+| 0x43D9EE88 | 8 | 0x405A5878 | 同上 | 同上 |
+| 0x43D9EF28 | 8 | 0x405A5878 | 同上 | 同上 |
+| 0xA028ED100 | 8 | 0x405A57F4 | 指向 mark2_sound_refresh | 刷新与高亮 |
+| 0x4032E130 | 4 | 0xD2958909 | B 到 mark2_discovery_label | 文本拦截 |
+| 0x405A5618 | 4 | BL 到 0x403F2920 | BL 到 mark2_outer_type_text | 外层 CUS 文本 |
+
+3 张追加表：rp 声音行表 264 字节（stock 5 行来自 0x43D64D94，第 6 行克隆自第 5 行，label id 0xD00、value id 0x7E20）。ep 事件绑定 208 字节（0x43D64E70 起 40 字节，加 21 份首指针 0x43D64EC0 的克隆）。cp 标签分类器 3,177 字节（0x4320A3CC 起 0xC40 字节，加 41 份 0x00）。分类器写入位点由全镜像 MOVZ/MOVK 链扫描动态定位，本输入恰一组 4 条指令。
+
+### 2.5 代码洞普查
+
+0x40981000..0x40990000 共 61,440 字节。stock 全零。下侧 0x40980000..0x40981000 是 shared 窗，上侧 0x40990000..0x409D8000 是 pixelshift 窗，两侧都是 census 硬边界。与任何生长余量不耦合。单元加三张表共约 21,833 字节，余量约 2.7 倍。
+
+排除的候选：0x40A24000..0x40A30000 在 quality PNG 预留窗内，要用需收窄 census 行并把 PNG 余量压到 1,632 字节。0x40AF0000..0x40B00000 是 fenestra 整合镜像 region C 的起点。0x40B11000 与 0x40B49000 属 log 声明区。0x409DB000..0x409EC800 与 0x40976000..0x4097F000 是 pixelshift 与 anamorphic 的无上限生长区。
+
+### 2.6 loader 边界
+
+文本 loader 的拷贝边界在 VA 0x41184D8C 处编码，stock 值 0x408BF8F0。loader() 按组抬地板，并扫描编辑窗 [0x408BF8F0, 0x40C00000) 取最大编辑末尾。六组全选时 still-photo-tools 的地板 0x40BA0000 已盖住整个新洞。加载边界断言上限 0x40C00000 不受影响。
+
+### 2.7 验证装备
+
+verify_integration.py 的 Lab 对 0x44F6C000 零引用。单元地址全部来自构建目录的 symbols.txt 与已打补丁的字节。27 项 ARM 级测试执行真实装配的跳板与真实编译的 C。搬洞后重建构建目录即可重跑，预计零行修改。
+
+### 2.8 git 基线
+
+all-in-one 顶端 10cf222 已推送，工作区无跟踪文件改动。sp-af-overlay 在独立 worktree 且只在本地。本设计在新 worktree native-shutter-sound 上进行，不触碰两者。
+
+### 2.9 仓库先例
+
+- 多 C 文件单翻译单元：z8pixelshift/src/ps8.c 以 #include "firmware.c" 等方式并入同目录各源文件。
+- per-unit 附加旗标：pixelshift 的 flags 在公共 FLAGS 之外追加 -D。
+- emit 区指针入口登记：precapture 的 C_UNIT_ENTRY_CONTRACT。
+- 数据表固定子窗：video-orientation 的 ORIENT_EVENTS_AT、h265 的 MENU_AT。
+- 存储普查白名单：video-orientation 的 STORE_TARGET_WHITELIST 一条。
+
+## 3. 路线取舍
+
+A（选定）洞内原生化：单元重链接进代码洞，编辑集全部转配方编辑，叠加器退役。集中实现加全量离线验证约一到两周。
+
+B（否决）SPECS 登记、保持追加放置：verify.py 钉死模块 2 长度 81,807,711。link() 要求入口符号恰在洞基址且洞区 stock 全零。追加区在文本加载映射之外。三处硬冲突，改任何一处都要动体系级断言。
+
+C（否决）compose 内部调用叠加器：调用方改变，产物形态不变，模块仍加长。不满足原生参与的目标。
+
+## 4. 构建设计
+
+### 4.1 产品形态
+
+- FEATURES 元组末尾加第六项 custom-shutter-sound。
+- 唯一支持的选择是六组全选。守卫放在 features.build()：选择不等于 set(FEATURES) 即拒绝，错误消息写明唯一支持的组合。
+- patch.py 去掉交互式组选择菜单。--features 保留，但传参必须等于全集合，默认全选。
+- combinations.json 从 31 个档案变成 1 个，id 位串 111111，schema 不变。
+
+### 4.2 单元改造
+
+- 洞与子窗。单元落洞基址，SPECS limit 0x40990000。三张只读表作固定子窗：rp 0x40986000（264 字节）、ep 0x40987000（208 字节）、cp 0x40988000（3,177 字节）。全窗 0x40981000..0x40990000 进 census。
+- SPECS 条目：source='z8shuttersound/src/firmware.c'，cave=0x40981000，limit=0x40990000，entry='m2_notice_slot'。flags 为公共 FLAGS 加 -fno-pic、-march=armv8-a、-mno-outline-atomics、-DM2_CONFIRM_IMPORT=1、-DM2_CONFIRM_RETRY=1、-DM2_STAGED_CONFIRM=1。以逐字节复现钉定为准。
+- unity 源：新增 z8shuttersound/src/firmware.c，按 adapter.c、hooks 文件级汇编、picker.c、mark2_import.c、mark2_native_file.c、profile.c、profile_native.c、runtime.c 的顺序并入。vendored 九个文件零改动，source-provenance.json 的锁保持有效。
+- hooks 汇编进 unity 源的文件级 __asm__：十个 continue 地址用 .set 定义。十个回放槽写 .inst 0。64 个 notice_slot thunk 与 64 槽 .rodata.callbacks 原样。不再有 layout.ld。
+- 入口：m2_notice_slot 加 __attribute__((used, section(".text.entry")))。
+- 零槽与回填：compose 分支调 load('shuttersound') 取零槽字节与符号表。patcher 从输入 eg 读十个原厂字，每个先过位点形状断言，填进零槽，断言 sha256 等于 shuttersound.json 的 filled_sha256。填充后的单元作为单条 expect_zero 编辑整体落洞。配方只存哈希，仓库继续不携带原厂指令字节。
+- 重钉：compiled.json 加 shuttersound 条目（source_sha256、零槽 sha256、符号表）。resources/shuttersound.json 重生成（bytes、filled_sha256、symbols、record_layouts、compiler）。
+
+### 4.3 编辑集
+
+25 条配方编辑，前像与 2.4 表一致，目标地址改为洞内：
+
+1. 十条钩子分支，2.3 表的十个位点，B 编码到洞内 hook_* 与 mark2_discovery_label。
+2. 一条 BL：0x405A5618 重编码到洞内 mark2_outer_type_text。
+3. 四条分类器：0x403EE460 到 0x403EE46C 的 MOVZ/MOVK 立即数重写为 cp=0x40988000。构建期全镜像扫描定位，断言恰一组。
+4. 四条 qword：0x43D9EE68、0x43D9EE88、0x43D9EF28 指向 mark2_discovery_submit。0xA028ED100 指向 mark2_sound_refresh。
+5. 五条镜像菜单编辑：0xA028CB040 指向 rp=0x40986000。0xA028CB048 指向 ep=0x40987000。0xA028CB050 写 6。0xA028CB058 与 0xA028CB060 写 416。
+6. 一条 BSS：0x401680E8 的 qword 0x208E000 改 0x209000。
+
+三张表按 2.4 的构成生成，写进 4.2 的三个子窗，expect_zero。RX 映射两条取消。槽回填并入单元落洞，见 4.2。
+
+与五组全选基底的求交：既有 32 种选择叠加验证已逐字节证明零重叠。本设计的编辑集与基底无重叠，不需要 refinement 登记。
+
+### 4.4 契约与守卫
+
+- C_UNIT_ENTRY_CONTRACT 加 'shuttersound'：登记 mark2_discovery_submit 与 mark2_sound_refresh。这两个符号是 emit 区 qword 的目标。callback_slots 在单元跨度内，普查天然豁免。rp、ep、cp 在链接单元跨度之外，普查不涉及。
+- patcher 调 assert_no_cave_store_targets。单元全部存储目标解析到 0xA04B89000 族，在洞外。槽位乘法基址会被保守拒绝，预计一条白名单，附书面理由。
+- census 加一行 0x40981000..0x40990000。SPECS 单元不相交断言扩展到新单元。
+- loader() 加组地板 custom-shutter-sound 取 0x40990000，防御性。
+- verify.py：order 元组加名。探测点取 0x40E3133C，选组才变。argparse choices 更新。
+- verify_contract() 加该组固定事实段：洞区 stock 全零。单元 sha 等于零槽 pin。填充后 sha 等于 filled pin。callback_slots 64 个 qword 全指向单元跨度内。十条钩子分支解码进洞。BSS 尺寸字。五条镜像编辑。三个子窗写入。loader 地板不低于 0x40990000。
+
+### 4.5 冻结与配方
+
+- tools/review_recipes.py 改单档案模式：只生成六组全选一条。
+- tools/compile_units.py 为请求的单元补 record-layouts 转储（clang -Xclang -fdump-record-layouts -fsyntax-only）。
+- tools/check_repository.py 的 REVIEWED_RECIPES_SHA 重算。
+- tools/check_release.py：CODE_FILES 与 SOURCE_FILES 白名单重排。shuttersound.bin 从特判变为普通单元资源。manifest 的 shuttersound_unit 溯源段改为普通单元条目，source-provenance.json 继续作出处证据。
+
+### 4.6 测试与验证
+
+- tests/validate_combinations.py：一只构建腿（六组全选，prebuilt 与 source 两态）加请求式与探测式验证。负控四类：子集选择拒绝、单选快门声拒绝、旧组名拒绝（framing、video-quality、photo-tools 轮换）、未知名拒绝。单元 source 与 prebuilt 等价测试含 shuttersound。
+- tests/validate_shuttersound.py 的 32 选择叠加矩阵退役。unicorn verify_integration 27 项与 verify_staged 13 项保留。构建产物 payload.bin、symbols.txt、record-layouts.txt 由六组全选构建的 --keep 落盘。
+- tests/validate_prebuilt_cli.py 改六组全选。
+- tests/test_compiled_paths.py：UNITS 与 FOLDERS 加 shuttersound。CODE_FILES 算术重写。
+- tests/test_videoorientation.py：CENSUS 加一行。
+- tests/test_shuttersound_ids.py 保留，区间断言不变。
+- z8-qemu 冒烟：载荷回到 stock 长度。按主仓常规流程跑拍摄就绪会话，不再需要 experimental-grown-main。
+- 真机清单见 4.9。
+
+### 4.7 退役清单
+
+- shutter_sound.py 与 z8shuttersound/stack.py 删除。
+- z8shuttersound/builder.py 降级为维护者冻结工具：保留编译、零槽清零、配方生成、record-layouts 转储。删除追加、打包、RX、BSS 编辑路径。前像断言与槽回填逻辑移入 patcher。
+- 保留：z8shuttersound/firmware 九文件、source-provenance.json、resources/shuttersound.bin（转 SPECS 资源）、NOTICE。
+
+### 4.8 改动文件清单
+
+代码与注册：features.py、z8patch/compiled.py、z8patch/contract.py、z8patch/shared.py、verify.py、z8shuttersound/src/firmware.c（新增）、z8shuttersound/patcher.py（新增）、z8shuttersound/builder.py（降级）、resources/compiled.json、resources/shuttersound.json、resources/shuttersound.bin（转 SPECS 资源）、resources/combinations.json、tools/review_recipes.py、tools/compile_units.py、patch.py。
+
+测试：tests/validate_combinations.py、tests/validate_shuttersound.py、tests/validate_prebuilt_cli.py、tests/test_compiled_paths.py、tests/test_videoorientation.py、tests/test_shuttersound_ids.py、tests/validate_distribution.py、tests/validate_gui_catalog.py、tools/check_repository.py、tools/check_release.py。
+
+退役：shutter_sound.py、z8shuttersound/stack.py。
+
+文档与外围：docs/feature-groups.md、docs/custom-shutter-sound.md、README.md、CHANGELOG.md、NOTICE.md、docs/releases.md、docs/validation.md、resources/gui-catalog.json、macos/Resources/Localizable.xcstrings。
+
+### 4.9 真机清单
+
+刷机前在六组全选产物上核对：原声 A 到 E 五档不变。设定菜单出现 Load WAV from card 行。外层快门音类型显示 CUS。导入确认流与双卡提交正常。干净关机重启后选择保持。五组功能回归（opengate 快照归一化单独核验）。
+
+### 4.10 分支与后续兼容
+
+- 新分支 feature/native-shutter-sound 自 10cf222 分出。不触碰 sp-af-overlay 与主工作区未跟踪文件。
+- SP 后续 rebase 预告：基底将自带一条指向 0x4032E134 的回跳（洞内单元 displaced_label 的 b native_text_continue）。SP 叠加层的「全镜像指向 0x4032E134 恰一处」扫描需要改范围，改为洞内单元一处加大 span 内一处。Q3 冲突（0x40F3E78C）与身份位冲突故事不变。sp_af.py 的快门声层（第四层）届时删除，改为直接消费六组基底。
+
+## 5. 非目标
+
+- 不改快门声的功能行为。菜单结构、确认流程、卡上持久化、0xD00 标签族全部原样。
+- 不做 63 种组合。不保留子集产品。
+- 不动共享字符串表与视频菜单机器。
+- 不吸收 SP。
+- macOS 应用的单一产物交互改造是后续任务。本变更只保证 gui-catalog 校验通过。
+
+## 6. 反目标
+
+- 不削弱任何构建期断言。
+- 身份字段唯一写入方不变。
+- vendored 源与自有源不混放，GPL 出处边界维持现状。
+- 单元内不放可写状态，洞内只放代码与只读常量。
+
+## 7. 留给实施者的决定
+
+- unity 并入顺序内若出现 static 符号重名，做最小改名并更新 source-provenance.json 的 adapted 哈希。
+- 64 个 notice_slot thunk 用显式 64 段还是 .macro 展开。
+- patch.py --features 拒绝子集时的错误消息文案。
+- gui-catalog 新行的三语文案与 guide 步数。
+- builder.py 与 tools/compile_units.py 之间编译旗标的单一来源方式，避免两处漂移。
+- builder.py 降级后是否改名。
+
+## 8. 风险与缓解
+
+- unity 编译符号冲突：最小改名，provenance 哈希同步更新。
+- 存储普查保守拒绝：白名单加书面理由，先例一处。
+- 分类器扫描位点漂移（未来输入变化）：构建大声失败，属预期行为。
+- 行为等价：unicorn 27 项、全量离线验证、z8-qemu 冒烟、真机清单四层覆盖。
+- 单元重钉的编译器漂移：钉 LLVM 19.1.7，与现状一致。
