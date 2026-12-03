@@ -7,12 +7,19 @@ The source tree contains no original instruction words or menu resources.
 Any displaced instruction/resource is read locally from the exact checked input.
 The prebuilt unit (resources/shuttersound.bin) has its displaced-instruction slots
 zeroed; they are filled from the same input, so it needs no LLVM.
+
+freeze is the maintainer tool behind that unit: it compiles the unity source
+through z8patch.compiled and returns the recipe of resources/shuttersound.json.
 """
 import binascii, hashlib, json, re, struct, subprocess
 from pathlib import Path
+from z8patch import compiled
+from z8prores.package import require, sha
 ROOT=Path(__file__).resolve().parent
 EXPECTED_MODULE='f85e0138e2f5e660ece8560de62e0d12cb795e0e14983e50f20b61dce906c46c'
 EXPECTED_PAYLOAD=None
+# Load address of module 2 in the firmware image: image address a sits at a - EG_BASE.
+EG_BASE=0x40160000
 # Picker label IDs intercepted in the stock text resolver. Must stay disjoint
 # from feature string IDs (z8patch/shared.py STRING_IDS intervals); the
 # disjointness is pinned by tests/test_shuttersound_ids.py.
@@ -174,3 +181,82 @@ def build(module,output,base_module=None,llvm=None,tail=b'Ver.04.12.p0\0',code_s
     result=dict(feature='Z8-custom-shutter-sound',confirmed_import=confirmed_import,confirmation_retry=confirmation_retry,staged_confirmation=staged_confirmation,input_module_sha256=sha(raw),base_module_sha256=sha(base),payload_sha256=sha(b),payload_bytes=len(b),module_sha256=sha(module_bytes),module_bytes=len(module_bytes),patches=patches,device_qualified_note='offline-verified only; on-camera status per docs/validation.md',code_source=code_source,compiler=compiler,device_qualified=False)
     (O/'build-report.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
     return result
+
+
+def stock_words(stock_eg):
+    """The ten replayed stock instruction words of DISPLACED, as bytes.
+
+    Two shape checks on the stock image come first. The stacked build() made
+    them before it read the same words: the word at 0x40e31304 is a BL to the
+    api site 0x40e3133c (hook_api replaces a function entry that the stock code
+    calls), and the word at 0x40e314a4 is a BL as well.
+    """
+    def word(va):
+        return struct.unpack_from('<I', stock_eg, va - EG_BASE)[0]
+    call = word(0x40E31304)
+    require(call & 0xFC000000 == 0x94000000 and 0x40E31304 + ((call & 0x3FFFFFF) << 2) == DISPLACED['api'],
+            'Stock call site 0x40e31304 does not call the api hook site 0x40e3133c')
+    require(word(0x40E314A4) & 0xFC000000 == 0x94000000, 'Stock call site 0x40e314a4 is not a BL')
+    return {name: struct.pack('<I', word(site)) for name, site in DISPLACED.items()}
+
+def fill(code, symbols, stock_eg):
+    """Return `code` with its ten replay slots filled from the stock image `stock_eg`.
+
+    `symbols` maps each unit symbol to its address. A replay slot is the four
+    bytes at displaced_<name>. Each slot must be zero in `code`: the repository
+    carries no stock instruction bytes, and a word that is already there would
+    hide a wrong fill.
+    """
+    base = compiled.SPECS['shuttersound']['cave']
+    filled = bytearray(code)
+    for name, word in stock_words(stock_eg).items():
+        slot = 'displaced_' + name
+        require(slot in symbols, 'The unit has no replay slot: ' + slot)
+        at = symbols[slot] - base
+        require(0 <= at <= len(code) - 4, 'Replay slot lies outside the unit: ' + slot)
+        require(code[at:at + 4] == bytes(4), 'Replay slot is not zero: ' + slot)
+        filled[at:at + 4] = word
+    return bytes(filled)
+
+def symbol_lines(symbols):
+    """The linker's symbol table as nm -n lines: address, type, name, in address order.
+
+    nm -n leaves out the mapping symbols $x and $d, and so does this table: they
+    mark code and data inside a section and name nothing that a caller uses.
+    z8patch.compiled reports no symbol type, so the type column holds `?`, the
+    letter nm prints for a symbol type it cannot classify. The unicorn Lab
+    (verify_integration.py:8) reads the address and the name only.
+    """
+    return ['%016x ? %s' % (int(sym['va'], 16), name)
+            for name, sym in sorted(symbols.items(), key=lambda item: (int(item[1]['va'], 16), item[0]))
+            if not name.startswith('$')]
+
+def record_layouts(compiler):
+    """clang's record layout dump of the unity source, at the SPECS flags.
+
+    clang runs in the source directory on the bare file name, so the dump names
+    an included file relative to that directory. The text is then the same in
+    every checkout, and the recipe that carries it reproduces.
+    """
+    spec = compiled.SPECS['shuttersound']
+    source = Path(spec['source'])
+    cmd = [compiler, *spec['flags'], '-Xclang', '-fdump-record-layouts', '-fsyntax-only', source.name]
+    result = subprocess.run(cmd, cwd=compiled.ROOT / source.parent, capture_output=True, text=True)
+    require(result.returncode == 0, 'Compiler failed: ' + result.stderr[-5000:])
+    return result.stdout
+
+def freeze(compiler, stock_eg):
+    """Return the recipe of the unity unit: the content of resources/shuttersound.json.
+
+    `stock_eg` is module 2 of the exact original firmware (Package(...).eg).
+    The unit compiles and links through z8patch.compiled, as every other unit
+    does. The recipe carries no stock instruction byte: `sha256` hashes the unit
+    with its ten replay slots zero, which is the form that ships, and
+    `filled_sha256` hashes the unit after the ten stock words fill the slots.
+    """
+    require(sha(stock_eg) == EXPECTED_MODULE, 'Only the exact original Z8 C3.11 MAIN module is supported')
+    code, observed = compiled.compile_unit('shuttersound', compiler)
+    symbols = {name: int(sym['va'], 16) for name, sym in observed['symbols'].items()}
+    return dict(bytes=len(code), sha256=sha(code), filled_sha256=sha(fill(code, symbols, stock_eg)),
+                compiler=observed['compiler'], symbols=symbol_lines(observed['symbols']),
+                record_layouts=record_layouts(compiler))

@@ -17,19 +17,33 @@ structure that the patcher and the unicorn integration tests rely on:
   ten back-jumps, and it does not pin its own layout.
 
 LinkerOriginalSymbolTests covers the linker rule that the ten back-jumps need:
-an undefined symbol original_<hex> resolves to the stock address <hex>.
+an undefined symbol original_<hex> resolves to the stock address <hex>. Only an
+undefined symbol qualifies: a symbol that the unit defines under such a name is
+a unit symbol.
 
-Both classes skip without the pinned clang. No firmware is read. The linker
-test decodes instructions with capstone.
+ShuttersoundFreezeTests covers builder.freeze, the maintainer tool that returns
+the recipe of resources/shuttersound.json. The recipe holds the unit as the
+linker emits it (ten replay slots zero), the hash of the unit with the ten stock
+words filled in, the symbol table and the record layout dump. The same class
+covers the dump that tools/compile_units.py writes next to a candidate unit.
+
+The two compile classes skip without the pinned clang. The freeze class also
+needs the stock firmware at firmware/Z_8_0311.bin. No other class reads the
+firmware. Instruction decoding uses capstone.
 """
+import contextlib
+import hashlib
+import io
 import json
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,9 +51,17 @@ sys.path.insert(0, str(ROOT))
 
 from z8patch import compiled  # noqa: E402
 from z8patch.linker import link  # noqa: E402
+from z8shuttersound import builder  # noqa: E402
 from z8shuttersound.builder import WAV_LABEL_BASE, WAV_LABEL_COUNT  # noqa: E402
 
 SOURCE = 'z8shuttersound/src/firmware.c'
+FIRMWARE = ROOT / 'firmware' / 'Z_8_0311.bin'
+# The stock sites of the ten replayed instructions (spec 2.3). A stock image
+# address sits at that address minus EG_BASE, the load address of module 2.
+SITES = dict(api=0x40E3133C, pcm=0x40D23C4C, flags=0x40F9C5CC, terminal=0x40F9CDA0,
+             fast_timer=0x40F9CC64, composite=0x40F9CFA4, cxx_stop=0x40F9D00C,
+             notice_sync_end=0x40E35420, notice_async_end=0x40E35590, label=0x4032E130)
+EG_BASE = 0x40160000
 # The cave window of SPECS['shuttersound']: unit base and the first read-only table window.
 CAVE, LIMIT = 0x40981000, 0x40986000
 UNIT_FLAGS = ['-fno-pic', '-march=armv8-a', '-mno-outline-atomics',
@@ -155,6 +177,18 @@ class ShuttersoundUnitTests(unittest.TestCase):
         self.assertCountEqual(jumps, ['%x' % CONTINUE[name] for name in DISPLACED])
         self.assertEqual(len(jumps), len(DISPLACED))
 
+    def test_back_jumps_decode_to_the_continue_addresses(self):
+        # The source names the ten addresses; this checks the linked unit. The
+        # back-jump is the word after its replay slot. Through the real linker,
+        # each one must branch to the stock address that spec 2.3 names.
+        import capstone
+        decode = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM)
+        code, symbols = self.compile()
+        for name in DISPLACED:
+            jump = symbols['displaced_' + name] - CAVE + 4
+            (ins,) = decode.disasm(code[jump:jump + 4], CAVE + jump)
+            self.assertEqual((ins.mnemonic, ins.op_str), ('b', '#0x%x' % CONTINUE[name]), name)
+
 
 @unittest.skipIf(CLANG is None, 'no clang for the aarch64 unit build')
 class LinkerOriginalSymbolTests(unittest.TestCase):
@@ -198,6 +232,157 @@ class LinkerOriginalSymbolTests(unittest.TestCase):
         # Only a direct branch can name a stock address.
         with self.assertRaisesRegex(ValueError, 'unresolved symbol'):
             self.link_probe(*head, '    nop', '    .quad original_40e31340')
+
+    def test_defined_original_symbol_is_not_a_stock_address(self):
+        head = ('.globl probe_entry', 'probe_entry:')
+        # The rule reads undefined symbols only. A symbol that the unit defines
+        # under such a name is a unit symbol, so the linker must not turn its
+        # branch into a jump to the stock address. Two such definitions: a global
+        # label in an allocated section that stays empty (the linker places only
+        # sections that hold bytes), and a common symbol. The label must be
+        # global: a relocation to a local label names its section symbol instead.
+        allocated = ('    .section .rodata.empty,\\"a\\"', '    .globl original_40e31340',
+                     'original_40e31340:', '    .previous')
+        common = ('    .comm original_40e31340,4,4',)
+        for label, define in (('allocated section', allocated), ('common symbol', common)):
+            with self.subTest(defined=label), self.assertRaisesRegex(ValueError, 'unresolved symbol'):
+                self.link_probe(*head, *define, '    b original_40e31340')
+
+
+@unittest.skipIf(CLANG is None or not FIRMWARE.is_file(), 'needs the pinned clang and the stock firmware fixture')
+class ShuttersoundFreezeTests(unittest.TestCase):
+    """builder.freeze returns the recipe of resources/shuttersound.json for the unit
+    as z8patch.compiled links it today. The class freezes once, and the tests read
+    the result. The unit and its symbol table come from a second compile, so that
+    the recipe is checked against the compiler and not against freeze itself."""
+
+    @classmethod
+    def setUpClass(cls):
+        from z8prores.package import Package
+        cls.stock_eg = Package(FIRMWARE.read_bytes()).eg
+        cls.recipe = builder.freeze(CLANG, cls.stock_eg)
+        code, cls.observed = compiled.compile_unit('shuttersound', CLANG)
+        cls.code = bytes(code)
+        cls.symbols = {name: int(sym['va'], 16) for name, sym in cls.observed['symbols'].items()}
+
+    def test_freeze_recipe_shape(self):
+        recipe = self.recipe
+        self.assertEqual(set(recipe), {'bytes', 'sha256', 'filled_sha256', 'compiler', 'symbols', 'record_layouts'})
+        self.assertNotEqual(recipe['sha256'], recipe['filled_sha256'])
+        # sha256 hashes the zero-slot unit: the bytes that ship, and that compiled.json pins.
+        self.assertEqual((recipe['bytes'], recipe['sha256']),
+                         (len(self.code), hashlib.sha256(self.code).hexdigest()))
+        self.assertEqual(recipe['compiler'], self.observed['compiler'])
+
+    def test_freeze_fill_matches_stock_words(self):
+        # Build the filled unit by hand: the unit as the linker emits it, with the
+        # stock word of each spec 2.3 site in that replay slot. freeze must hash
+        # exactly this unit.
+        filled = bytearray(self.code)
+        for name in DISPLACED:
+            at, site = self.symbols['displaced_' + name] - CAVE, SITES[name] - EG_BASE
+            filled[at:at + 4] = self.stock_eg[site:site + 4]
+            self.assertNotEqual(filled[at:at + 4], bytes(4), name)
+        self.assertEqual(builder.fill(self.code, self.symbols, self.stock_eg), bytes(filled))
+        self.assertEqual(hashlib.sha256(filled).hexdigest(), self.recipe['filled_sha256'])
+
+    def test_record_layouts_cover_state_and_picker(self):
+        dump = self.recipe['record_layouts']
+        self.assertIn('struct state', dump)
+        self.assertIn('struct picker', dump)
+        # verify_integration.py finds the two records by these lines and reads
+        # each field up to [sizeof=. Parse the dump the same way.
+        layouts, current = {}, None
+        for line in dump.splitlines():
+            record = re.fullmatch(r'\s*0 \| struct (state|picker)', line)
+            if record:
+                current = record.group(1)
+                self.assertNotIn(current, layouts, 'a record is dumped once')
+                layouts[current] = {}
+            elif current is None:
+                continue
+            elif '[sizeof=' in line:
+                current = None
+            else:
+                field = re.fullmatch(r'\s*(\d+) \|   (?!  ).*\b(\w+)', line)
+                if field:
+                    layouts[current][field.group(2)] = int(field.group(1))
+        self.assertEqual(sorted(layouts), ['picker', 'state'])
+        self.assertIn('slots', layouts['state'])
+        self.assertIn('raw_first_hash', layouts['picker'])
+        # The dump must not depend on the checkout: no absolute path of this tree.
+        self.assertNotIn(str(ROOT), dump)
+
+    def test_freeze_symbols_are_address_sorted_lines(self):
+        # verify_integration.py:8 splits each line of symbols.txt on whitespace
+        # into address, type and name. Every unit symbol is one line, in address
+        # order. The mapping symbols $x and $d stay out, as they do in nm -n output.
+        rows = [line.split() for line in self.recipe['symbols']]
+        self.assertTrue(all(len(row) == 3 for row in rows), rows)
+        self.assertIn('$x', self.symbols)
+        expected = {name: va for name, va in self.symbols.items() if not name.startswith('$')}
+        self.assertEqual({row[2]: int(row[0], 16) for row in rows}, expected)
+        self.assertEqual([row[0] for row in rows], ['%016x' % va for va in sorted(expected.values())])
+        self.assertEqual(rows[0], ['%016x' % CAVE, rows[0][1], 'm2_notice_slot'])
+
+    def test_freeze_rejects_any_other_module(self):
+        # The recipe pins bytes that come from the input. Only the exact stock module freezes.
+        doctored = bytearray(self.stock_eg)
+        doctored[0x40E3133C - EG_BASE] ^= 1
+        for label, bad in (('doctored', bytes(doctored)), ('truncated', self.stock_eg[:-2]), ('empty', b'')):
+            with self.subTest(input=label), self.assertRaisesRegex(ValueError, 'exact original Z8 C3.11 MAIN module'):
+                builder.freeze(CLANG, bad)
+
+    def test_fill_rejects_a_damaged_call_site(self):
+        # The two shape checks that freeze carries over from the stacked build():
+        # 0x40e31304 calls the api site 0x40e3133c, and 0x40e314a4 is a BL. Both
+        # words come from the input image.
+        nop, self_call = 0xD503201F, 0x94000000
+        for label, edits in (('0x40e31304 is not a BL', {0x40E31304: nop}),
+                             ('0x40e31304 calls elsewhere', {0x40E31304: self_call}),
+                             ('0x40e314a4 is not a BL', {0x40E314A4: nop})):
+            doctored = bytearray(self.stock_eg)
+            for va, word in edits.items():
+                struct.pack_into('<I', doctored, va - EG_BASE, word)
+            with self.subTest(damage=label), self.assertRaises(ValueError):
+                builder.fill(self.code, self.symbols, bytes(doctored))
+
+    def test_fill_rejects_a_slot_that_is_not_zero(self):
+        # The source carries .inst 0 in each replay slot. A word that is already
+        # there would hide a wrong fill, so fill refuses it, in each of the ten slots.
+        for name in DISPLACED:
+            code = bytearray(self.code)
+            at = self.symbols['displaced_' + name] - CAVE
+            code[at:at + 4] = b'\x01\x00\x00\x00'
+            with self.subTest(slot=name), self.assertRaisesRegex(ValueError, 'displaced_' + name):
+                builder.fill(bytes(code), self.symbols, self.stock_eg)
+        # A unit without one of the ten slot symbols is refused as well.
+        symbols = {name: va for name, va in self.symbols.items() if name != 'displaced_label'}
+        with self.assertRaisesRegex(ValueError, 'displaced_label'):
+            builder.fill(self.code, symbols, self.stock_eg)
+
+    def test_compile_units_publishes_the_record_layouts(self):
+        # tools/compile_units.py writes the dump next to the candidate bytes of a
+        # unit that requests it, and writes nothing extra for the other units.
+        from tools import compile_units
+        with tempfile.TemporaryDirectory(prefix='nikon-compile-units-') as folder:
+            out = Path(folder) / 'candidates'
+            specs = {name: compiled.SPECS[name] for name in ('shared', 'shuttersound')}
+            argv = ['compile_units.py', '--output', str(out), '--compiler', CLANG]
+            with mock.patch.object(compile_units, 'SPECS', specs), mock.patch('sys.argv', argv), \
+                    contextlib.redirect_stdout(io.StringIO()) as printed:
+                compile_units.main()
+            self.assertEqual(sorted(path.name for path in out.iterdir()),
+                             ['compiled.json', 'shared.bin', 'shuttersound.bin', 'shuttersound.record-layouts.txt'])
+            self.assertEqual([line.split()[0] for line in printed.getvalue().splitlines()], ['shared', 'shuttersound'])
+            units = json.loads((out / 'compiled.json').read_text(encoding='utf-8'))['units']
+            self.assertEqual(sorted(units), ['shared', 'shuttersound'])
+            # The candidate unit is the zero-slot unit of the recipe.
+            self.assertEqual((units['shuttersound']['bytes'], units['shuttersound']['sha256']),
+                             (self.recipe['bytes'], self.recipe['sha256']))
+            self.assertEqual(hashlib.sha256((out / 'shuttersound.bin').read_bytes()).hexdigest(), self.recipe['sha256'])
+            self.assertEqual((out / 'shuttersound.record-layouts.txt').read_text(encoding='utf-8'),
+                             self.recipe['record_layouts'])
 
 
 if __name__ == '__main__':

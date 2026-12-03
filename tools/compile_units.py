@@ -12,6 +12,10 @@ sys.dont_write_bytecode=True
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from z8patch.compiled import SPECS,compile_unit
+from z8shuttersound.builder import record_layouts
+
+# Units that also publish a record layout dump beside their candidate bytes: unit -> dump.
+RECORD_LAYOUTS={'shuttersound':record_layouts}
 
 
 def main():
@@ -25,6 +29,7 @@ def main():
     for name in SPECS:
         code,meta=compile_unit(name,a.compiler)
         (a.output/Path(meta['resource']).name).write_bytes(code)
+        if name in RECORD_LAYOUTS:(a.output/(name+'.record-layouts.txt')).write_text(RECORD_LAYOUTS[name](a.compiler),encoding='utf-8')
         units[name]=meta
         print(name,len(code),meta['sha256'],flush=True)
     with (a.output/'compiled.json').open('x') as f:
