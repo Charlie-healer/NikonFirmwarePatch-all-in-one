@@ -1310,6 +1310,626 @@
       ],
       "resource": "resources/pixelshift-af.bin"
     },
+    "shuttersound": {
+      "bytes": 18720,
+      "sha256": "f50126d953506bf0e1ebd0b4e3e19a2c218d97211096e70e21094e8723d99bbc",
+      "symbols": {
+        "$x": {
+          "va": "0x40981010",
+          "bytes": 0
+        },
+        "api_rejected": {
+          "va": "0x40984fb4",
+          "bytes": 0
+        },
+        "displaced_api": {
+          "va": "0x40984fc4",
+          "bytes": 0
+        },
+        "displaced_pcm": {
+          "va": "0x40985004",
+          "bytes": 0
+        },
+        "displaced_flags": {
+          "va": "0x40985020",
+          "bytes": 0
+        },
+        "displaced_terminal": {
+          "va": "0x40985044",
+          "bytes": 0
+        },
+        "displaced_fast_timer": {
+          "va": "0x40985064",
+          "bytes": 0
+        },
+        "displaced_composite": {
+          "va": "0x409850a4",
+          "bytes": 0
+        },
+        "displaced_cxx_stop": {
+          "va": "0x409850e0",
+          "bytes": 0
+        },
+        "displaced_notice_sync_end": {
+          "va": "0x409854f4",
+          "bytes": 0
+        },
+        "displaced_notice_async_end": {
+          "va": "0x40985508",
+          "bytes": 0
+        },
+        "$d": {
+          "va": "0x40985790",
+          "bytes": 0
+        },
+        "displaced_label": {
+          "va": "0x40985720",
+          "bytes": 0
+        },
+        "import_confirmed": {
+          "va": "0x40982158",
+          "bytes": 1936
+        },
+        "read_profile": {
+          "va": "0x40981e14",
+          "bytes": 836
+        },
+        "ensure_directory": {
+          "va": "0x40982ff0",
+          "bytes": 292
+        },
+        "publish_rows": {
+          "va": "0x40983344",
+          "bytes": 184
+        },
+        "file_path": {
+          "va": "0x409833fc",
+          "bytes": 144
+        },
+        "disable_profiles": {
+          "va": "0x40982e54",
+          "bytes": 412
+        },
+        "save_profile": {
+          "va": "0x4098348c",
+          "bytes": 236
+        },
+        "collect": {
+          "va": "0x40983114",
+          "bytes": 560
+        },
+        "find_directory": {
+          "va": "0x40984c58",
+          "bytes": 288
+        },
+        "mark2_picker_label.copyfail": {
+          "va": "0x4098585e",
+          "bytes": 42
+        },
+        "mark2_picker_label.readfail": {
+          "va": "0x40985888",
+          "bytes": 46
+        },
+        "mark2_picker_label.full": {
+          "va": "0x40985812",
+          "bytes": 40
+        },
+        "mark2_picker_label.fail": {
+          "va": "0x409857b4",
+          "bytes": 48
+        },
+        "mark2_picker_label.scan": {
+          "va": "0x40985790",
+          "bytes": 36
+        },
+        "mark2_picker_label.busy": {
+          "va": "0x4098583a",
+          "bytes": 36
+        },
+        "mark2_picker_label.loadfail": {
+          "va": "0x409857e4",
+          "bytes": 46
+        },
+        "parse": {
+          "va": "0x40983b08",
+          "bytes": 1176
+        },
+        "exact": {
+          "va": "0x40984d78",
+          "bytes": 220
+        },
+        "skip": {
+          "va": "0x40984e54",
+          "bytes": 268
+        },
+        "native_open": {
+          "va": "0x40984008",
+          "bytes": 112
+        },
+        "native_size": {
+          "va": "0x40984078",
+          "bytes": 52
+        },
+        "native_read": {
+          "va": "0x409840ac",
+          "bytes": 44
+        },
+        "native_close": {
+          "va": "0x409840d8",
+          "bytes": 44
+        },
+        "buffered_read": {
+          "va": "0x409841b0",
+          "bytes": 240
+        },
+        "path_ok": {
+          "va": "0x40984480",
+          "bytes": 404
+        },
+        "m2_notice_slot": {
+          "va": "0x40981000",
+          "bytes": 0
+        },
+        "m2_notice_slot_impl": {
+          "va": "0x40981010",
+          "bytes": 620
+        },
+        "hook_api": {
+          "va": "0x40984f60",
+          "bytes": 0
+        },
+        "m2_api": {
+          "va": "0x409812f0",
+          "bytes": 904
+        },
+        "original_api": {
+          "va": "0x40984fc4",
+          "bytes": 0
+        },
+        "m2_api_result": {
+          "va": "0x40981934",
+          "bytes": 168
+        },
+        "hook_pcm": {
+          "va": "0x40984fcc",
+          "bytes": 0
+        },
+        "m2_pcm": {
+          "va": "0x409819dc",
+          "bytes": 300
+        },
+        "hook_flags": {
+          "va": "0x4098500c",
+          "bytes": 0
+        },
+        "m2_flags": {
+          "va": "0x40981b08",
+          "bytes": 184
+        },
+        "hook_terminal": {
+          "va": "0x4098502c",
+          "bytes": 0
+        },
+        "m2_terminal": {
+          "va": "0x40981bc0",
+          "bytes": 120
+        },
+        "hook_fast_timer": {
+          "va": "0x40985050",
+          "bytes": 0
+        },
+        "m2_fast_timer": {
+          "va": "0x40981c78",
+          "bytes": 84
+        },
+        "hook_composite": {
+          "va": "0x40985070",
+          "bytes": 0
+        },
+        "m2_composite": {
+          "va": "0x40981c38",
+          "bytes": 64
+        },
+        "hook_cxx_stop": {
+          "va": "0x409850ac",
+          "bytes": 0
+        },
+        "m2_cxx_stop": {
+          "va": "0x40981ccc",
+          "bytes": 56
+        },
+        "notice_slot_0": {
+          "va": "0x409850e8",
+          "bytes": 0
+        },
+        "notice_slot_1": {
+          "va": "0x409850f8",
+          "bytes": 0
+        },
+        "notice_slot_2": {
+          "va": "0x40985108",
+          "bytes": 0
+        },
+        "notice_slot_3": {
+          "va": "0x40985118",
+          "bytes": 0
+        },
+        "notice_slot_4": {
+          "va": "0x40985128",
+          "bytes": 0
+        },
+        "notice_slot_5": {
+          "va": "0x40985138",
+          "bytes": 0
+        },
+        "notice_slot_6": {
+          "va": "0x40985148",
+          "bytes": 0
+        },
+        "notice_slot_7": {
+          "va": "0x40985158",
+          "bytes": 0
+        },
+        "notice_slot_8": {
+          "va": "0x40985168",
+          "bytes": 0
+        },
+        "notice_slot_9": {
+          "va": "0x40985178",
+          "bytes": 0
+        },
+        "notice_slot_10": {
+          "va": "0x40985188",
+          "bytes": 0
+        },
+        "notice_slot_11": {
+          "va": "0x40985198",
+          "bytes": 0
+        },
+        "notice_slot_12": {
+          "va": "0x409851a8",
+          "bytes": 0
+        },
+        "notice_slot_13": {
+          "va": "0x409851b8",
+          "bytes": 0
+        },
+        "notice_slot_14": {
+          "va": "0x409851c8",
+          "bytes": 0
+        },
+        "notice_slot_15": {
+          "va": "0x409851d8",
+          "bytes": 0
+        },
+        "notice_slot_16": {
+          "va": "0x409851e8",
+          "bytes": 0
+        },
+        "notice_slot_17": {
+          "va": "0x409851f8",
+          "bytes": 0
+        },
+        "notice_slot_18": {
+          "va": "0x40985208",
+          "bytes": 0
+        },
+        "notice_slot_19": {
+          "va": "0x40985218",
+          "bytes": 0
+        },
+        "notice_slot_20": {
+          "va": "0x40985228",
+          "bytes": 0
+        },
+        "notice_slot_21": {
+          "va": "0x40985238",
+          "bytes": 0
+        },
+        "notice_slot_22": {
+          "va": "0x40985248",
+          "bytes": 0
+        },
+        "notice_slot_23": {
+          "va": "0x40985258",
+          "bytes": 0
+        },
+        "notice_slot_24": {
+          "va": "0x40985268",
+          "bytes": 0
+        },
+        "notice_slot_25": {
+          "va": "0x40985278",
+          "bytes": 0
+        },
+        "notice_slot_26": {
+          "va": "0x40985288",
+          "bytes": 0
+        },
+        "notice_slot_27": {
+          "va": "0x40985298",
+          "bytes": 0
+        },
+        "notice_slot_28": {
+          "va": "0x409852a8",
+          "bytes": 0
+        },
+        "notice_slot_29": {
+          "va": "0x409852b8",
+          "bytes": 0
+        },
+        "notice_slot_30": {
+          "va": "0x409852c8",
+          "bytes": 0
+        },
+        "notice_slot_31": {
+          "va": "0x409852d8",
+          "bytes": 0
+        },
+        "notice_slot_32": {
+          "va": "0x409852e8",
+          "bytes": 0
+        },
+        "notice_slot_33": {
+          "va": "0x409852f8",
+          "bytes": 0
+        },
+        "notice_slot_34": {
+          "va": "0x40985308",
+          "bytes": 0
+        },
+        "notice_slot_35": {
+          "va": "0x40985318",
+          "bytes": 0
+        },
+        "notice_slot_36": {
+          "va": "0x40985328",
+          "bytes": 0
+        },
+        "notice_slot_37": {
+          "va": "0x40985338",
+          "bytes": 0
+        },
+        "notice_slot_38": {
+          "va": "0x40985348",
+          "bytes": 0
+        },
+        "notice_slot_39": {
+          "va": "0x40985358",
+          "bytes": 0
+        },
+        "notice_slot_40": {
+          "va": "0x40985368",
+          "bytes": 0
+        },
+        "notice_slot_41": {
+          "va": "0x40985378",
+          "bytes": 0
+        },
+        "notice_slot_42": {
+          "va": "0x40985388",
+          "bytes": 0
+        },
+        "notice_slot_43": {
+          "va": "0x40985398",
+          "bytes": 0
+        },
+        "notice_slot_44": {
+          "va": "0x409853a8",
+          "bytes": 0
+        },
+        "notice_slot_45": {
+          "va": "0x409853b8",
+          "bytes": 0
+        },
+        "notice_slot_46": {
+          "va": "0x409853c8",
+          "bytes": 0
+        },
+        "notice_slot_47": {
+          "va": "0x409853d8",
+          "bytes": 0
+        },
+        "notice_slot_48": {
+          "va": "0x409853e8",
+          "bytes": 0
+        },
+        "notice_slot_49": {
+          "va": "0x409853f8",
+          "bytes": 0
+        },
+        "notice_slot_50": {
+          "va": "0x40985408",
+          "bytes": 0
+        },
+        "notice_slot_51": {
+          "va": "0x40985418",
+          "bytes": 0
+        },
+        "notice_slot_52": {
+          "va": "0x40985428",
+          "bytes": 0
+        },
+        "notice_slot_53": {
+          "va": "0x40985438",
+          "bytes": 0
+        },
+        "notice_slot_54": {
+          "va": "0x40985448",
+          "bytes": 0
+        },
+        "notice_slot_55": {
+          "va": "0x40985458",
+          "bytes": 0
+        },
+        "notice_slot_56": {
+          "va": "0x40985468",
+          "bytes": 0
+        },
+        "notice_slot_57": {
+          "va": "0x40985478",
+          "bytes": 0
+        },
+        "notice_slot_58": {
+          "va": "0x40985488",
+          "bytes": 0
+        },
+        "notice_slot_59": {
+          "va": "0x40985498",
+          "bytes": 0
+        },
+        "notice_slot_60": {
+          "va": "0x409854a8",
+          "bytes": 0
+        },
+        "notice_slot_61": {
+          "va": "0x409854b8",
+          "bytes": 0
+        },
+        "notice_slot_62": {
+          "va": "0x409854c8",
+          "bytes": 0
+        },
+        "notice_slot_63": {
+          "va": "0x409854d8",
+          "bytes": 0
+        },
+        "hook_notice_sync_end": {
+          "va": "0x409854e8",
+          "bytes": 0
+        },
+        "m2_notice_retired": {
+          "va": "0x4098127c",
+          "bytes": 116
+        },
+        "hook_notice_async_end": {
+          "va": "0x409854fc",
+          "bytes": 0
+        },
+        "callback_slots": {
+          "va": "0x40985510",
+          "bytes": 0
+        },
+        "mark2_discovery_label": {
+          "va": "0x40985710",
+          "bytes": 0
+        },
+        "mark2_picker_label": {
+          "va": "0x409836e8",
+          "bytes": 588
+        },
+        "m2_restore_for_audio": {
+          "va": "0x40981678",
+          "bytes": 700
+        },
+        "memset": {
+          "va": "0x40984c40",
+          "bytes": 24
+        },
+        "m2_bind_file": {
+          "va": "0x40981d14",
+          "bytes": 140
+        },
+        "memcpy": {
+          "va": "0x40984c24",
+          "bytes": 28
+        },
+        "m2_frame_snapshot": {
+          "va": "0x40981d04",
+          "bytes": 12
+        },
+        "m2_frame_commit": {
+          "va": "0x40981d10",
+          "bytes": 4
+        },
+        "m2_native_selection": {
+          "va": "0x40981da0",
+          "bytes": 96
+        },
+        "m2_custom_selected": {
+          "va": "0x40981e00",
+          "bytes": 20
+        },
+        "m2_profile_decode": {
+          "va": "0x40984614",
+          "bytes": 708
+        },
+        "m2_import": {
+          "va": "0x40983934",
+          "bytes": 468
+        },
+        "mark2_discovery_submit": {
+          "va": "0x409828e8",
+          "bytes": 1388
+        },
+        "m2_profile_encode": {
+          "va": "0x409842a0",
+          "bytes": 480
+        },
+        "m2_native_profile_write": {
+          "va": "0x40984a44",
+          "bytes": 480
+        },
+        "mark2_sound_refresh": {
+          "va": "0x40983578",
+          "bytes": 312
+        },
+        "mark2_outer_type_text": {
+          "va": "0x409836b0",
+          "bytes": 56
+        },
+        "m2_native_import": {
+          "va": "0x40983fa0",
+          "bytes": 104
+        },
+        "m2_native_import_buffered": {
+          "va": "0x40984104",
+          "bytes": 172
+        },
+        "m2_profile_newest": {
+          "va": "0x409848d8",
+          "bytes": 144
+        },
+        "m2_native_profile_read": {
+          "va": "0x40984968",
+          "bytes": 220
+        }
+      },
+      "source_sha256": {
+        "z8shuttersound/src/firmware.c": "69f0abd6ee34b764e4e1e07b2f9e8abe2751ec8cc66ee2c6da58e8c30f1fcd11",
+        "z8shuttersound/firmware/adapter.c": "150e8d980e148a80c948b41ffa17f72bde13ff600bed7c5396b5f81d33745499",
+        "z8shuttersound/firmware/mark2_import.c": "335531920a498b57484652c3365df3e44b522c7e9b4c10ef6f097a6575a8dba1",
+        "z8shuttersound/firmware/mark2_import.h": "17c00dba2836b61ba9eb9d1ec58668d25b38c59e64bfc1c2e9cd12fcc0aa612e",
+        "z8shuttersound/firmware/mark2_native_file.c": "ac28ef7443096b960c508eec523ddfe45394478b309eab458abb77f1b86087dd",
+        "z8shuttersound/firmware/picker.c": "e2d780fec91aa519d3b966ed0c21293d082dea1f0d5498e7ab2b9163b1e30a1c",
+        "z8shuttersound/firmware/profile.c": "ff3d503c5fa860f10e890b7705449bcf9cc1f26f23e395a52b24ee24d8ba9cc2",
+        "z8shuttersound/firmware/profile.h": "94ff7ad9617e1505fc74cf9e9d988947b71a51e8f368e01e72a681c880bcfb63",
+        "z8shuttersound/firmware/profile_native.c": "507ef86ec205f0571a2289c4b89556f50ee1f3e25eec7f5042e2758242dd7274",
+        "z8shuttersound/firmware/runtime.c": "38a49a22201ed5a2e2b78f6963a76a2aa1075521acb1a780886e7b4aeaf5fa77"
+      },
+      "compiler": "clang version 19.1.7 (/home/runner/work/llvm-project/llvm-project/clang cd708029e0b2869e80abe31ddb175f7c35361f90)",
+      "flags": [
+        "--target=aarch64-none-elf",
+        "-O2",
+        "-ffreestanding",
+        "-fno-builtin",
+        "-fno-stack-protector",
+        "-fno-unwind-tables",
+        "-fno-asynchronous-unwind-tables",
+        "-mgeneral-regs-only",
+        "-mstrict-align",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fno-pic",
+        "-march=armv8-a",
+        "-mno-outline-atomics",
+        "-DM2_CONFIRM_IMPORT=1",
+        "-DM2_CONFIRM_RETRY=1",
+        "-DM2_STAGED_CONFIRM=1"
+      ],
+      "resource": "resources/shuttersound.bin"
+    },
     "opengate": {
       "bytes": 32576,
       "sha256": "12f6c719453f4f67414b2ad9d64c9a7ed6b4b8f29d017572c03407c1f3cf7187",

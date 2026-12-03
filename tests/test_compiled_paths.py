@@ -4,6 +4,11 @@
 Also guards the one exemption of tools/check_repository.py: the vendored SP
 snapshot is released by hash lock only, so each negative control builds a
 throwaway git repository around the checker.
+
+ShutterSoundPinTests reads the installed pin of the native shutter sound unit:
+the compiled.json entry, the shuttersound.json recipe and the reviewed bytes.
+The bytes ship with the Release toolkit only (*.bin stays out of git), so the
+two tests that read them skip in a plain checkout.
 """
 import hashlib
 import json
@@ -22,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from z8patch import compiled
 from tools.check_release import CODE_FILES, TAG
+from z8shuttersound.builder import DISPLACED
 
 GIT = shutil.which('git')
 # The six vendor files that are committed; the two *.bin files of the lock follow the *.bin ignore rule.
@@ -34,8 +40,14 @@ COMMITTED_VENDOR = (
     'vendor/SP-z8-spd-v36lite/data/core-lite-hooks.json',
     'vendor/SP-z8-spd-v36lite/data/patches-lite.json',
 )
-UNITS = ('precapture','pixelshift','pixelshift-af','opengate','anamorphic','h265','log','quality','shared','precapture-menu','heif-icc','heif-format','heif-capture','heif-drive','area-thumbnail','area-quick','heif-srgb','area-sizes','area-formula','video-orientation','framing-fixes')
-FOLDERS = {'precapture':'z8precapture/', 'pixelshift':'z8pixelshift/src/', 'pixelshift-af':'z8pixelshift/src/', 'opengate':'z8opengate/src/', 'anamorphic':'z8anamorphic/', 'h265':'z8h265/', 'log':'z8log/', 'quality':'z8quality/', 'shared':'z8patch/src/','precapture-menu':'z8precapture/menu/','heif-icc':'z8heif/icc/','heif-format':'z8heif/format/','heif-capture':'z8heif/capture/','heif-drive':'z8heif/drive/','area-thumbnail':'z8area/thumbnail/','area-quick':'z8area/quick/','heif-srgb':'z8heif/srgb/','area-sizes':'z8area/sizes/','area-formula':'z8area/formula/','video-orientation':'z8videoorientation/','framing-fixes':'z8opengate/fixes/'}
+UNITS = ('precapture','pixelshift','pixelshift-af','shuttersound','opengate','anamorphic','h265','log','quality','shared','precapture-menu','heif-icc','heif-format','heif-capture','heif-drive','area-thumbnail','area-quick','heif-srgb','area-sizes','area-formula','video-orientation','framing-fixes')
+FOLDERS = {'precapture':'z8precapture/', 'pixelshift':'z8pixelshift/src/', 'pixelshift-af':'z8pixelshift/src/', 'shuttersound':'z8shuttersound/', 'opengate':'z8opengate/src/', 'anamorphic':'z8anamorphic/', 'h265':'z8h265/', 'log':'z8log/', 'quality':'z8quality/', 'shared':'z8patch/src/','precapture-menu':'z8precapture/menu/','heif-icc':'z8heif/icc/','heif-format':'z8heif/format/','heif-capture':'z8heif/capture/','heif-drive':'z8heif/drive/','area-thumbnail':'z8area/thumbnail/','area-quick':'z8area/quick/','heif-srgb':'z8heif/srgb/','area-sizes':'z8area/sizes/','area-formula':'z8area/formula/','video-orientation':'z8videoorientation/','framing-fixes':'z8opengate/fixes/'}
+# The native shutter sound unit: cave base and SPECS limit (the first read-only
+# table window), and its reviewed bytes, a local artifact of the Release toolkit.
+SHUTTER_CAVE, SHUTTER_LIMIT = 0x40981000, 0x40986000
+SHUTTER_UNIT = ROOT / 'resources/shuttersound.bin'
+NEEDS_SHUTTER_UNIT = unittest.skipUnless(SHUTTER_UNIT.is_file(),
+                                         'the reviewed shutter sound unit ships with the Release toolkit')
 
 
 class WindowsPathView:
@@ -85,6 +97,8 @@ class CompiledPathTests(unittest.TestCase):
             'z8quality/src/hooks.S': b'/* star fixture */\n',
             'z8quality/icons/fixture.png': b'fake png fixture\n',
             'z8patch/src/shared.S': b'/* shared fixture */\n',
+            'z8shuttersound/src/firmware.c': b'/* unity shutter sound fixture */\n',
+            'z8shuttersound/firmware/adapter.c': b'/* vendored mark2 fixture */\n',
             'z8videoorientation/src/hooks.S': b'/* orientation fixture */\n',
             'z8videoorientation/patcher.py': b'# orientation patcher fixture\n',
         }
@@ -106,6 +120,9 @@ class CompiledPathTests(unittest.TestCase):
             # The C-unit source scan (compiled.source_files) iterates the
             # z8precapture top level only, so the precapture-menu fixture
             # below z8precapture/menu/ is not part of the precapture profile.
+            # The shutter sound unit is one unity source that includes the
+            # vendored mark2 sources: its scan reads the two folders src and
+            # firmware flat, and the fixture holds one file in each.
             flat_only = name == 'precapture'
             self.profiles[name] = {
                 'source_sha256': {key: hashlib.sha256(raw).hexdigest()
@@ -209,12 +226,15 @@ class CompiledPathTests(unittest.TestCase):
                         finally:
                             path.write_bytes(self.code[name])
 
-    def test_release_code_files_add_exactly_the_shutter_sound_unit(self):
+    def test_release_code_files_are_exactly_the_compiled_units(self):
+        # The shutter sound unit is a SPECS unit like the others, so the code
+        # allowlist of the Release toolkit is the resource set of compiled.json.
         units = json.loads((ROOT / 'resources/compiled.json').read_text(encoding='utf-8'))['units']
         pin = json.loads((ROOT / 'resources/shuttersound.json').read_text(encoding='utf-8'))
-        self.assertIn('resources/shuttersound.bin', CODE_FILES)
-        self.assertEqual(set(CODE_FILES) - {u['resource'] for u in units.values()}, {'resources/shuttersound.bin'})
-        self.assertEqual(len(CODE_FILES), len(units) + 1)
+        self.assertTrue('shuttersound' in units, 'compiled.json has no shuttersound entry')
+        self.assertEqual(units['shuttersound']['resource'], 'resources/shuttersound.bin')
+        self.assertEqual(set(CODE_FILES), {u['resource'] for u in units.values()})
+        self.assertEqual(len(CODE_FILES), len(units))
         self.assertTrue({'bytes', 'sha256', 'filled_sha256'} <= set(pin),
                         'shuttersound.json must pin the unit recipe fields')
 
@@ -225,6 +245,53 @@ class CompiledPathTests(unittest.TestCase):
         for value in ('v0.3.0-r0', 'v0.3.0-r01', 'v0.3.0-r', 'v0.3.0-other'):
             with self.subTest(tag=value):
                 self.assertIsNone(re.fullmatch(TAG, value))
+
+
+class ShutterSoundPinTests(unittest.TestCase):
+    """The installed pin: three files in resources/ name one unit.
+
+    compiled.json pins the unit as it pins every other unit (bytes, sha256,
+    symbol table, source fingerprint, compiler). shuttersound.json is the
+    recipe that the build reads: the same unit as the linker emits it, with
+    its ten replay slots zero, and the hash of the unit with the slots filled.
+    shuttersound.bin holds the reviewed zero-slot bytes; the build fills the
+    slots from the user's own firmware image, so no original instruction word
+    is in the repository.
+    """
+
+    def setUp(self):
+        self.units = json.loads((ROOT / 'resources/compiled.json').read_text(encoding='utf-8'))['units']
+        self.unit = self.units['shuttersound']
+        self.recipe = json.loads((ROOT / 'resources/shuttersound.json').read_text(encoding='utf-8'))
+        self.symbols = {name: int(sym['va'], 16) for name, sym in self.unit['symbols'].items()}
+
+    def test_recipe_and_compiled_entry_name_one_unit(self):
+        for key in ('bytes', 'sha256', 'compiler'):
+            self.assertEqual(self.recipe[key], self.unit[key], key)
+        # The recipe table is the compiled symbol table as nm -n lines
+        # (address, type, name). The mapping symbols $x and $d stay out.
+        table = {row[2]: int(row[0], 16) for row in (line.split() for line in self.recipe['symbols'])}
+        self.assertEqual(table, {name: va for name, va in self.symbols.items() if not name.startswith('$')})
+
+    @NEEDS_SHUTTER_UNIT
+    def test_prebuilt_bytes_are_the_pinned_unit(self):
+        raw = SHUTTER_UNIT.read_bytes()
+        self.assertEqual((len(raw), hashlib.sha256(raw).hexdigest()),
+                         (self.unit['bytes'], self.unit['sha256']))
+
+    @NEEDS_SHUTTER_UNIT
+    def test_unit_sits_in_its_cave_with_zero_slots(self):
+        raw = SHUTTER_UNIT.read_bytes()
+        # The entry stub is the first word of the cave, and the unit ends
+        # where the read-only table windows start.
+        self.assertEqual(self.symbols['m2_notice_slot'], SHUTTER_CAVE)
+        self.assertLessEqual(len(raw), SHUTTER_LIMIT - SHUTTER_CAVE)
+        # Every slot that the freeze tool fills is zero in the shipped unit.
+        slots = sorted(name for name in self.symbols if name.startswith('displaced_'))
+        self.assertEqual(slots, sorted('displaced_' + name for name in DISPLACED))
+        for name in slots:
+            at = self.symbols[name] - SHUTTER_CAVE
+            self.assertEqual(raw[at:at + 4], bytes(4), name)
 
 
 @unittest.skipUnless(GIT and (ROOT / VENDOR_LOCK).is_file(), 'needs git and the vendored SP snapshot')
