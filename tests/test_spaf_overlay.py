@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Guard: the SP overlay layers onto a five-group base with preimage audits.
+"""Guard: the SP overlay layers onto a six-group base with preimage audits.
 
 The fixture is synthetic: a zero payload that carries each non-discarded
 write's stock preimage, plus the planted fake return word the Task 3
 re-pointing step looks for, so the test needs no firmware image while still
-exercising the real vendor JSON and binaries.  The two negative paths prove
-the overlay refuses a stale span preimage, and refuses the identity
-double-write when the span discard list is bypassed.  Runs anywhere with
-plain python3; needs no capstone or unicorn.
+exercising the real vendor JSON and binaries.  The base also carries the two
+things the six-group base adds inside the overlay's audit scope: the private
+BSS size word of the shutter sound unit state in the boot prefix, and the
+unit's back-jump at the chain entry.  The negative paths prove the overlay
+refuses a stale span preimage, refuses the identity double-write when the
+span discard list is bypassed, refuses a boot prefix byte changed outside the
+BSS size word, refuses another value in that word, and refuses a base without
+the unit's back-jump.  Runs anywhere with plain python3; needs no capstone or
+unicorn.
 """
 import struct
 import sys
@@ -35,6 +40,13 @@ ARENA_OFF, ARENA_LEN = 0x84000, 7600
 RET_VA = 0x40F3E790        # the instruction after the NFP Q3 hook site
 RETURN_WORD_OFF = 0x55000  # the planted fake return word's file offset
 SCAN_RANGE = (0x50000, 0x60000)  # stands in for the real NFP recipe regions
+# The chain entry of spec 4.2.3 and the two things the six-group base writes
+# that the overlay audits: the shutter sound unit's back-jump at the chain
+# entry (one word inside the unit window), and the private BSS size word of
+# the native startup in the boot prefix.
+CHAIN_VA = 0x4032E134
+CAVE_POINTER_VA = 0x40985724  # the word after the label hook's replay slot
+BSS_SIZE_OFF, BSS_SIZE = 0x80E8, 0x2090000
 
 
 def encode_b(src: int, dst: int) -> bytes:
@@ -54,12 +66,14 @@ def decode_b(buf, va: int) -> int:
 
 
 def build_synth(vendor) -> tuple[bytes, bytes]:
-    """Build the synthetic five-group base and stock payload pair.
+    """Build the synthetic six-group base and stock payload pair.
 
     stock is a zero payload carrying every non-discarded write's stock
     preimage: hook `before` words, patch `old_hex` payloads and 0xEE-filled
-    span regions.  base copies stock with exactly one difference: the fake
-    NFP Q3 hook branch at the span preimage exception word.
+    span regions.  base copies stock with three differences: the fake NFP Q3
+    hook branch at the span preimage exception word, the private BSS size word
+    the shutter sound unit state needs, and the fake back-jump of the unit at
+    the chain entry.
     """
     stock = bytearray(PAYLOAD_LEN)
     for hook in vendor.hooks:
@@ -80,6 +94,9 @@ def build_synth(vendor) -> tuple[bytes, bytes]:
         stock[off:off + size] = b'\xee' * size
     base = bytearray(stock)
     base[HOOK_OFF:HOOK_OFF + 4] = encode_b(HOOK_VA, OPENGATE_TARGET)
+    base[BSS_SIZE_OFF:BSS_SIZE_OFF + 8] = struct.pack('<Q', BSS_SIZE)
+    cave_off = CAVE_POINTER_VA - BASE
+    base[cave_off:cave_off + 4] = encode_b(CAVE_POINTER_VA, CHAIN_VA)
     return bytes(base), bytes(stock)
 
 
@@ -97,6 +114,7 @@ def main():
     planted[RETURN_WORD_OFF:RETURN_WORD_OFF + 4] = encode_b(BASE + RETURN_WORD_OFF, RET_VA)
     base = bytes(planted)
     assert decode_b(base, HOOK_VA) == OPENGATE_TARGET, 'fixture hook word does not decode to its target'
+    assert decode_b(base, CAVE_POINTER_VA) == CHAIN_VA, 'fixture cave back-jump does not decode to the chain entry'
     image, report = apply(base, stock, v, unit_ranges=[SCAN_RANGE])
     assert report['spans_applied'] == 34 and report['hooks_applied'] == 32 and report['patches_applied'] == 19
     assert report['repoint']['R'] == BASE + RETURN_WORD_OFF
@@ -109,7 +127,13 @@ def main():
         'hooks': [0x4032E130],
         'patches': ['identity_runtime', 'identity_trailer', 'public_version'],
     }
-    assert image[:0x40000] == stock[:0x40000]
+    # Boot prefix: the overlay leaves it as the base had it, and the base
+    # differs from stock only in the BSS size word. The unit's back-jump stays.
+    assert image[:0x40000] == base[:0x40000]
+    assert image[:BSS_SIZE_OFF] == stock[:BSS_SIZE_OFF]
+    assert image[BSS_SIZE_OFF + 8:0x40000] == stock[BSS_SIZE_OFF + 8:0x40000]
+    assert struct.unpack_from('<Q', image, BSS_SIZE_OFF)[0] == BSS_SIZE
+    assert decode_b(image, CAVE_POINTER_VA) == CHAIN_VA, 'the unit back-jump at the chain entry is missing'
     assert bytes(image[CORE_OFF:CORE_OFF + CORE_LEN]) == v.core
     assert bytes(image[ARENA_OFF:ARENA_OFF + ARENA_LEN]) == v.arena
     for off, size in IDENTITY_POSITIONS:
@@ -134,6 +158,34 @@ def main():
         raise AssertionError('identity double-write accepted')
     except ValueError as e:
         assert 'identity' in str(e), 'rejected by the wrong assertion: %s' % e
+    # Negative path 3 (Review Focus 6): a boot prefix byte outside the BSS size
+    # word changed in the base must fail the boot prefix check.
+    broken = bytearray(base)
+    broken[BSS_SIZE_OFF - 8] ^= 1
+    try:
+        apply(bytes(broken), stock, v, unit_ranges=[SCAN_RANGE])
+        raise AssertionError('changed boot prefix accepted')
+    except ValueError as e:
+        assert 'boot prefix' in str(e), 'rejected by the wrong assertion: %s' % e
+    # Negative path 4: another value in the exempt BSS size word must fail too.
+    broken = bytearray(base)
+    broken[BSS_SIZE_OFF + 3] ^= 1
+    try:
+        apply(bytes(broken), stock, v, unit_ranges=[SCAN_RANGE])
+        raise AssertionError('wrong BSS size word accepted')
+    except ValueError as e:
+        assert 'BSS size word' in str(e), 'rejected by the wrong assertion: %s' % e
+    # Negative path 5: a base without the unit's back-jump leaves the span tail
+    # call as the only pointer at the chain entry; the safety scan must fail.
+    broken = bytearray(base)
+    cave_off = CAVE_POINTER_VA - BASE
+    broken[cave_off:cave_off + 4] = bytes(4)
+    try:
+        apply(bytes(broken), stock, v, unit_ranges=[SCAN_RANGE])
+        raise AssertionError('missing unit back-jump accepted')
+    except ValueError as e:
+        assert 'safety scan' in str(e) and 'exactly two' in str(e), \
+            'rejected by the wrong assertion: %s' % e
     print('test_spaf_overlay: PASS')
 
 

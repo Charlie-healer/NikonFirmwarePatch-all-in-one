@@ -57,6 +57,10 @@ def decode(raw):
 
 
 def verify_pair(original, candidate, features=None, *, expected_version=None, expected_tag=None):
+    """Verify the candidate package against the original.
+
+    features is None on the command line path: the groups are then detected from
+    their hook sites. Tests pass the selection explicitly."""
     # Trusted published data only: do not accept a candidate's own manifest as its specification.
     requested_features = features is not None
     source = json.loads((HERE / 'resources/input.json').read_text())
@@ -71,16 +75,19 @@ def verify_pair(original, candidate, features=None, *, expected_version=None, ex
     need(a[:112] == b[:112] and a[128:581844] == b[128:581844] and
          a[82389555:-16] == b[82389555:-16], 'Non-EG module or header changed')
     old, new = a[581844:82389555], b[581844:82389555]
-    order=('video-recording','log-colour','still-photo-tools','raw-precapture','video-orientation')
+    order=('video-recording','log-colour','still-photo-tools','raw-precapture','video-orientation',
+           'custom-shutter-sound')
     recipes=json.loads((HERE/'resources/combinations.json').read_text())
     need(recipes['schema']==2,'Unsupported recipe schema')
     profiles=recipes['profiles']
     if features is None:
         features=[]
-        for name,offset in [('video-recording',0x62E150),('log-colour',0xFBA508),('still-photo-tools',0x40EC8D24-0x40160000),('raw-precapture',0xE0FE90),('video-orientation',0xB8FD60)]:
+        for name,offset in [('video-recording',0x62E150),('log-colour',0xFBA508),('still-photo-tools',0x40EC8D24-0x40160000),('raw-precapture',0xE0FE90),('video-orientation',0xB8FD60),('custom-shutter-sound',0x40E3133C-0x40160000)]:
             if old[offset:offset+4]!=new[offset:offset+4]:features.append(name)
     need(features and len(features)==len(set(features)) and set(features)<=set(order),'Invalid feature selection')
     features=[f for f in order if f in features]
+    # The six groups are one product and the catalog holds that one profile.
+    need('+'.join(features) in profiles,'Selection is not the reviewed combination of all six groups: '+'+'.join(features))
     profile=profiles['+'.join(features)]
     identity=new[0x14EAA90:0x14EAA98]
     old_identity=old[0x14EAA90:0x14EAA98]
@@ -126,13 +133,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('original',type=Path)
     ap.add_argument('candidate',type=Path)
-    ap.add_argument('--features', nargs='+', choices=('video-recording','log-colour','still-photo-tools','raw-precapture','video-orientation'), help='Expected new features; otherwise detect changed entry hooks')
+    # No --features: the command line detects the groups from their hook sites.
     ap.add_argument('--version', help='Expected output version NN.NN; otherwise check identity consistency only')
     ap.add_argument('--tag', help='Expected output tag; requires --version; default p0 when --version is set')
     a = ap.parse_args()
     # Bound file reads before decoding.
     need(a.original.stat().st_size == a.candidate.stat().st_size == 99051117, 'Wrong file lengths')
-    print(json.dumps(verify_pair(a.original.read_bytes(),a.candidate.read_bytes(),a.features,
+    print(json.dumps(verify_pair(a.original.read_bytes(),a.candidate.read_bytes(),
                                 expected_version=a.version, expected_tag=a.tag),indent=2))
 
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Generate maintainer candidate recipes; independently validate before release."""
+"""Generate the maintainer candidate recipe; independently validate before release.
+
+The six feature groups are one product, so the catalog holds that one profile."""
 import argparse
-import itertools
 import re
 import json
 from pathlib import Path
@@ -27,23 +28,13 @@ def main():
     ap.add_argument('--output',type=Path,required=True)
     a=ap.parse_args()
     raw=a.stock.read_bytes();require_official_input(raw);package=Package(raw)
-    profiles={}
-    for bits in itertools.product((False,True),repeat=len(FEATURES)):
-        names=[f for f,on in zip(FEATURES,bits) if on]
-        if not names:continue
-        _,detail,rows=compose(package.eg,names,check_recipe=False)
-        key='+'.join(names)
-        profiles[key]=dict(id='z8-c311-groups-v1-'+''.join('1' if b else '0' for b in bits),features=names,patches=rows)
-        print(key,len(rows),flush=True)
-    catalog=[];lookup={}
-    for profile in profiles.values():
-        ids=[]
-        for row in profile['patches']:
-            key=json.dumps(row,sort_keys=True)
-            if key not in lookup:lookup[key]=len(catalog);catalog.append(row)
-            ids.append(lookup[key])
-        profile['patches']=ids
+    # The six groups build together or not at all (features.selected_features), so the
+    # catalog is the edit list of that one composition and the profile indexes it.
+    names=list(FEATURES);key='+'.join(names)
+    _,_,rows=compose(package.eg,names,check_recipe=False)
+    profiles={key:dict(id='z8-c311-groups-v2-'+'1'*len(names),features=names,patches=list(range(len(rows))))}
+    print(key,len(rows),flush=True)
     with a.output.open('x') as f:
-        f.write(format_catalog(dict(schema=2,scope='Pinned feature-byte recipes; independent validation and camera coverage are documented separately.',profiles=profiles,patches=catalog)))
+        f.write(format_catalog(dict(schema=2,scope='Pinned feature-byte recipes; independent validation and camera coverage are documented separately.',profiles=profiles,patches=rows)))
 
 if __name__=='__main__':main()

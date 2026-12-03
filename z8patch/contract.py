@@ -1,8 +1,11 @@
 """Independent structural checks, using fixed firmware facts and group semantics.
 
 No composer, assembler, linker or resource-generator imports; the only
-inputs are the two images, the feature list and (for the video-orientation unit
-bound) the frozen reviewed recipe resources/compiled.json.
+inputs are the two images, the feature list and, for the unit facts, the
+frozen reviewed recipes resources/compiled.json (the video-orientation unit
+bound, the custom-shutter-sound unit length and symbols) and
+resources/shuttersound.json (the hash of the custom-shutter-sound unit
+with its ten replay slots filled).
 
 The build-time address-coupling guards at the bottom are the
 machine-enforced form of the NikonFirmwarePatch
@@ -10,7 +13,7 @@ iron rules: unit sources stay pure code + pool (.org ban), emit-region
 bytes may only name registered unit entry symbols, and a unit's data
 stores must resolve outside the read-only cave.
 """
-import json, re, struct
+import hashlib, json, re, struct
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -170,6 +173,99 @@ def verify_contract(old,new,features):
         need(read(new,'<I',row_at+20)[0]==0x1327,'video-orientation row value sub-widget')
         orient_result=dict(cave=hex(cave),unit_end=hex(unit_end),events_window='0x40a09000-0x40a09580 (fixed cave sub-window)',state_window='0xa0281a800-0xa0281a900 (boot-copied data mirror, EG 0x4b25800)',row='0x315b',title_id=3250,value_widget='0x405121e4 (stock boolean widget; string-id path 0x403f645c retired)',sentinel='0x5A armed at first boot, mirror byte ships 0')
         need(end>=0x40A10000,'copy boundary covers the video-orientation cave')
+    shutter_result=None
+    if 'custom-shutter-sound' in features:
+        # Fixed facts of the custom shutter sound group. The unit sits in the cave
+        # 0x40981000-0x40990000, the three read-only tables follow it in their own
+        # pages. The unit length and the symbol addresses are fixed facts of the
+        # frozen compiled.json; the hashes of the unit are the reviewed
+        # shuttersound.json. No stock instruction word is written here: the ten
+        # replay slots are compared with the stock words of their own sites.
+        resources=Path(__file__).resolve().parents[1]/'resources'
+        pins=json.loads((resources/'compiled.json').read_text())['units']['shuttersound']
+        recipe=json.loads((resources/'shuttersound.json').read_text())
+        symbols={k:int(v['va'],16) for k,v in pins['symbols'].items()}
+        cave,tables_at,cave_end=0x40981000,0x40986000,0x40990000
+        rp_at,ep_at,cp_at=0x40986000,0x40987000,0x40988000
+        unit_end=cave+pins['bytes']
+        hooks=(('api',0x40E3133C),('pcm',0x40D23C4C),('flags',0x40F9C5CC),('terminal',0x40F9CDA0),
+               ('fast_timer',0x40F9CC64),('composite',0x40F9CFA4),('cxx_stop',0x40F9D00C),
+               ('notice_sync_end',0x40E35420),('notice_async_end',0x40E35590),('label',0x4032E130))
+        need(pins['bytes']==recipe['bytes'] and pins['sha256']==recipe['sha256'],'custom-shutter-sound unit pins agree')
+        need(not any(old[cave-base:cave_end-base]),'custom-shutter-sound cave free in stock')
+        need(cave<unit_end<=tables_at,'custom-shutter-sound unit ends before the read-only tables')
+        # The unit in the image is the reviewed unit: its ten replay slots hold the
+        # stock words of the sites they replaced, and with the slots zero it hashes
+        # to the zero-slot recipe.
+        placed=new[cave-base:unit_end-base]
+        need(hashlib.sha256(placed).hexdigest()==recipe['filled_sha256'],'custom-shutter-sound filled unit differs from the reviewed recipe')
+        zeroed=bytearray(placed)
+        for name,site in hooks:
+            at=symbols['displaced_'+name]-cave
+            need(placed[at:at+4]==old[site-base:site-base+4],'custom-shutter-sound replay slot '+name+' is the stock word of its site')
+            zeroed[at:at+4]=bytes(4)
+        need(hashlib.sha256(zeroed).hexdigest()==recipe['sha256'],'custom-shutter-sound unit differs from the reviewed recipe')
+        def reach(site,word,link=False):
+            need(word>>26==(0x25 if link else 0x05),f'custom-shutter-sound branch shape at {site:#x}')
+            delta=word&0x3FFFFFF
+            if delta&0x2000000:delta-=0x4000000
+            return site+delta*4
+        for name,site in hooks:
+            need(cave<=reach(site,read(new,'<I',site-base)[0])<unit_end,f'custom-shutter-sound {name} hook branch into the cave')
+        need(cave<=reach(0x405A5618,read(new,'<I',0x405A5618-base)[0],True)<unit_end,'custom-shutter-sound outer type text call into the cave')
+        # The callback vector of the unit names the 64 notice thunks, all inside the unit.
+        vector=symbols['callback_slots']
+        need(cave<=vector and vector+8*64<=unit_end,'custom-shutter-sound callback vector inside the unit')
+        need(all(cave<=v<unit_end for v in read(new,'<64Q',vector-base)),'custom-shutter-sound callback slots point into the unit')
+        # The type menu hands its three submit events and its refresh to the unit.
+        page_off=0xA02808000-0x4B13000                # RAM VA of the data mirror minus its EG offset
+        for at,stock_value in ((0x43D9EE68-base,0x405A5878),(0x43D9EE88-base,0x405A5878),
+                               (0x43D9EF28-base,0x405A5878),(0xA028ED100-page_off,0x405A57F4)):
+            need(read(old,'<Q',at)[0]==stock_value and cave<=read(new,'<Q',at)[0]<unit_end,
+                 'custom-shutter-sound type menu callback into the unit')
+        # Four MOVZ/MOVK words load the label classifier: only their immediates
+        # change, and the merged immediate moves from the stock address to the
+        # table window.
+        chain=[(read(new,'<I',at)[0],read(old,'<I',at)[0]) for at in range(0x403EE460-base,0x403EE470-base,4)]
+        need(all((after^before)&~0x1FFFE0==0 for after,before in chain),
+             'custom-shutter-sound label classifier words change the immediate only')
+        def loaded(which):
+            value=0
+            for pair in chain:
+                shift=(pair[which]>>21&3)*16
+                value=value&~(0xFFFF<<shift)|(pair[which]>>5&0xFFFF)<<shift
+            return value
+        need(loaded(1)==0x4320A3CC and loaded(0)==cp_at,'custom-shutter-sound label classifier words load the table window')
+        # Five sound page fields in the boot-copied data mirror: the rows and the
+        # event bindings point at the new tables, the page counts six rows and
+        # the list rectangle grows from 0x1E0 to 416.
+        page=0xA028CB040-page_off
+        need(read(old,'<QQH',page)==(0x43D64D94,0x43D64E70,5) and read(old,'<H',page+0x18)[0]==0x1E0
+             and read(old,'<H',page+0x20)[0]==0x1E0,'custom-shutter-sound sound page stock facts')
+        need(read(new,'<QQH',page)==(rp_at,ep_at,6) and read(new,'<H',page+0x18)[0]==416
+             and read(new,'<H',page+0x20)[0]==416,'custom-shutter-sound sound page fields')
+        # The three tables clone their stock records: the five stock rows plus the
+        # picker row (label 0xD00, item 0x7E20), 26 copies of the stock event
+        # binding, and the stock classifier plus 41 zero class bytes.
+        rp,ep,cp=rp_at-base,ep_at-base,cp_at-base
+        stock_rows,stock_events,stock_classes=0x43D64D94-base,0x43D64E70-base,0x4320A3CC-base
+        need(new[rp:rp+220]==old[stock_rows:stock_rows+220],'custom-shutter-sound sound rows keep the five stock rows')
+        sixth,fifth=new[rp+220:rp+264],new[rp+176:rp+220]
+        need(struct.unpack_from('<H',sixth,0)[0]==0xD00 and struct.unpack_from('<I',sixth,24)[0]==0x7E20
+             and sixth[2:24]==fifth[2:24] and sixth[28:]==fifth[28:],'custom-shutter-sound picker row clones the fifth row')
+        need(new[ep:ep+208]==old[stock_events:stock_events+8]*26,'custom-shutter-sound event bindings clone the stock binding')
+        need(new[cp:cp+0xC40]==old[stock_classes:stock_classes+0xC40] and not any(new[cp+0xC40:cp+0xC69]),
+             'custom-shutter-sound label classifier clones the stock classifier')
+        need(not any(new[unit_end-base:rp]) and not any(new[rp+264:ep]) and not any(new[ep+208:cp])
+             and not any(new[cp+0xC69:cave_end-base]),'custom-shutter-sound cave gaps stay stock zero')
+        # The private BSS of the native startup grows by 8192 bytes for the unit state.
+        need(read(old,'<Q',0x80E8)[0]==0x208E000 and read(new,'<Q',0x80E8)[0]==0x2090000,'custom-shutter-sound private BSS size word')
+        need(end>=cave_end,'copy boundary covers the custom-shutter-sound cave')
+        shutter_result=dict(cave=hex(cave),unit_end=hex(unit_end),unit_sha256=recipe['sha256'],
+                            filled_sha256=recipe['filled_sha256'],callback_slots=hex(vector),
+                            tables=dict(rp=[hex(rp_at),hex(rp_at+264)],ep=[hex(ep_at),hex(ep_at+208)],
+                                        cp=[hex(cp_at),hex(cp_at+0xC69)]),
+                            detection='0x40e3133c',bss_size='0x2090000')
     # v0.5.1, video recording only: the local movie output slot holds one 1280x848 NV12 frame, and both 4.1K 3:2
     # AF geometry calls enter the fix unit in the open-gate code tail. Without the group both stay stock.
     lo,hi=read(new,'<I',0x40CF4620-base)[0],read(new,'<I',0x40CF4630-base)[0]
@@ -181,7 +277,8 @@ def verify_contract(old,new,features):
         need((word>>26==0x25 and target==0x40968000) if framing else new[site-base:site-base+4]==old[site-base:site-base+4],
              '4.1K 3:2 AF geometry entry')
     return dict(status='PASS',video_menu=video,language_tables=36 if photo or video else 0,offsets_per_language=entries if photo or video else 3137,
-                exact_group_visibility=True,zero_state=True,loader_end=hex(end),**{"video-orientation":orient_result})
+                exact_group_visibility=True,zero_state=True,loader_end=hex(end),**{"video-orientation":orient_result},
+                **{"custom-shutter-sound":shutter_result})
 
 
 # ---- Build-time address-coupling guards ----

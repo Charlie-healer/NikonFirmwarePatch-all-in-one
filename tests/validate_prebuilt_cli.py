@@ -53,29 +53,31 @@ def main():
 
     try:
         with tempfile.TemporaryDirectory(prefix='nikon-prebuilt-cli-') as directory:
-            for label, features, version in (
-                    ('video-photo', ['video-recording', 'still-photo-tools'], '00.01'),
-                    ('all', list(FEATURES), args.all_version)):
-                check = json.loads(run(ROOT / 'patch.py', stock, '--features', *features, '--check'))
-                if check['status'] != 'COMPATIBLE':
-                    raise ValueError('Input compatibility check failed')
-                output = Path(directory) / label
-                run(ROOT / 'patch.py', stock, '--features', *features, '--version', version,
-                    '--tag', 'p0', '--output', output)
-                firmware = output / ('Z_8_' + version.replace('.', '') + '.bin')
-                verified_text = run(ROOT / 'verify.py', stock, firmware, '--features', *features,
-                                    '--version', version, '--tag', 'p0')
-                verified = json.loads(verified_text)
-                if verified['status'] != 'PASS':
-                    raise ValueError('Independent verification failed')
-                manifest = json.loads((output / 'manifest.json').read_text(encoding='utf-8'))
-                if manifest['output_sha256'] != digest(firmware):
-                    raise ValueError('Output readback mismatch')
-                if label == 'all' and args.all_sha256 and manifest['output_sha256'] != args.all_sha256:
-                    raise ValueError('Full-selection firmware differs from the supplied regression reference')
-                report['tests'].append({'name': label, 'features': features, 'identity': version + '.p0', 'status': 'PASS',
-                                        'bytes': firmware.stat().st_size,
-                                        'sha256': digest(firmware), 'independent_verification': 'PASS'})
+            # The six groups are the one selection. patch.py keeps --features until the
+            # single-product CLI lands; verify.py detects the groups on its own.
+            features, label, version = list(FEATURES), 'all', args.all_version
+            check = json.loads(run(ROOT / 'patch.py', stock, '--features', *features, '--check'))
+            if check['status'] != 'COMPATIBLE':
+                raise ValueError('Input compatibility check failed')
+            if check['features'] != features:
+                raise ValueError('Compatibility check did not name the six feature groups')
+            output = Path(directory) / label
+            run(ROOT / 'patch.py', stock, '--features', *features, '--version', version,
+                '--tag', 'p0', '--output', output)
+            firmware = output / ('Z_8_' + version.replace('.', '') + '.bin')
+            verified_text = run(ROOT / 'verify.py', stock, firmware,
+                                '--version', version, '--tag', 'p0')
+            verified = json.loads(verified_text)
+            if verified['status'] != 'PASS' or verified['features'] != sorted(features):
+                raise ValueError('Independent verification failed')
+            manifest = json.loads((output / 'manifest.json').read_text(encoding='utf-8'))
+            if manifest['output_sha256'] != digest(firmware):
+                raise ValueError('Output readback mismatch')
+            if args.all_sha256 and manifest['output_sha256'] != args.all_sha256:
+                raise ValueError('Full-selection firmware differs from the supplied regression reference')
+            report['tests'].append({'name': label, 'features': features, 'identity': version + '.p0', 'status': 'PASS',
+                                    'bytes': firmware.stat().st_size,
+                                    'sha256': digest(firmware), 'independent_verification': 'PASS'})
             if digest(stock) != expected['sha256']:
                 raise ValueError('Stock fixture changed')
         report.update(status='PASS', temporary_outputs_removed=True)

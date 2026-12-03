@@ -73,11 +73,11 @@ SCREENSHOTS.update({
 # Exact public colour-transform asset; never a general exemption for .cube inputs.
 PUBLIC_LUT = "luts/RWG_Log3G10_F_v1_65.cube"
 PUBLIC_LUT_SHA = "2862a0c6ee17f73d9e83fcee04a706413742b00d53bc538d224a6a70bb3f93da"
-# Reviewed frozen recipes for all five-group selections (unreleased refreeze on the
-# upstream v0.5.1 merge, with the open-gate fixes unit); a refreeze
-# must update this pin, so an unpinned recipes file falls back to the 512 KiB limit.
+# Reviewed frozen recipe of the six-group product (the one supported selection, with the
+# native shutter sound group in its cave); a refreeze must update this pin, so an unpinned
+# recipes file falls back to the 512 KiB limit.
 REVIEWED_RECIPES = "resources/combinations.json"
-REVIEWED_RECIPES_SHA = "4b94e65e8192b68bbd97902efeb207989d12da86c949970a38dfdc9554a5d20f"
+REVIEWED_RECIPES_SHA = "9026aabf9beca5c8c25370aa001164217830206f817be54fc065e3747a1dcb4a"
 REVIEWED_RECIPES_BYTES = 1024 * 1024
 # Vendored SP v36-lite snapshot. The vendor/ tree is a reviewed input, not a
 # private record: a file there is released only when it equals the size and the
@@ -213,10 +213,11 @@ def main():
         if public_lut:
             blocked = False
         if item.parts[:1] == ('vendor',):
+            # The verdict stands on its own: a vendor file is released only when the lock
+            # vouches for it, whether or not 'vendor' is in BLOCKED_PARTS.
             verdict = vendor_verdict(path, content, lock_rows)
-            if verdict == 'locked':
-                blocked = False
-            else:
+            blocked = verdict != 'locked'
+            if blocked:
                 reason = verdict
         reviewed_recipes = path == REVIEWED_RECIPES and hashlib.sha256(content).hexdigest() == REVIEWED_RECIPES_SHA
         if blocked:

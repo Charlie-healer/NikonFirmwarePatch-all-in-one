@@ -1,4 +1,4 @@
-"""Compose five feature groups against one exact original C3.11 payload."""
+"""Compose the six feature groups against one exact original C3.11 payload."""
 import binascii
 import json
 import re
@@ -11,14 +11,20 @@ from z8patch.contract import (assert_no_cross_region_pointers, assert_no_org_dir
                               registered_unit_entries)
 from z8patch.shared import Strings, VideoMenu, loader
 
-FEATURES = ('video-recording','log-colour','still-photo-tools','raw-precapture','video-orientation')
+FEATURES = ('video-recording','log-colour','still-photo-tools','raw-precapture','video-orientation',
+            'custom-shutter-sound')
 ROOT = Path(__file__).resolve().parent
 STOCK_SHA = 'f85e0138e2f5e660ece8560de62e0d12cb795e0e14983e50f20b61dce906c46c'
 
 
 def selected_features(features):
-    require(features and len(features)==len(set(features)) and set(features)<=set(FEATURES),
+    require(features and len(features)==len(set(features)),
             'Select one or more supported features, without duplicates')
+    unknown=[f for f in features if f not in FEATURES]
+    require(not unknown,'Unknown feature group: '+', '.join(map(repr,unknown))+'; supported: '+'+'.join(FEATURES))
+    # The six groups are one product. compose, build and compatibility all pass
+    # through here, so every other selection stops with this one message.
+    require(set(features)==set(FEATURES),'Only the full selection is supported: '+'+'.join(FEATURES))
     return [f for f in FEATURES if f in features]
 
 
@@ -32,7 +38,9 @@ def compatibility(eg, features):
 
 
 def compose(eg, features, compiler='clang', code_source='prebuilt', *, check_recipe=True):
-    """Feature edits only. Maintainer recipe generation is explicit and separate."""
+    """Feature edits only. Maintainer recipe generation is explicit and separate.
+
+    features is the six groups together; selected_features refuses anything else."""
     chosen = selected_features(features)
     require(len(eg)==81807711 and sha(eg)==STOCK_SHA, 'Incompatible input: exact original C3.11 EG required')
     require(code_source in ('source','prebuilt'), 'Select prebuilt or source')
@@ -174,12 +182,19 @@ def compose(eg, features, compiler='clang', code_source='prebuilt', *, check_rec
         m=detail['video-orientation']['menu']
         menu.add(int(m['item'],16),bytes.fromhex(m['row_hex']),int(m['row_table'],16))
         merge('video-orientation',part);callbacks['video-orientation']=entries['orient_refresh_hook']
+    if 'custom-shutter-sound' in chosen:
+        from z8shuttersound.patcher import build_main
+        code,meta=load('shuttersound',code_source,compiler)
+        entries={k:int(v['va'],16) for k,v in meta['symbols'].items()}
+        record('shuttersound',len(code),entries)
+        build_main(eg,bytearray(code),entries,img,detail)
     detail['strings']=strings.emit(img)
     if callbacks:
         code,entries=unit('shared')
         detail['menu']=menu.emit(img,modules,code,entries,callbacks)
     else:detail['menu']=None
-    detail['loader']=loader(img,modules + (['still-photo-tools'] if photo else []))
+    detail['loader']=loader(img,modules + (['still-photo-tools'] if photo else [])
+                            + (['custom-shutter-sound'] if 'custom-shutter-sound' in chosen else []))
     # Pointer sweep: with every edit in place, emit-region qwords outside the unit
     # spans may only name registered unit entry symbols.
     assert_no_cross_region_pointers(img.edits, placements)

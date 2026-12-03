@@ -119,6 +119,40 @@ def _clang():
     local = ROOT.parent / 'tools' / 'llvm-19.1.7' / 'bin' / 'clang'
     return str(local) if local.is_file() else None
 
+_STOCK = {}
+
+
+def stock_eg():
+    """Module 2 of the stock firmware fixture; skips the calling test without it."""
+    from z8prores.package import Package
+    if 'eg' not in _STOCK:
+        if not FIRMWARE.is_file():
+            raise unittest.SkipTest('stock firmware fixture not present: %s' % FIRMWARE)
+        _STOCK['eg'] = Package(FIRMWARE.read_bytes()).eg
+    return _STOCK['eg']
+
+
+def compose_all(check_recipe):
+    """Compose the six feature groups of the stock fixture in prebuilt mode.
+
+    features.py accepts the six groups together only, so the tests that used to
+    compose video-orientation alone read the full composition. The units are
+    the reviewed prebuilt bytes: the local clang cannot reproduce the upstream
+    units pinned with Apple clang. One composition is built per recipe mode and
+    shared by the tests. Returns (stock eg, img, detail, rows); skips the
+    calling test without the fixture or the prebuilt unit resources.
+    """
+    import json
+    import features
+    if check_recipe not in _STOCK:
+        eg = stock_eg()
+        units = json.loads((ROOT / 'resources/compiled.json').read_text())['units']
+        missing = [pin['resource'] for pin in units.values() if not (ROOT / pin['resource']).is_file()]
+        if missing:
+            raise unittest.SkipTest('prebuilt unit resources not present: %s' % ', '.join(missing))
+        _STOCK[check_recipe] = (eg,) + features.compose(eg, list(features.FEATURES), check_recipe=check_recipe)
+    return _STOCK[check_recipe]
+
 # Nine 32-bit big-endian 16.16 words per matrix, in file order:
 # a b u / c d v / x y w.  Reference byte sequences from the calibration above.
 IDENTITY = bytes.fromhex(
@@ -1189,49 +1223,50 @@ class EventsWindowTests(unittest.TestCase):
         """The shared transition-pointer emit names ORIENT_EVENTS_AT (the one
         external frozen row that carries the table address)."""
         import struct as _struct
-        import features
         from z8patch.shared import VIDEO_EVENTS
-        from z8prores.package import Package
-        if not FIRMWARE.is_file():
-            self.skipTest('stock firmware fixture not present: %s' % FIRMWARE)
-        compiler = _clang()
-        if not compiler:
-            self.skipTest('no clang for the aarch64 unit build')
-        eg = Package(FIRMWARE.read_bytes()).eg
-        img, detail, rows = features.compose(eg, ['video-orientation'], compiler,
-                                             'source', check_recipe=False)
+        _, img, detail, _ = compose_all(check_recipe=False)
         items = [int(i, 16) for i in detail['menu']['items']]
         at = VIDEO_EVENTS - EG_BASE + 8 * items.index(0x315B)
         self.assertEqual(_struct.unpack_from('<Q', img.new, at)[0], ORIENT_EVENTS_AT)
 
 
-class NonOrientationCombinationFreezeTests(unittest.TestCase):
-    """Regrouped non-video-orientation combinations keep their frozen recipes byte-exact.
+class SixGroupRecipeTests(unittest.TestCase):
+    """The six feature groups build together and match the single frozen recipe.
 
     The selections that load the Apple-clang-reviewed C units (raw-precapture's
     precapture, still-photo-tools' pixelshift pair) do not reproduce under
-    LLVM 19.1.7, so this suite exercises the locally reproducible regrouped
-    ones with check_recipe=True; the full 31-leg validator covers every
-    selection against the reviewed prebuilt binaries.
+    LLVM 19.1.7, so this suite reads the reviewed prebuilt bytes. The six groups
+    are one product: features.selected_features refuses every other selection,
+    the regrouped combinations this class used to freeze included.
     """
 
-    REPRODUCIBLE_COMBOS = (['video-recording'], ['log-colour'],
-                           ['video-recording', 'log-colour'])
+    REFUSED_SELECTIONS = (['video-orientation'], ['video-recording'], ['log-colour'],
+                          ['video-recording', 'log-colour'])
 
-    def test_regrouped_combinations_match_frozen_recipes(self):
+    def test_subset_selections_refused(self):
+        """compose, build and compatibility refuse a subset before they read the image."""
+        import re
         import features
-        from z8prores.package import Package
-        if not FIRMWARE.is_file():
-            self.skipTest('stock firmware fixture not present: %s' % FIRMWARE)
-        compiler = _clang()
-        if not compiler:
-            self.skipTest('no clang for the aarch64 unit build')
-        eg = Package(FIRMWARE.read_bytes()).eg
-        for names in self.REPRODUCIBLE_COMBOS:
+        self.assertEqual(len(features.FEATURES), 6)
+        message = re.escape('Only the full selection is supported: ' + '+'.join(features.FEATURES))
+        selections = list(self.REFUSED_SELECTIONS) + [list(features.FEATURES[:-1]), [features.FEATURES[-1]]]
+        for names in selections:
             with self.subTest(features='+'.join(names)):
-                _, _, rows = features.compose(eg, names, compiler, 'source',
-                                              check_recipe=True)
-                self.assertGreater(len(rows), 0)
+                with self.assertRaisesRegex(ValueError, message):
+                    features.selected_features(names)
+                for entry in (lambda: features.compose(None, names),
+                              lambda: features.build(None, '00.00', 't0', names),
+                              lambda: features.compatibility(None, names)):
+                    with self.assertRaisesRegex(ValueError, message):
+                        entry()
+
+    def test_full_composition_matches_frozen_recipe(self):
+        """The six-group composition equals the one frozen recipe, video orientation in it."""
+        _, _, detail, rows = compose_all(check_recipe=True)
+        self.assertGreater(len(rows), 0)
+        self.assertIn('custom-shutter-sound', detail)
+        purposes = [r['purpose'] for r in rows]
+        self.assertTrue(any('movie tkhd matrix copy' in p for p in purposes))
 
 
 class ReservationCensusTests(unittest.TestCase):
@@ -1289,44 +1324,37 @@ class ReservationCensusTests(unittest.TestCase):
 
 
 class IntegrationTests(unittest.TestCase):
-    """End-to-end composition of the video-orientation feature group.
+    """End-to-end composition of the six feature groups, read for video orientation.
 
-    Full features.compose of the video-orientation-only selection in source mode:
-    the five-group FEATURES tuple, the shared five-slot CONFIG with mask 8,
-    the 0x315B row inserted immediately before the image-area row, the
-    state window bytes (constants, zero latch/sentinel, 0xA5 magic) in the
-    boot-copied data mirror segment, and the loader boundary covering the
-    video-orientation cave.  Needs the stock firmware fixture and an aarch64 clang;
-    skipped otherwise like the other build legs.
+    Full features.compose of the six groups in prebuilt mode (the one selection
+    features.py accepts): the six-group FEATURES tuple, the shared five-slot
+    CONFIG with mask 15, the 0x315B row inserted immediately before the
+    image-area row, the state window bytes (constants, zero latch/sentinel,
+    0xA5 magic) in the boot-copied data mirror segment, and the loader boundary
+    covering the video-orientation cave.  Needs the stock firmware fixture and
+    the prebuilt unit resources; skips otherwise like the other build legs.
     """
 
-    def _compose(self, check_recipe):
-        import features
-        from z8prores.package import Package
-        if not FIRMWARE.is_file():
-            self.skipTest('stock firmware fixture not present: %s' % FIRMWARE)
-        compiler = _clang()
-        if not compiler:
-            self.skipTest('no clang for the aarch64 unit build')
-        eg = Package(FIRMWARE.read_bytes()).eg
-        return features.compose(eg, ['video-orientation'], compiler, 'source',
-                                check_recipe=check_recipe)
-
-    def test_orientation_only_composition(self):
+    def test_orientation_in_the_full_composition(self):
         import struct
         from z8videoorientation import patcher
-        img, detail, rows = self._compose(check_recipe=False)
-        self.assertEqual(detail['menu']['mask'], 8)
-        self.assertEqual(detail['menu']['count'], 45)
+        img, detail, rows = compose_all(check_recipe=False)[1:]
+        # The composition is the six-group one: the custom shutter sound facts
+        # exist only when the sixth group is in.
+        self.assertIn('custom-shutter-sound', detail)
+        self.assertEqual(detail['menu']['mask'], 15)
+        self.assertEqual(detail['menu']['count'], 46)
         items = [int(i, 16) for i in detail['menu']['items']]
         self.assertEqual(items[items.index(0x30A6) - 1], patcher.ROW_ITEM)
         config = next(e for e in img.edits
                       if e['purpose'] == 'shared feature mask and row callbacks')
-        self.assertEqual(struct.unpack_from('<II', config['new']), (8, 0))
+        self.assertEqual(struct.unpack_from('<II', config['new']), (15, 0))
         self.assertEqual(len(config['new']), 48)   # five callback slots
         slots = struct.unpack_from('<5Q', config['new'], 8)
-        self.assertEqual(slots[:4], (0, 0, 0, 0))
-        refresh = int(detail['menu']['callbacks']['video-orientation'], 16)
+        callbacks = detail['menu']['callbacks']
+        self.assertEqual(slots[:4], tuple(int(callbacks[k], 16) for k in ('prores', 'h265', 'anamorphic', 'log')))
+        self.assertTrue(all(slots[:4]), 'the four upstream callbacks are all present')
+        refresh = int(callbacks['video-orientation'], 16)
         self.assertEqual(slots[4], refresh)
         # Fresh-boot state fill: the five labels live in the data mirror
         # window; the sticky latch and first-boot sentinel mirror bytes
@@ -1374,8 +1402,8 @@ class IntegrationTests(unittest.TestCase):
         self.assertTrue(any('movie add-track entry' in p for p in purposes))
 
     def test_orientation_recipe_frozen(self):
-        """The video-orientation-only composition matches the frozen recipe."""
-        _, _, rows = self._compose(check_recipe=True)
+        """The six-group composition with video orientation matches the frozen recipe."""
+        rows = compose_all(check_recipe=True)[3]
         self.assertGreater(len(rows), 0)
 
 
@@ -1383,31 +1411,25 @@ class ContractPinTests(unittest.TestCase):
     """Review item: the fifth-slot stock-zero build gate.
 
     The unfrozen shared unit runs an unconditional five-slot callback ring
-    reading CONFIG+0x28 (0x40980F28) even in four-group builds, where the
-    fifth slot keeps its stock bytes; a nonzero stock byte there would be
-    blr'd as a callback.  The contract pins the stock fact at build time
-    instead of leaving it to manual verification.
+    reading CONFIG+0x28 (0x40980F28); in the former subset builds the fifth
+    slot kept its stock bytes, and a nonzero stock byte there would be blr'd
+    as a callback.  The six-group build fills the slot, and the contract still
+    pins the stock fact at build time instead of leaving it to manual
+    verification.
     """
 
     def test_fifth_slot_stock_zero_pin(self):
-        from features import compose
-        from z8prores.package import Package
+        import features
         from z8patch.contract import verify_contract
-        if not FIRMWARE.is_file():
-            self.skipTest('stock firmware fixture not present: %s' % FIRMWARE)
-        compiler = _clang()
-        if not compiler:
-            self.skipTest('no clang for the aarch64 unit build')
-        old = Package(FIRMWARE.read_bytes()).eg
-        img, _, _ = compose(old, ['video-orientation'], compiler, 'source',
-                            check_recipe=False)
+        old, img, _, _ = compose_all(check_recipe=False)
+        chosen = list(features.FEATURES)
         new = bytes(img.new)
-        contract = verify_contract(old, new, ['video-orientation'])
+        contract = verify_contract(old, new, chosen)
         self.assertEqual(contract['status'], 'PASS')
         doctored = bytearray(old)
         doctored[0x40980F28 - 0x40160000] = 1
         with self.assertRaisesRegex(ValueError, 'fifth callback slot stock zero'):
-            verify_contract(bytes(doctored), new, ['video-orientation'])
+            verify_contract(bytes(doctored), new, chosen)
 
 
 class BuildTimeGuardTests(unittest.TestCase):
@@ -1840,36 +1862,20 @@ class BuildTimeGuardTests(unittest.TestCase):
     def test_state_window_magic_doctored(self):
         """C: corrupting the fresh-boot magic byte in the built image must
         fail the composition contract."""
-        from features import compose
-        from z8prores.package import Package
+        import features
         from z8patch.contract import verify_contract
-        if not FIRMWARE.is_file():
-            self.skipTest('stock firmware fixture not present: %s' % FIRMWARE)
-        compiler = _clang()
-        if not compiler:
-            self.skipTest('no clang for the aarch64 unit build')
-        old = Package(FIRMWARE.read_bytes()).eg
-        img, _, _ = compose(old, ['video-orientation'], compiler, 'source',
-                            check_recipe=False)
+        old, img, _, _ = compose_all(check_recipe=False)
         doctored = bytearray(img.new)
         doctored[ORIENT_STATE_IMG_OFF + ORIENT_MAGIC_OFF] ^= 1
         with self.assertRaisesRegex(ValueError, 'state window magic byte'):
-            verify_contract(old, bytes(doctored), ['video-orientation'])
+            verify_contract(old, bytes(doctored), list(features.FEATURES))
 
     def test_state_window_literal_doctored(self):
         """C: replacing the state-window base literal in the unit pool must
         fail the composition contract."""
-        from features import compose
-        from z8prores.package import Package
+        import features
         from z8patch.contract import verify_contract
-        if not FIRMWARE.is_file():
-            self.skipTest('stock firmware fixture not present: %s' % FIRMWARE)
-        compiler = _clang()
-        if not compiler:
-            self.skipTest('no clang for the aarch64 unit build')
-        old = Package(FIRMWARE.read_bytes()).eg
-        img, _, _ = compose(old, ['video-orientation'], compiler, 'source',
-                            check_recipe=False)
+        old, img, _, _ = compose_all(check_recipe=False)
         doctored = bytearray(img.new)
         unit = doctored[CAVE_BASE - EG_BASE:CAVE_BASE - EG_BASE + 664]
         needle = struct.pack('<Q', ORIENT_STATE_VA)
@@ -1878,7 +1884,7 @@ class BuildTimeGuardTests(unittest.TestCase):
         doctored[CAVE_BASE - EG_BASE + at:CAVE_BASE - EG_BASE + at + 8] = \
             struct.pack('<Q', 0xDEAD0000DEAD0000)
         with self.assertRaisesRegex(ValueError, 'state window literal in the unit'):
-            verify_contract(old, bytes(doctored), ['video-orientation'])
+            verify_contract(old, bytes(doctored), list(features.FEATURES))
 
     def test_compose_path_mounts_the_build_guards(self):
         """A2: the compose path itself must run the build-time guards -- a
@@ -1889,14 +1895,8 @@ class BuildTimeGuardTests(unittest.TestCase):
         import tempfile
         import features
         import z8videoorientation.patcher as orient_patcher
-        from z8prores.package import Package
-        from features import compose
-        if not FIRMWARE.is_file():
-            self.skipTest('stock firmware fixture not present: %s' % FIRMWARE)
-        compiler = _clang()
-        if not compiler:
-            self.skipTest('no clang for the aarch64 unit build')
-        old = Package(FIRMWARE.read_bytes()).eg
+        old = stock_eg()
+        chosen = list(features.FEATURES)
         # .org-scan leg: a doctored entry in the declared source list must make
         # the full compose path raise (the scan mount consumes the list).
         with tempfile.TemporaryDirectory() as folder:
@@ -1908,8 +1908,7 @@ class BuildTimeGuardTests(unittest.TestCase):
             try:
                 with self.assertRaisesRegex(ValueError,
                                             r'doctored\.S.*banned \.org'):
-                    compose(old, ['video-orientation'], compiler, 'source',
-                            check_recipe=False)
+                    features.compose(old, chosen, check_recipe=False)
             finally:
                 features.unit_asm_sources = real_sources
         # Pointer-sweep leg: an injected emit-region edit at a stock-zero cave-tail
@@ -1926,8 +1925,7 @@ class BuildTimeGuardTests(unittest.TestCase):
         orient_patcher.build_main = doctored_build
         try:
             with self.assertRaisesRegex(ValueError, 'not a registered entry'):
-                compose(old, ['video-orientation'], compiler, 'source',
-                        check_recipe=False)
+                features.compose(old, chosen, check_recipe=False)
         finally:
             orient_patcher.build_main = real_build
         # Store-census leg: the video-orientation build must run the store census on the
@@ -1942,8 +1940,7 @@ class BuildTimeGuardTests(unittest.TestCase):
 
         orient_patcher.assert_no_cave_store_targets = counting_census
         try:
-            compose(old, ['video-orientation'], compiler, 'source',
-                    check_recipe=False)
+            features.compose(old, chosen, check_recipe=False)
             self.assertEqual(calls, [(CAVE_BASE, (CAVE_BASE, CAVE_LIMIT))])
         finally:
             orient_patcher.assert_no_cave_store_targets = real_census
