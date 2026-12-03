@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fetch or verify the vendored SP v36-lite snapshot against the committed hash lock."""
 import argparse
+import os
 import sys
 import tempfile
 import urllib.request
@@ -24,6 +25,20 @@ def download(name):
         raise ValueError('could not fetch %s: %s' % (url, e)) from e
 
 
+def _install(source, target):
+    """Copy one staged file onto its target atomically: temp file, then os.replace."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=str(target.parent), prefix=target.name + '-',
+                                     suffix='.part', delete=False) as handle:
+        handle.write(source.read_bytes())
+        temp = Path(handle.name)
+    try:
+        os.replace(temp, target)
+    except OSError:
+        temp.unlink(missing_ok=True)
+        raise
+
+
 def fetch():
     """Download every locked file to a temp dir, verify all digests, only then install."""
     metadata = read_lock(ROOT)
@@ -39,9 +54,8 @@ def fetch():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(payload)
         for name in metadata['files']:
-            target = vendor_dir(ROOT) / checked_path(name)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes((staged / name).read_bytes())
+            # One path expression (checked_path) for staging and install alike.
+            _install(staged / checked_path(name), vendor_dir(ROOT) / checked_path(name))
     return len(metadata['files'])
 
 

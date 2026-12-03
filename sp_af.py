@@ -83,6 +83,9 @@ def verify_spaf(original, candidate, version, tag):
         image, overlay_report = overlay.apply(base_eg[:-2], package.eg[:-2], vendor,
                                               overlay.unit_ranges(ROOT))
         eg_sp = bytes(image) + struct.pack('>H', binascii.crc_hqx(bytes(image), 0))
+        # Hardcoded code_source='prebuilt' is sound here: z8shuttersound/builder.py's
+        # source mode rejects any unit that differs from the reviewed
+        # resources/shuttersound.json, so source and prebuilt builds stack identical bytes.
         expected, sound_report = stack.stack(package.eg, eg_sp, keep=Path(tmp) / 'build',
                                             code_source='prebuilt')
     require(eg == expected, 'Stacked EG differs from the independent rebuild')
@@ -231,5 +234,5 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except (ValueError, OSError, ImportError, EOFError) as e:
+    except (ValueError, OSError, ImportError, EOFError, AssertionError, KeyError) as e:
         raise SystemExit('ERROR: ' + str(e))
