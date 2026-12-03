@@ -51,7 +51,7 @@
 
 新增三件：
 
-- vendor/SP-z8-spd-v36lite/：SP v36-lite 快照。data 目录五个文件中三个 JSON（patches-lite.json、af0447-spans-lite.json、core-lite-hooks.json）加 LICENSE、NOTICE 进 git；两个二进制（core_lite.bin、arena_v35.bin）按本仓库 *.bin 惯例不进 git，配 vendor/SP-z8-spd-v36lite.lock.json 哈希锁（进 git，锁全部十个文件，锁值一律实算），另配 tools/prepare_sp_af_vendor.py 拉取校验脚本。照 refs/Fenestra-Z8-C311-source 的 vendor 先例。
+- vendor/SP-z8-spd-v36lite/：SP v36-lite 快照。data 目录五个文件中三个 JSON（patches-lite.json、af0447-spans-lite.json、core-lite-hooks.json）加 LICENSE、NOTICE 进 git；两个二进制（core_lite.bin、arena_v35.bin）按本仓库 *.bin 惯例不进 git，配 vendor/SP-z8-spd-v36lite.lock.json 哈希锁（进 git，锁上述七个文件，锁值一律实算），另配 tools/prepare_sp_af_vendor.py 拉取校验脚本。照 refs/Fenestra-Z8-C311-source 的 vendor 先例。
 - z8spaf/：叠加构建器。vendor.py 管快照加载与哈希校验，overlay.py 执行第 4.3 节第 3 步。
 - sp_af.py：顶层 CLI。
 
