@@ -385,5 +385,18 @@ class ShuttersoundFreezeTests(unittest.TestCase):
                              self.recipe['record_layouts'])
 
 
+class BranchTargetTests(unittest.TestCase):
+    """branch_target is the shape check's BL decoder: imm26 counts words and is signed."""
+
+    def test_forward_backward_and_self(self):
+        at = 0x40E31304
+        # The stock api call: BL +14 words lands on the hook site 0x40E3133C.
+        self.assertEqual(builder.branch_target(0x9400000E, at), 0x40E3133C)
+        # BL -2 words. An unsigned imm26 would decode this to a far higher address.
+        self.assertEqual(builder.branch_target(0x97FFFFFE, at), at - 8)
+        self.assertEqual(builder.branch_target(0x14000000, at), at)
+        self.assertEqual(builder.branch_target(0x14000001, at), at + 4)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

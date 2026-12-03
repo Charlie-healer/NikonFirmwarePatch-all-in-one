@@ -2,6 +2,7 @@
 """Check index content without printing potential credential values."""
 import argparse
 import hashlib
+import json
 import pathlib
 import re
 import subprocess
@@ -78,6 +79,13 @@ PUBLIC_LUT_SHA = "2862a0c6ee17f73d9e83fcee04a706413742b00d53bc538d224a6a70bb3f93
 REVIEWED_RECIPES = "resources/combinations.json"
 REVIEWED_RECIPES_SHA = "4b94e65e8192b68bbd97902efeb207989d12da86c949970a38dfdc9554a5d20f"
 REVIEWED_RECIPES_BYTES = 1024 * 1024
+# Vendored SP v36-lite snapshot. The vendor/ tree is a reviewed input, not a
+# private record: a file there is released only when it equals the size and the
+# hash that vendor/SP-z8-spd-v36lite.lock.json records, and the lock itself only
+# when it equals this pin. A vendor file that is altered, or that the lock does
+# not list, stays rejected.
+VENDOR_LOCK = "vendor/SP-z8-spd-v36lite.lock.json"
+VENDOR_LOCK_SHA = "003662ae8991b6bbf0efa1a9ce931b45b34eaf928f480b67100c34a63082113f"
 
 def plain_png(data):
     """Accept small screenshots with valid chunks and no embedded metadata."""
@@ -130,6 +138,36 @@ def git(*args, data=None):
                           stderr=subprocess.PIPE, check=True).stdout
 
 
+def index_content(path):
+    """The staged bytes of one tracked path, or None when the index has no entry for it."""
+    raw = git('cat-file', '--batch', data=b':'+path.encode()+b'\n')
+    header, _, body = raw.partition(b'\n')
+    if header.endswith(b' missing'):
+        return None
+    return body[:int(header.rsplit(b' ', 1)[1])]
+
+
+def vendor_verdict(path, content, lock_rows):
+    """Judge one path under vendor/: 'locked', or the reason that refuses it.
+
+    lock_rows is the files table of the lock when the lock equals its pin, and
+    None otherwise: without a trusted lock no vendor file is released.
+    """
+    if path == VENDOR_LOCK:
+        if hashlib.sha256(content).hexdigest() == VENDOR_LOCK_SHA:
+            return 'locked'
+        return 'vendor lock differs from the reviewed pin'
+    if lock_rows is None:
+        return 'no reviewed vendor lock, so no vendor file is released'
+    prefix = VENDOR_LOCK[:-len('.lock.json')] + '/'
+    row = lock_rows.get(path[len(prefix):]) if path.startswith(prefix) else None
+    if row is None:
+        return 'vendor file is not in the lock'
+    if len(content) != row['bytes'] or hashlib.sha256(content).hexdigest() != row['sha256']:
+        return 'vendor file differs from the lock'
+    return 'locked'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
@@ -146,6 +184,12 @@ def main():
     total = 0
     issues = []
     largest = ('', 0)
+    # The vendor lock is read from the index in both modes, so that a staged
+    # vendor file is judged against the lock it would be committed with. A lock
+    # that differs from its pin releases nothing under vendor/.
+    lock = index_content(VENDOR_LOCK)
+    lock_pinned = lock is not None and hashlib.sha256(lock).hexdigest() == VENDOR_LOCK_SHA
+    lock_rows = json.loads(lock)['files'] if lock_pinned else None
     for name in names:
         end = raw.index(b'\n', position)
         header = raw[position:end].rsplit(b' ', 2)
@@ -164,12 +208,19 @@ def main():
         blocked = item.suffix.lower() in BLOCKED_SUFFIXES or any(p in BLOCKED_PARTS for p in item.parts)
         blocked |= item.name in {'.DS_Store', '.env', 'credentials.json', 'secrets.json'}
         blocked |= item.name.startswith('.env.') and item.name != '.env.example'
+        reason = 'excluded input, private record, or runtime path'
         public_lut = path == PUBLIC_LUT and hashlib.sha256(content).hexdigest() == PUBLIC_LUT_SHA
         if public_lut:
             blocked = False
+        if item.parts[:1] == ('vendor',):
+            verdict = vendor_verdict(path, content, lock_rows)
+            if verdict == 'locked':
+                blocked = False
+            else:
+                reason = verdict
         reviewed_recipes = path == REVIEWED_RECIPES and hashlib.sha256(content).hexdigest() == REVIEWED_RECIPES_SHA
         if blocked:
-            issues.append((path, 'excluded input, private record, or runtime path'))
+            issues.append((path, reason))
         limit = 8 * 1024 * 1024 if public_lut else (REVIEWED_RECIPES_BYTES if reviewed_recipes else MAX_BYTES)
         if size > limit:
             issues.append((path, f'file exceeds the {limit // 1024} KiB source-resource limit'))
