@@ -370,7 +370,9 @@ def test_features_flag_removed(self):
 
 def test_keep_artifacts(self):
     # --keep 目录含 payload.bin/symbols.txt/record-layouts.txt；
-    # symbols.txt 首行匹配 nm -n 三列格式（地址 制 类型 符号）
+    # symbols.txt 首行匹配 nm -n 三列格式（地址 制 类型 符号），
+    # 类型列接受 T/D/R/t 等真实字母与 `?`（shuttersound 钉表来自
+    # compile_unit，不报绑定类型，Ruling 见台账）
 ```
 
 - [ ] **Step 2: 运行确认失败**
