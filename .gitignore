@@ -45,3 +45,4 @@ secrets.json
 !/luts/RWG_Log3G10_F_v1_65.cube
 /macos/.build/
 /macos/.swiftpm/
+.worktrees/
