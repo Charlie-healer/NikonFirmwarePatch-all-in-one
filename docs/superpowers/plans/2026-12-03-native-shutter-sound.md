@@ -46,7 +46,7 @@
 
 **Interfaces:**
 - Produces: `SPECS['shuttersound'] = dict(source='z8shuttersound/src/firmware.c', flags=FLAGS+['-fno-pic','-march=armv8-a','-mno-outline-atomics','-DM2_CONFIRM_IMPORT=1','-DM2_CONFIRM_RETRY=1','-DM2_STAGED_CONFIRM=1'], cave=0x40981000, limit=0x40986000, entry='m2_notice_slot')`。后续任务用 `z8patch.compiled.compile_unit('shuttersound', compiler)` 与 `load('shuttersound', ...)` 访问它。
-- Produces: 单元符号集须含 `m2_notice_slot`（入口转发桩）、`m2_notice_slot_impl`、`hook_api` 等十组 hook 与 `displaced_*`、`notice_slot_0..63`、`callback_slots`、`mark2_discovery_submit`、`mark2_sound_refresh`、`mark2_outer_type_text`、`mark2_discovery_label`，以及 verify_integration 按名取用的 12 个符号（m2_notice_slot、m2_notice_retired、m2_composite、m2_cxx_stop、m2_flags、m2_restore_for_audio、mark2_outer_type_text、mark2_picker_label、m2_native_import、m2_native_import_buffered、buffered_read，以 verify_integration.py:8 的 SYMS 为准）。
+- Produces: 单元符号集须含 `m2_notice_slot`（入口转发桩）、`m2_notice_slot_impl`、`hook_api` 等十组 hook 与 `displaced_*`、`notice_slot_0..63`、`callback_slots`、`mark2_discovery_submit`、`mark2_sound_refresh`、`mark2_outer_type_text`、`mark2_discovery_label`，以及 verify_integration 按名取用的 12 个符号（m2_notice_slot、m2_notice_retired、m2_composite、m2_cxx_stop、m2_flags、m2_restore_for_audio、m2_bind_file、mark2_outer_type_text、mark2_picker_label、m2_native_import、m2_native_import_buffered、buffered_read，以 verify_integration.py:8 的 SYMS 为准）。
 
 - [ ] **Step 1: 写失败测试**
 
