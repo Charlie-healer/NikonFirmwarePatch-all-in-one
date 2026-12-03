@@ -41,7 +41,8 @@
 **Files:**
 - Create: `z8shuttersound/src/firmware.c`
 - Modify: `z8patch/compiled.py`（SPECS 字典加条目；`source_files()` 加 z8shuttersound/src 与 z8shuttersound/firmware 的枚举分支）
-- Test: `tests/test_shuttersound_unit.py`（新建）
+- Modify: `z8patch/linker.py`（对未定义且形如 original_<hex> 的符号按绝对地址解析，照 z8patch/asm.py:36-38 的先例；保留 ±128 MB 范围检查。实现者裁定 Ruling 3 从 T2 挪入：T1 的链接验收依赖它）
+- Test: `tests/test_shuttersound_unit.py`（新建，含 LinkerOriginalSymbolTests）
 
 **Interfaces:**
 - Produces: `SPECS['shuttersound'] = dict(source='z8shuttersound/src/firmware.c', flags=FLAGS+['-fno-pic','-march=armv8-a','-mno-outline-atomics','-DM2_CONFIRM_IMPORT=1','-DM2_CONFIRM_RETRY=1','-DM2_STAGED_CONFIRM=1'], cave=0x40981000, limit=0x40986000, entry='m2_notice_slot')`。后续任务用 `z8patch.compiled.compile_unit('shuttersound', compiler)` 与 `load('shuttersound', ...)` 访问它。
@@ -66,6 +67,10 @@ def test_unicorn_symbols_present(self):
 
 def test_source_has_no_org_and_pinned_label_constants(self):
     # firmware.c 源文本不含 .org；0xD00 与 0xD15 出现且与 spec 钉值一致
+
+def test_linker_resolves_original_symbols(self):
+    # 最小 .c：文件级 __asm__ 含 "b original_40e31340"，经 link() 链接后
+    # 该指令解码为到 0x40E31340 的直接分支；出 ±128 MB 的符号抛错
 ```
 
 - [ ] **Step 2: 运行确认失败**
@@ -75,7 +80,7 @@ Expected: FAIL（SPECS 无 shuttersound 条目，源文件不存在）。
 
 - [ ] **Step 3: 实现 firmware.c 与 SPECS 条目**
 
-firmware.c 按 spec 4.2 写 unity 包装。include 顺序 adapter.c（入口用 `#define m2_notice_slot m2_notice_slot_impl` 包裹，随后在文件级汇编的 .text.entry 里放 4 字节 `b m2_notice_slot_impl` 转发桩）、hooks 文件级 `__asm__` 块、picker.c（用 `#define file picker_file` 包裹，隔离与 profile_native.c 的 struct file 重名）、mark2_import.c、mark2_native_file.c、profile.c、profile_native.c、runtime.c。hooks 块的内容按 `z8shuttersound/builder.py:78-104` 的生成逻辑移植：十个回跳写 `b original_<hex>`（未定义符号，如 `b original_40e31340`，约定同 z8videoorientation/src/hooks.S:228）、十个回放槽写 `.inst 0`、64 个 notice_slot thunk、`.rodata.callbacks` 的 64 个 `.quad`、`mark2_discovery_label` 拦截。SPECS 条目按 Interfaces 块的值写入。`source_files()` 的指纹须覆盖 unity 源与 vendored firmware/ 全部文件。
+firmware.c 按 spec 4.2 写 unity 包装。include 顺序 adapter.c（入口用 `#define m2_notice_slot m2_notice_slot_impl` 包裹，随后在文件级汇编的 .text.entry 里放 4 字节 `b m2_notice_slot_impl` 转发桩）、hooks 文件级 `__asm__` 块、picker.c（用 `#define file picker_file` 包裹，隔离与 profile_native.c 的 struct file 重名）、mark2_import.c、mark2_native_file.c、profile.c、profile_native.c、runtime.c。hooks 块的内容按 `z8shuttersound/builder.py:78-104` 的生成逻辑移植：十个回跳写 `b original_<hex>`（未定义符号，如 `b original_40e31340`，约定同 z8videoorientation/src/hooks.S:228）、十个回放槽写 `.inst 0`、64 个 notice_slot thunk、`.rodata.callbacks` 的 64 个 `.quad`、`mark2_discovery_label` 拦截。z8patch/linker.py 在解析重定位时遇到未定义符号且名字匹配 original_[0-9a-f]+ 时，取其十六进制为绝对地址，走与分支重定位相同的距离检查。SPECS 条目按 Interfaces 块的值写入。`source_files()` 的指纹须覆盖 unity 源与 vendored firmware/ 全部文件。
 
 - [ ] **Step 4: 运行确认通过**
 
@@ -90,29 +95,24 @@ Expected: PASS（UNITS 未动，叠加产品未触碰）。
 - [ ] **Step 6: 提交**
 
 ```bash
-git add z8shuttersound/src/firmware.c z8patch/compiled.py tests/test_shuttersound_unit.py
-git commit -m "feat: compile the shutter sound unit as a native SPECS unit"
+git add z8shuttersound/src/firmware.c z8patch/compiled.py z8patch/linker.py tests/test_shuttersound_unit.py
+git commit -m "feat: the unity shutter sound unit and original-symbol resolution"
 ```
 
-### Task 2: linker 符号解析与冻结工具
+### Task 2: 冻结工具
 
 **Files:**
-- Modify: `z8patch/linker.py`（对未定义且形如 original_<hex> 的符号按绝对地址解析，照 z8patch/asm.py:36-38 的先例；保留 ±128 MB 范围检查）
 - Modify: `z8shuttersound/builder.py`（新增 freeze 路径；本任务不删旧函数，删除在 T3）
 - Modify: `tools/compile_units.py`（为请求 record layouts 的单元补 `-Xclang -fdump-record-layouts -fsyntax-only` 转储）
-- Test: `tests/test_shuttersound_unit.py`（追加 `LinkerOriginalSymbolTests` 与 `ShuttersoundFreezeTests`，后者需固件与编译器齐备）
+- Test: `tests/test_shuttersound_unit.py`（追加 `ShuttersoundFreezeTests`，需固件与编译器齐备）
 
 **Interfaces:**
 - Produces: `z8shuttersound/builder.py::freeze(compiler: str, stock_eg: bytes) -> dict`。返回 recipe dict，键与现有 resources/shuttersound.json 的 schema 一致：`bytes`、`sha256`（零槽版）、`filled_sha256`（回填版）、`compiler`、`symbols`（nm -n 文本）、`record_layouts`（转储文本）。T4 用它装钉。
-- Consumes: T1 的 SPECS 条目与 `original_<hex>` 回跳源。
+- Consumes: T1 的 SPECS 条目、已解析的 original_<hex> 回跳与入口转发。
 
 - [ ] **Step 1: 写失败测试**
 
 ```python
-def test_linker_resolves_original_symbols(self):
-    # 最小 .c：文件级 __asm__ 含 "b original_40e31340"，经 link() 链接后
-    # 该指令解码为到 0x40E31340 的直接分支；出 ±128 MB 的符号抛错
-
 def test_freeze_recipe_shape(self):
     recipe = builder.freeze(CLANG, stock_eg)
     self.assertEqual(set(recipe), {'bytes','sha256','filled_sha256','compiler','symbols','record_layouts'})
@@ -128,11 +128,11 @@ def test_record_layouts_cover_state_and_picker(self):
 - [ ] **Step 2: 运行确认失败**
 
 Run: `uv run --with capstone==5.0.7 python3 -B tests/test_shuttersound_unit.py`
-Expected: FAIL（linker 拒绝 original 符号；freeze 不存在）。固件缺失时先建 Global Constraints 里的软链。
+Expected: FAIL（freeze 不存在）。固件缺失时先建 Global Constraints 里的软链。
 
-- [ ] **Step 3: 实现 linker 解析与 freeze**
+- [ ] **Step 3: 实现 freeze**
 
-linker.py 在解析重定位时遇到未定义符号且名字匹配 original_[0-9a-f]+ 时，取其十六进制为绝对地址，走与分支重定位相同的距离检查。freeze 用 `z8patch.compiled.compile_unit('shuttersound', compiler)` 编译链接，断言 `.inst 0` 落位，从 stock_eg 读十个原厂字回填（位点形状断言沿用 builder.py:79 与 :149 的两条 BL 检查），计算两个 sha 与符号表，产出 record layouts 转储。不动 builder 旧的 build/pack 路径。
+freeze 用 `z8patch.compiled.compile_unit('shuttersound', compiler)` 编译链接，断言 `.inst 0` 落位，从 stock_eg 读十个原厂字回填（位点形状断言沿用 builder.py:79 与 :149 的两条 BL 检查），计算两个 sha 与符号表，产出 record layouts 转储。不动 builder 旧的 build/pack 路径。
 
 - [ ] **Step 4: 运行确认通过**
 
@@ -142,8 +142,8 @@ Expected: PASS。
 - [ ] **Step 5: 提交**
 
 ```bash
-git add z8patch/linker.py z8shuttersound/builder.py tools/compile_units.py tests/test_shuttersound_unit.py
-git commit -m "feat: original-symbol resolution in the c linker and the freeze tool"
+git add z8shuttersound/builder.py tools/compile_units.py tests/test_shuttersound_unit.py
+git commit -m "feat: the shutter sound freeze tool with record layouts"
 ```
 
 ### Task 3: 叠加产品退役与 SP 适配一阶段
