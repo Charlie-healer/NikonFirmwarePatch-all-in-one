@@ -4,7 +4,7 @@
 
 **Goal:** 把自定义快门声从叠加层改成 features.py 组合体系内的第六个原生功能组，六组全选成为唯一支持的组合。
 
-**Architecture:** 单元以 unity 翻译单元重编译进代码洞 0x40981000，零槽机制保留，25 条补丁与 3 张只读表全部转配方编辑，叠加器与旧 31 条配方退役。先在不动产品的情况下备好单元与钉定（T1 到 T4），再一次性翻转组合守卫并重冻结（T5、T6），最后接 CLI、unicorn、发布链与文档（T7 到 T10）。
+**Architecture:** 单元以 unity 翻译单元重编译进代码洞 0x40981000，零槽机制保留，25 条补丁与 3 张只读表全部转配方编辑，叠加器、macOS 应用与旧 31 条配方退役。先在不动产品的情况下备好单元与钉定（T1 到 T4），再一次性翻转组合守卫并重冻结（T5、T6），最后接 CLI、unicorn、发布链与文档（T7 到 T10）。
 
 **Tech Stack:** Python 3 + capstone 5.0.7 + unicorn 2.1.4（uv 管理）、LLVM 19.1.7（clang/ld.lld/llvm-nm/llvm-objcopy/llvm-objdump）、AArch64 裸机 C 与文件级汇编。
 
@@ -304,7 +304,7 @@ review_recipes.py 改单档案模式（只生成六组全选一条），跑出 c
 
 - [ ] **Step 4: verify 接线与测试改写**
 
-verify.py 与 verify_contract 固定事实段按 spec 4.4 的清单接入（洞零、单元 sha、filled sha、callback_slots 64 qword 指向单元内、十条钩子分支解码进洞、BSS 尺寸字、五条镜像编辑、三子窗、loader 地板不低于 0x40990000）。test_videoorientation 的两处子集配方测试改写为六组全选断言加子集拒绝负控。validate_prebuilt_cli 改六组全选。
+verify.py 与 verify_contract 固定事实段按 spec 4.4 的清单接入（洞零、单元 sha、filled sha、callback_slots 64 qword 指向单元内、十条钩子分支解码进洞、BSS 尺寸字、五条镜像编辑、三子窗、loader 地板不低于 0x40990000）。verify.py 删除 --features 参数，CLI 只走自动检测。test_videoorientation 的两处子集配方测试改写为六组全选断言加子集拒绝负控。validate_prebuilt_cli 改六组全选，调用不再传 --features。
 
 - [ ] **Step 5: 运行确认通过**
 
@@ -321,11 +321,11 @@ git commit -m "feat: the six-group all-on compose with the single frozen recipe"
 ### Task 7: patch.py CLI
 
 **Files:**
-- Modify: `patch.py`（删交互式组选择菜单；`--features` 必须等于全集合、默认全选；加 `--keep`）
+- Modify: `patch.py`（删交互式组选择菜单、`--features`、`--interactive`；加 `--keep`）
 - Test: `tests/test_patch_cli.py`（新建）
 
 **Interfaces:**
-- Produces: `python3 patch.py <stock> --version NN.NN --tag xx --output DIR` 直接构建六组全选产物；`--keep DIR` 落盘 payload.bin、symbols.txt、record-layouts.txt 三件。T8 的验证脚本消费这三件。
+- Produces: `python3 patch.py <stock> --version NN.NN --tag xx --output DIR` 直接构建六组全选产物，无参数特征选择。`--keep DIR` 落盘 payload.bin、symbols.txt、record-layouts.txt 三件。T8 的验证脚本消费这三件。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -334,8 +334,8 @@ def test_default_builds_all_six_without_interaction(self):
     # 子进程跑 patch.py（stdin 关闭），退出码 0，输出目录含
     # Z_8_0000.bin/manifest.json/SHA256SUMS.txt，模块 2 长度 81807711
 
-def test_subset_features_rejected_with_clear_message(self):
-    # --features video-recording 退出码非零，stderr 含「唯一支持的组合」
+def test_features_flag_removed(self):
+    # --features video-recording 退出码非零（argparse unrecognized arguments）
 
 def test_keep_artifacts(self):
     # --keep 目录含 payload.bin/symbols.txt/record-layouts.txt；
@@ -349,7 +349,7 @@ Expected: FAIL。
 
 - [ ] **Step 3: 实现 CLI 改造**
 
-删交互菜单；`--features` 校验等于 set(FEATURES)；`--keep` 从构建产物与钉定配方落盘三件（symbols.txt 用 nm -n 文本，record-layouts.txt 在 prebuilt 态取 resources/shuttersound.json）。
+删交互菜单、`--features`、`--interactive`（spec 4.7：应用移除后无调用方，validate_prebuilt_cli 已在 T6 停用该参数）；无参数即全选；`--keep` 从构建产物与钉定配方落盘三件（symbols.txt 用 nm -n 文本，record-layouts.txt 在 prebuilt 态取 resources/shuttersound.json）。
 
 - [ ] **Step 4: 运行确认通过**
 
@@ -360,7 +360,7 @@ Expected: PASS。
 
 ```bash
 git add patch.py tests/test_patch_cli.py
-git commit -m "feat: the single-product patch cli with keep artifacts"
+git commit -m "feat: the single-product patch cli without feature selection"
 ```
 
 ### Task 8: unicorn 重接
@@ -388,37 +388,39 @@ git add tests/validate_shuttersound.py
 git commit -m "test: rewire the unicorn shutter sound suites onto the native build"
 ```
 
-### Task 9: 发布链与外围
+### Task 9: macOS 应用移除与发布链
 
 **Files:**
-- Modify: `tools/build_release.py`（删 `--shutter-unit` 参数；shuttersound.bin 按普通单元资源读入；manifest schema 升 4，删 shuttersound_unit 段；git 跟踪文件核对名单同步）
-- Modify: `tools/check_release.py`（schema 4 校验；CODE_FILES 与 SOURCE_FILES 白名单定稿）
+- Delete: `macos/`（整目录，30 个文件）、`docs/macos-app.md`、`resources/gui-catalog.json`、`tests/validate_gui_catalog.py`、`docs/images/macos-app-*.png`（8 张）
+- Modify: `tools/check_release.py`（删 macos 与 gui-catalog 的 SOURCE_FILES 及截图归类；manifest schema 升 4，删 shuttersound_unit 段；CODE_FILES 与 SOURCE_FILES 白名单定稿）
+- Modify: `tools/check_repository.py`（SCREENSHOTS 集合去掉 8 张应用截图；REVIEWED_RECIPES_SHA 已在 T6 更新）
+- Modify: `tools/build_release.py`（删 `--shutter-unit` 参数；shuttersound.bin 按普通单元资源读入；manifest schema 升 4；git 跟踪文件核对名单同步）
 - Modify: `tests/validate_distribution.py`（CLI 特征列表加 custom-shutter-sound；schema-3 旧记录兼容路径保留并有测试）
-- Modify: `resources/gui-catalog.json`、`macos/Resources/Localizable.xcstrings`（第六组目录行与文案）
-- Test: `tests/validate_gui_catalog.py`、`tests/validate_distribution.py`
+- Modify: `docs/releases.md`（工具包构成去掉应用源码条款与「本 fork 不发布 Mac app」表述，改为应用已移除）、`CHANGELOG.md`（新增条目记录应用移除与本变更）
+- Test: `tests/validate_distribution.py`
 
 **Interfaces:**
-- Consumes: T6 的 FEATURES 六组。
-- Produces: 发布工具包与 manifest 的 schema-4 形态。
+- Consumes: T6 的 FEATURES 六组与单配方。
+- Produces: 无 macOS 应用的仓库与 schema-4 发布工具包。
 
-- [ ] **Step 1: 写失败测试**
+- [ ] **Step 1: 删除应用与目录链**
 
-validate_gui_catalog 要求 catalog 行与 FEATURES 同序同名（六行）。跑它确认 FAIL（catalog 只有五行）。
+删除 Files 块列出的全部文件。check_release 与 check_repository 的清单同步删条目（check_release 有约 30 处 macos 路径引用）。保留 .github/workflows/host-checks.yml 的 macos-latest 矩阵（Python 宿主回归，与应用无关）。
 
-- [ ] **Step 2: 实现 catalog 与发布链改造**
+- [ ] **Step 2: 发布链改造**
 
-gui-catalog.json 加第六行（三语文案、includes、limits、guide 三到六步，文案自拟）；xcstrings 加对应条目；build_release/check_release 按 Interfaces 改造；validate_distribution 的旧归档兼容腿用合成 schema-3 记录测。
+build_release/check_release 按 Interfaces 改造（spec 4.5）；validate_distribution 的旧归档兼容腿用合成 schema-3 记录测（spec Review Focus 第 3 条）。
 
 - [ ] **Step 3: 运行确认通过**
 
-Run: `uv run --with capstone==5.0.7 python3 -B tests/validate_gui_catalog.py && uv run --with capstone==5.0.7 python3 -B tests/validate_distribution.py`
-Expected: PASS。
+Run: `uv run --with capstone==5.0.7 python3 -B tests/validate_distribution.py && uv run python3 tools/check_repository.py --all && uv run python3 tools/check_release.py --help`
+Expected: PASS（check_release 按仓库惯例以参数驱动，能列工具包内容即视为接线成功；完整发布校验在发布流程跑）。
 
 - [ ] **Step 4: 提交**
 
 ```bash
 git add -A
-git commit -m "feat: the schema-4 release chain with the six-group catalog"
+git commit -m "feat: remove the macos app and ship the schema-4 release chain"
 ```
 
 ### Task 10: 文档、全量验证与冒烟
@@ -432,11 +434,11 @@ git commit -m "feat: the schema-4 release chain with the six-group catalog"
 
 - [ ] **Step 1: 改写七份文档**
 
-feature-groups.md 与 README 改为六组、唯一组合、31 到 1 的口径；custom-shutter-sound.md 从叠加指南改成组指南；CHANGELOG 记录本变更；releases.md 更新 schema-4 发布流程；validation.md 预留新参考哈希段。
+feature-groups.md 与 README 改为六组、唯一组合、31 到 1 的口径，示例命令不再带 --features；custom-shutter-sound.md 从叠加指南改成组指南；CHANGELOG 补充本变更的完成记录；validation.md 预留新参考哈希段。releases.md 已在 T9 随应用移除更新，本任务复核。
 
 - [ ] **Step 2: 全量离线验证**
 
-Run: `uv run --with capstone==5.0.7 --with unicorn==2.1.4 python3 -B tests/validate_combinations.py && uv run --with capstone==5.0.7 --with unicorn==2.1.4 python3 -B tests/validate_shuttersound.py && uv run --with capstone==5.0.7 python3 -B tests/validate_prebuilt_cli.py && uv run --with capstone==5.0.7 python3 -B tests/validate_gui_catalog.py && uv run --with capstone==5.0.7 python3 -B tests/validate_distribution.py && uv run python3 tools/check_repository.py --all`
+Run: `uv run --with capstone==5.0.7 --with unicorn==2.1.4 python3 -B tests/validate_combinations.py && uv run --with capstone==5.0.7 --with unicorn==2.1.4 python3 -B tests/validate_shuttersound.py && uv run --with capstone==5.0.7 python3 -B tests/validate_prebuilt_cli.py && uv run --with capstone==5.0.7 python3 -B tests/validate_distribution.py && uv run python3 tools/check_repository.py --all`
 Expected: 全 PASS。
 
 - [ ] **Step 3: 记录参考哈希**

@@ -123,7 +123,7 @@ C（否决）compose 内部调用叠加器：调用方改变，产物形态不�
 
 - FEATURES 元组末尾加第六项 custom-shutter-sound。
 - 唯一支持的选择是六组全选。守卫放在 features.compose() 入口：选择不等于 set(FEATURES) 即拒绝，错误消息写明唯一支持的组合。features.build()、测试与维护者工具都经过这一处，子集请求得到明确拒绝而不是配方缺失报错。
-- patch.py 去掉交互式组选择菜单。--features 保留，但传参必须等于全集合，默认全选。--keep 落盘构建产物，与 sp_af.py 的既有参数一致，产物清单见 4.6。
+- patch.py 去掉交互式组选择菜单与 --features 参数。无参数调用即构建六组全选产物。--keep 落盘构建产物，与 sp_af.py 的既有参数一致，产物清单见 4.6。macOS 应用整体移除（用户 2026-12-03 决定，不再使用）；应用是 --features 的唯一实质调用方，移除后无调用方，见 4.7。
 - combinations.json 从 31 个档案变成 1 个，id 位串 111111，schema 不变。
 
 ### 4.2 单元改造
@@ -157,7 +157,7 @@ C（否决）compose 内部调用叠加器：调用方改变，产物形态不�
 - patcher 调 assert_no_cave_store_targets。单元全部存储目标解析到 0xA04B89000 族，在洞外。槽位乘法基址会被保守拒绝，预计一条白名单，附书面理由。
 - census 加一行 0x40981000..0x40990000。SPECS 单元不相交断言扩展到新单元。
 - loader() 加组地板 custom-shutter-sound 取 0x40990000，防御性。
-- verify.py：order 元组加名。探测点取 0x40E3133C，选组才变。argparse choices 更新。
+- verify.py：order 元组加名。探测点取 0x40E3133C，选组才变。删除 --features 参数，CLI 只走自动检测（更严格的独立路径）；程序化 verify_pair(features=...) 接口保留给测试。
 - verify_contract() 加该组固定事实段：洞区 stock 全零。单元 sha 等于零槽 pin。填充后 sha 等于 filled pin。callback_slots 64 个 qword 全指向单元跨度内。十条钩子分支解码进洞。BSS 尺寸字。五条镜像编辑。三个子窗写入。loader 地板不低于 0x40990000。
 
 ### 4.5 冻结与配方
@@ -172,7 +172,7 @@ C（否决）compose 内部调用叠加器：调用方改变，产物形态不�
 
 - tests/validate_combinations.py：一只构建腿（六组全选，prebuilt 与 source 两态）加请求式与探测式验证。负控四类：子集选择拒绝、单选快门声拒绝、旧组名拒绝（framing、video-quality、photo-tools 轮换）、未知名拒绝。单元 source 与 prebuilt 等价测试含 shuttersound。
 - tests/validate_shuttersound.py 的 32 选择叠加矩阵退役。unicorn verify_integration 27 项与 verify_staged 13 项保留。构建产物由 patch.py 的 --keep 落盘：payload.bin 为去 CRC 的模块载荷，symbols.txt 取钉定符号表并保持 nm -n 三列格式，record-layouts.txt 在 prebuilt 态取自 resources/shuttersound.json。三个产物保证 verify_integration 零行修改。
-- tests/validate_prebuilt_cli.py 改六组全选。
+- tests/validate_prebuilt_cli.py 改六组全选，调用不再传 --features。
 - tests/test_compiled_paths.py：UNITS 与 FOLDERS 加 shuttersound。CODE_FILES 算术重写。
 - tests/test_videoorientation.py：CENSUS 加一行。NonOrientationCombinationFreezeTests 与 test_orientation_recipe_frozen 改为对六组全选配方断言：配方含 orientation 编辑行，mask 与菜单条目数按全选值重写。子集选择改为拒绝负控。配方冻结覆盖收窄到唯一档案，由 validate_combinations 的 check_recipe 路径承担。
 - tests/test_shuttersound_ids.py 保留，区间断言不变。
@@ -182,6 +182,8 @@ C（否决）compose 内部调用叠加器：调用方改变，产物形态不�
 ### 4.7 退役清单
 
 - shutter_sound.py 与 z8shuttersound/stack.py 删除。
+- patch.py 的 --features 与 --interactive 删除，verify.py 的 --features 删除。
+- macOS 应用整体移除（用户 2026-12-03 决定，不再使用）：删除 macos/ 目录（30 个文件）、docs/macos-app.md、resources/gui-catalog.json、tests/validate_gui_catalog.py、docs/images/ 下 8 张应用截图。tools/check_release.py 与 tools/check_repository.py 的清单同步，docs/releases.md 的工具包说明去掉应用源码条款。.github/workflows/host-checks.yml 的 macos-latest 矩阵保留，它跑 Python 宿主回归，与应用无关。
 - z8shuttersound/builder.py 降级为维护者冻结工具：保留编译、零槽清零、配方生成、record-layouts 转储。删除追加、打包、RX、BSS 编辑路径。前像断言与槽回填逻辑移入 patcher。
 - 保留：z8shuttersound/firmware 九文件、source-provenance.json、resources/shuttersound.bin（转 SPECS 资源）、NOTICE。
 
@@ -191,9 +193,9 @@ C（否决）compose 内部调用叠加器：调用方改变，产物形态不�
 
 测试：tests/validate_combinations.py、tests/validate_shuttersound.py、tests/validate_prebuilt_cli.py、tests/test_compiled_paths.py、tests/test_videoorientation.py、tests/test_shuttersound_ids.py、tests/validate_distribution.py、tests/validate_gui_catalog.py、tools/check_repository.py、tools/check_release.py。
 
-退役：shutter_sound.py、z8shuttersound/stack.py。
+退役：shutter_sound.py、z8shuttersound/stack.py、macos/ 目录、docs/macos-app.md、resources/gui-catalog.json、tests/validate_gui_catalog.py、docs/images/macos-app-*.png（8 张）。
 
-文档与外围：docs/feature-groups.md、docs/custom-shutter-sound.md、README.md、CHANGELOG.md、NOTICE.md、docs/releases.md、docs/validation.md、resources/gui-catalog.json、macos/Resources/Localizable.xcstrings。
+文档与外围：docs/feature-groups.md、docs/custom-shutter-sound.md、README.md、CHANGELOG.md、NOTICE.md、docs/releases.md、docs/validation.md。
 
 ### 4.9 真机清单
 
@@ -210,7 +212,6 @@ C（否决）compose 内部调用叠加器：调用方改变，产物形态不�
 - 不做 63 种组合。不保留子集产品。
 - 不动共享字符串表与视频菜单机器。
 - 不吸收 SP。
-- macOS 应用的单一产物交互改造是后续任务。本变更只保证 gui-catalog 校验通过。
 
 ## 6. 反目标
 
