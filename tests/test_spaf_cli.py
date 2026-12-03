@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Guard: the sp_af CLI rejects malformed invocations without reading firmware bytes.
+
+Three negative paths run the real CLI as a subprocess: a malformed --version,
+an output directory that already exists, and a firmware file that does not
+exist.  The rejections must surface as patch.py-style SystemExit messages on
+stderr with a nonzero exit code, and must fire before anything is written.
+Zero firmware dependency: a sparse file of the exact package length stands in
+for the input, so the test runs anywhere with plain python3.
+"""
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+ROOT = Path(__file__).resolve().parents[1]
+CLI = ROOT / 'sp_af.py'
+PACKAGE_BYTES = 99051117
+
+
+def run(*args):
+    return subprocess.run([sys.executable, '-B', str(CLI), *args],
+                          capture_output=True, text=True)
+
+
+def reject(name, result, message):
+    assert result.returncode != 0, name + ': CLI exited 0'
+    assert result.stderr.startswith('ERROR: '), \
+        name + ': stderr lacks the ERROR prefix: ' + repr(result.stderr[:300])
+    assert message in result.stderr, \
+        name + ': stderr lacks ' + repr(message) + ': ' + repr(result.stderr[:300])
+    print(name + ': REJECTED (' + message + ')')
+
+
+def main():
+    with tempfile.TemporaryDirectory() as directory:
+        tmp = Path(directory)
+        # A sparse file of the exact package length stands in for the firmware;
+        # the rejections below fire before its bytes are ever read.
+        dummy = tmp / 'dummy.bin'
+        with dummy.open('wb') as f:
+            f.truncate(PACKAGE_BYTES)
+        fresh = [tmp / ('out%d' % i) for i in range(1, 5)]
+
+        # 1. Malformed version formats, rejected before the input is touched.
+        for out, bad in zip(fresh[:2], ('4.47', '04.4')):
+            reject('bad version ' + bad,
+                   run(str(tmp / 'no-such-firmware.bin'), '--version', bad,
+                       '--tag', 'a1', '--output', str(out)),
+                   'Version must be NN.NN')
+
+        # 2. Output directory that already exists.
+        existing = tmp / 'taken'
+        existing.mkdir()
+        reject('existing output',
+               run(str(dummy), '--version', '04.47', '--tag', 'a1',
+                   '--output', str(existing)),
+               'Output directory already exists')
+
+        # 3. Firmware file that does not exist.
+        reject('missing firmware',
+               run(str(tmp / 'no-such-firmware.bin'), '--version', '04.47',
+                   '--tag', 'a1', '--output', str(fresh[3])),
+               'Input must be a regular firmware file')
+
+        # Rejected runs must leave nothing behind.
+        leftovers = [p for p in fresh if p.exists()]
+        assert not leftovers, 'rejected run created output: %s' % leftovers
+    print('test_spaf_cli: PASS')
+
+
+if __name__ == '__main__':
+    main()
