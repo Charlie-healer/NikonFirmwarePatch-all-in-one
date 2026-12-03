@@ -26,7 +26,7 @@ The `z8shuttersound/` package is ported from [PIPA12344/z8-card-wav](https://git
 
 Local modifications: the picker label identifiers occupy 0xD00–0xD14, disjoint from this repository's feature string identifiers (guarded by `tests/test_shuttersound_ids.py`), and the confirmation/retry/staged-IO hardening is unconditional. The unit ships with all ten displaced-instruction slots zeroed; the slots are filled from the user's own firmware input at build time, so no original instruction words are distributed here. The unit recipe is pinned in `resources/shuttersound.json` and the reviewed prebuilt unit follows the Release toolkit policy.
 
-The upstream authors have not reviewed or endorsed this port. This repository's v0.4.1 four-group-plus-shutter-sound combinations passed complete on-camera verification with every feature enabled; the v0.5.1 regrouped build is pending its own on-camera verification.
+The upstream authors have not reviewed or endorsed this port. This repository's v0.4.1 four-group-plus-shutter-sound combinations passed complete on-camera verification with every feature enabled; the unreleased regrouped build is pending its own on-camera verification.
 
 ## Contributor acknowledgements
 

@@ -76,11 +76,11 @@ python -m pip install -r requirements.txt
 python patch.py Z_8_0311.bin --check
 ```
 
-以下命令使用工具包的默认预编译模式。直接从 Git 源码构建时，在构建命令末尾加 `--code-source source --compiler clang`；上游复用的十八份单元钉定于 Apple clang 21.0.0（clang-2100.1.1.101），本 fork 编译的三份单元钉定于 LLVM 19.1.7。其他编译器同样必须产生钉定的字节、符号与入口地址。缺少或损坏预编译单元时工具会停止。
+以下命令使用工具包的默认预编译模式。直接从 Git 源码构建时，在构建命令末尾加 `--code-source source --compiler clang`；上游复用的十八份单元钉定于 Apple clang 21.0.0（clang-2100.1.1.101），本 fork 编译的四份单元（shared 扩展、video-orientation、shuttersound、open-gate fixes）钉定于 LLVM 19.1.7。其他编译器同样必须产生钉定的字节、符号与入口地址。缺少或损坏预编译单元时工具会停止。
 
 ```sh
 # 单独构建视频录制组。
-python patch.py Z_8_0311.bin --features video-recording --version 04.08 --tag p0 --output build/video
+python patch.py Z_8_0311.bin --features video-recording --version 04.07 --tag p0 --output build/video
 
 # 全选五组，版本号用于标识本次输出。
 python patch.py Z_8_0311.bin --features video-recording log-colour still-photo-tools raw-precapture video-orientation --version 04.07 --tag p0 --output build/all
@@ -193,11 +193,11 @@ Check the input firmware.
 python patch.py Z_8_0311.bin --check
 ```
 
-The commands below use the toolkit’s default prebuilt mode. When building directly from Git source, append `--code-source source --compiler clang` to the build command. The eighteen units reused from upstream are pinned to Apple clang 21.0.0 (clang-2100.1.1.101); the three units compiled in this fork are pinned to LLVM 19.1.7. Any other compiler must reproduce the same pinned bytes, symbols and entry addresses. Missing or damaged prebuilt units stop the build.
+The commands below use the toolkit’s default prebuilt mode. When building directly from Git source, append `--code-source source --compiler clang` to the build command. The eighteen units reused from upstream are pinned to Apple clang 21.0.0 (clang-2100.1.1.101); the four units compiled in this fork (the shared extension, video-orientation, shuttersound and the open-gate fixes unit) are pinned to LLVM 19.1.7. Any other compiler must reproduce the same pinned bytes, symbols and entry addresses. Missing or damaged prebuilt units stop the build.
 
 ```sh
 # Build only the video recording group.
-python patch.py Z_8_0311.bin --features video-recording --version 04.08 --tag p0 --output build/video
+python patch.py Z_8_0311.bin --features video-recording --version 04.07 --tag p0 --output build/video
 
 # Build all five groups; the version identifies the output.
 python patch.py Z_8_0311.bin --features video-recording log-colour still-photo-tools raw-precapture video-orientation --version 04.07 --tag p0 --output build/all

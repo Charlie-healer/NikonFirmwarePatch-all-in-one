@@ -49,7 +49,7 @@
     "status": "PASS"
    }
   },
-  "note": "Rerun on the merged (upstream v0.5.1) basis: recipes refrozen first, then the full battery."
+  "note": "Rerun on the merged (upstream v0.5.1) basis: recipes refrozen first, then the full battery. The parallel --jobs form (default 16, ported from upstream v0.5.1) and the single-process form both ran green on 2026-12-03 with line-identical reports; 16 workers take about 94 s, one worker about 20 minutes."
  },
  "references": {
   "04.07.p0": {

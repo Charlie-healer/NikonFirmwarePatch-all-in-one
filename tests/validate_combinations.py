@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """All 31 feature selections and integrity failures using an external stock fixture."""
-import argparse,binascii,itertools,json,os,subprocess,sys,tempfile
+import argparse,binascii,concurrent.futures,itertools,json,os,subprocess,sys,tempfile
 from pathlib import Path
 sys.dont_write_bytecode=True
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
@@ -12,9 +12,42 @@ from verify import verify_pair
 def need(ok,message):
     if not ok:raise RuntimeError(message)
 
+# One stock package per process: workers decode it once in the initializer,
+# not per selection (each worker peaks near 1.5 GB).
+WORK={}
+def load_stock(path):
+    original=Path(path).read_bytes();WORK.update(original=original,pkg=Package(original))
+
+def check_selection(indexed):
+    """Build one selection, verify it by request and by detection, and refuse
+    the wrong-feature and the rotated legacy-name claims.  Returns the report
+    rows and, for the all-features selection, its payload pair for the
+    parent's shared negative controls."""
+    index,names=indexed
+    original,pkg=WORK['original'],WORK['pkg']
+    rows=[]
+    def reject(name,fn):
+        try:fn()
+        except (ValueError,KeyError):rows.append(dict(test=name,result='REJECTED'))
+        else:raise RuntimeError('Accepted negative control: '+name)
+    eg,meta=build(pkg.eg,'00.00','t0',names)
+    packet,_=pkg.replace_eg(eg,'eg2070_0000t0.bi')
+    verified=verify_pair(original,packet,names,expected_version='00.00',expected_tag='t0')
+    auto=verify_pair(original,packet)
+    need(set(auto['features'])==set(names) and not auto['requested_features_checked'],'Automatic detection')
+    need(meta['features']==names and verified['status']=='PASS','Selection mismatch')
+    rows.append(dict(test='+'.join(names),result='PASS',payload_sha256=sha(eg),package_sha256=sha(packet)))
+    wrong=[f for f in FEATURES if f not in names] or ['video-recording']
+    reject('+'.join(names)+' wrong feature claim',lambda:verify_pair(original,packet,wrong))
+    stale=('framing','video-quality','photo-tools')[index%3]
+    reject('+'.join(names)+' legacy name '+stale+' rejected',lambda:verify_pair(original,packet,[stale]))
+    return rows,((eg,packet) if names==list(FEATURES) else None)
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--stock',type=Path,required=True)
-    ap.add_argument('--report',type=Path,required=True);ap.add_argument('--compiler',default='/usr/bin/clang');a=ap.parse_args()
+    ap.add_argument('--report',type=Path,required=True);ap.add_argument('--compiler',default='/usr/bin/clang')
+    ap.add_argument('--jobs',type=int,default=min(16,os.cpu_count() or 1),help='selections checked in parallel; each worker peaks near 1.5 GB (measured plateau: 31 selections finish in 2 waves at 16 jobs, so more workers gain nothing)')
+    a=ap.parse_args();need(a.jobs>=1,'--jobs must be at least 1')
     need(not a.report.exists(),'Report exists')
     need(len(FEATURES)==5 and FEATURES[-1]=='video-orientation','Five feature groups with video-orientation last')
     original=a.stock.read_bytes();require_official_input(original);pkg=Package(original)
@@ -24,28 +57,27 @@ def main():
         except (ValueError,KeyError):rows.append(dict(test=name,result='REJECTED'))
         else:raise RuntimeError('Accepted negative control: '+name)
     try:
-        legacy=('framing','video-quality','photo-tools')
-        for index,bits in enumerate(itertools.product((False,True),repeat=len(FEATURES))):
-            names=[f for f,on in zip(FEATURES,bits) if on]
-            if not names:continue
-            eg,meta=build(pkg.eg,'00.00','t0',names)
-            packet,_=pkg.replace_eg(eg,'eg2070_0000t0.bi')
-            verified=verify_pair(original,packet,names,expected_version='00.00',expected_tag='t0')
-            auto=verify_pair(original,packet)
-            need(set(auto['features'])==set(names) and not auto['requested_features_checked'],'Automatic detection')
-            need(meta['features']==names and verified['status']=='PASS','Selection mismatch')
-            rows.append(dict(test='+'.join(names),result='PASS',payload_sha256=sha(eg),package_sha256=sha(packet)))
-            print('+'.join(names)+': PASS',flush=True)
-            wrong=[f for f in FEATURES if f not in names] or ['video-recording']
-            reject('+'.join(names)+' wrong feature claim',lambda:verify_pair(original,packet,wrong))
-            stale=legacy[index%3]
-            reject('+'.join(names)+' legacy name '+stale+' rejected',lambda:verify_pair(original,packet,[stale]))
+        selections=[(index,[f for f,on in zip(FEATURES,bits) if on])
+                    for index,bits in enumerate(itertools.product((False,True),repeat=len(FEATURES)))][1:]
+        pool=concurrent.futures.ProcessPoolExecutor(a.jobs,initializer=load_stock,initargs=(str(a.stock),)) if a.jobs>1 else None
+        eg=packet=None
+        try:
+            if pool is None:WORK.update(original=original,pkg=pkg);results=map(check_selection,selections)
+            else:results=pool.map(check_selection,selections)
+            # Results come back in selection order, so the report lists them as the serial loop did.
+            for indexed,(found,full) in zip(selections,results):
+                rows.extend(found);print('+'.join(indexed[1])+': PASS',flush=True)
+                if full:eg,packet=full
+        finally:
+            if pool is not None:pool.shutdown(cancel_futures=True)
+        need(eg is not None and packet is not None,'All-features selection missing')
         need(sum('video-orientation' in r['test'].split('+') for r in rows)==16,'video-orientation compositions exercised')
         # Source equivalence is scoped per unit: this fork intentionally ships reviewed
         # upstream bytes for units the local toolchain cannot reproduce. Units pinned with
         # the local compiler must reproduce exactly; byte-identical others verify; the rest
         # defer with their pinned compiler. The strict full-selection build runs only when
-        # nothing defers (single-compiler upstream behaviour).
+        # nothing defers (single-compiler upstream behaviour). Kept in the parent: it
+        # compiles every unit once, not once per worker.
         units=json.loads((ROOT/'resources/compiled.json').read_text())['units']
         version=subprocess.check_output([a.compiler,'--version'],text=True).splitlines()[0]
         verified={};deferred={}

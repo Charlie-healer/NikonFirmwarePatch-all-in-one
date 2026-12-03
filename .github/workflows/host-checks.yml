@@ -13,6 +13,10 @@ on:
       toolkit_sha256:
         description: 'SHA-256 from the release toolkit checksum file (required for firmware_smoke)'
         type: string
+      release_tag:
+        # fork release tag; no default: the fork has no published release yet, set it at release time
+        description: 'Fork release tag to download the toolkit from (required for firmware_smoke; set at release time)'
+        type: string
 
       regression_version:
         description: 'Five-group full-selection firmware version from the reference build (unreleased reference identity: 04.07.p0)'
@@ -75,6 +79,7 @@ jobs:
           REGRESSION_VERSION: ${{ inputs.regression_version }}
           REGRESSION_SHA256: ${{ inputs.regression_sha256 }}
           TOOLKIT_SHA256: ${{ inputs.toolkit_sha256 }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         shell: python
         run: |
           import hashlib, json, os, re, sys, urllib.request, zipfile
@@ -84,7 +89,9 @@ jobs:
           from tools.check_release import check_release
           work = Path(os.environ['RUNNER_TEMP']) / 'nikon-smoke'
           work.mkdir(exist_ok=False)
-          tag = 'v0.5.1'
+          tag = os.environ['RELEASE_TAG']
+          if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+(?:-(?:rc\.[1-9][0-9]*|r[1-9][0-9]*))?', tag):
+              raise ValueError('A fork release tag is required for the firmware smoke job; set release_tag at dispatch')
           prefix = 'NikonFirmwarePatch-' + tag
           filename = prefix + '-toolkit.zip'
           url = 'https://github.com/GoldJohnKing/NikonFirmwarePatch/releases/download/' + tag + '/' + filename

@@ -248,6 +248,12 @@ C_UNIT_ENTRY_CONTRACT = {
 # symbol table -- a stale or misspelled name fails loudly in
 # registered_unit_entries -- and the table only ADDS registered entries;
 # it never exempts any pointer from the cross-region sweep.
+# Deliberately NOT listed: the `direction` macro in z8opengate/fixes/hooks.S
+# also declares .global from a macro body (af_forward, af_inverse), but
+# z8opengate/fix_sites.py installs those hooks as word-sized branch edits,
+# and the cross-region sweep checks only 8-byte pointers, so no framing-fixes
+# entry needs registration; add it here only if a future patcher starts
+# writing qword pointers that name those symbols.
 ASM_UNIT_ENTRY_CONTRACT = {
     'opengate': ('im_cancel_hook', 'im_dial_hook', 'im_grid_hook',
                  'im_selected_hook'),

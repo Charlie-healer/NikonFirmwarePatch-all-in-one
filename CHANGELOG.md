@@ -24,7 +24,7 @@ v0.4.1 及更早的组名不能用于本版，当前 CLI 会拒绝，不会自�
 
 ### 验证状态
 
-仓库内的单元测试与全部 31 种组合的配方冻结已完成。离线全量验证、仿真冒烟与菜单回归、实机验证尚未完成，结论待回填，见[验证记录](docs/validation.md)。实机验证结论由用户补充，发布前更新。
+仓库内的单元测试与全部 31 种组合的配方冻结已完成；配方已在上游 v0.5.1 合并后再冻结（不含视频录制的 15 种组合与合并前逐字节一致），离线全量验证已于 2026-12-02 按新基线重跑通过。仿真冒烟与菜单回归、实机验证尚未完成，结论待回填，见[验证记录](docs/validation.md)。实机验证结论由用户补充，发布前更新。
 
 ### English
 
@@ -48,7 +48,7 @@ Names from v0.4.1 and earlier are rejected by the current CLI rather than substi
 
 **Validation status**
 
-The offline unit suites and the frozen recipes for all 31 combinations are complete. The full offline validation battery, the emulator smoke run with the menu regression, and the on-camera verification are not finished; their results are pending in the [validation record](docs/validation.md). The on-camera conclusions come from user verification and will be updated before the release.
+The offline unit suites and the refrozen recipes for all 31 combinations are complete; the recipes were refrozen after the upstream v0.5.1 merge (the 15 selections without video recording are byte-identical to before), and the full offline battery was rerun on the new basis and passed on 2026-12-02. The emulator smoke run with the menu regression and the on-camera verification are not finished; their results are pending in the [validation record](docs/validation.md). The on-camera conclusions come from user verification and will be updated before the release.
 
 ## [v0.5.1](https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/tag/v0.5.1) — N-RAW 3:2 修复 / N-RAW 3:2 fixes
 

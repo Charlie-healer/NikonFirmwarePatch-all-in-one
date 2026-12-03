@@ -53,7 +53,7 @@ python -B -m z8shuttersound.verify_staged <shutter-sound-build-dir>
 
 ## 验证范围
 
-**v0.5.1（当前版本）。** 仓库内单元测试通过，32 种选择矩阵的配方体系随重分组更新。离线全量验证（32 种选择全矩阵、源码/预构建等价、ARM 回归）与实机验证尚未完成，结论待回填，见[验证记录](validation.md)；实机结论由用户补充，发布前更新。
+**未发布版（基于上游 v0.5.1）。** 仓库内单元测试通过，32 种选择矩阵的配方体系随上游 v0.5.1 合并再冻结而更新；离线全量验证（32 种选择全矩阵、源码/预构建等价、ARM 回归）已于 2026-12-02 重跑通过。实机验证尚未完成，结论待回填，见[验证记录](validation.md)；实机结论由用户补充，发布前更新。
 
 **v0.4.1 的历史证据（旧组名五组）。** 32 种选择全矩阵构建+独立核验通过；ARM 27+13 回归通过；源码/预构建等价（LLVM 19.1.7）；四组功能与自定义快门声的全部功能组合完整实机验证通过。
 
@@ -69,4 +69,4 @@ Build with `python shutter_sound.py <stock> --features ... --version NN.NN --tag
 
 WAV requirements: RIFF WAV, uncompressed 16-bit LE PCM, 48 kHz stereo, longer than 0 and at most 1.5 s (PCM ≤ 288,000 bytes), container ≤ 524,288 bytes, ≤ 512 chunks, printable-ASCII filename ≤ 111 characters including `.wav`, placed in `CUSTOM_SOUND` at the card root (max 20 files). Playback restarts each frame and can be interrupted; C15 leads with up to 50 ms of audio, other Cxx up to 40 ms, and the remainder plays once after a burst stops. Up to 20 distinct contents are cached per power-on (288,000 bytes reserved each); read differences, copy-verification failures or audio BUSY never publish PCM or consume a permanent cache slot. Re-select after replacing a same-named WAV.
 
-Validation scope: **v0.5.1, the current release.** The repository unit suites pass and the 32-selection matrix follows the regrouped feature set. The full offline battery (the 32-selection matrix, source/prebuilt parity, the ARM regressions) and the on-camera verification are not finished; their results are pending in the [validation record](validation.md), and the on-camera conclusions come from user verification, to be updated before the release. **Historical v0.4.1 evidence, on the old five-group names: the 32-selection offline matrix, the 27+13 ARM regressions and source/prebuilt parity passed, and the four-group-plus-shutter-sound package passed complete on-camera verification.** The tool never writes a card or operates a camera; see `NOTICE.md` for the experimental-firmware risks.
+Validation scope: **unreleased version (built on upstream v0.5.1).** The repository unit suites pass and the 32-selection matrix follows the refrozen feature set after the upstream v0.5.1 merge; the full offline battery (the 32-selection matrix, source/prebuilt parity, the ARM regressions) was rerun and passed on 2026-12-02. The on-camera verification is not finished; its results are pending in the [validation record](validation.md), and the on-camera conclusions come from user verification, to be updated before the release. **Historical v0.4.1 evidence, on the old five-group names: the 32-selection offline matrix, the 27+13 ARM regressions and source/prebuilt parity passed, and the four-group-plus-shutter-sound package passed complete on-camera verification.** The tool never writes a card or operates a camera; see `NOTICE.md` for the experimental-firmware risks.

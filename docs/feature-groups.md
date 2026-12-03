@@ -22,7 +22,7 @@
 
 本 fork v0.4.1 与上游 v0.4.0 使用旧组名，对应关系如下：
 
-| 旧组名（v0.4.0／v0.4.1） | 当前组名（v0.5.1） |
+| 旧组名（v0.4.0／v0.4.1） | 当前组名（本版） |
 |---|---|
 | `framing`、`video-quality` | 合并为 `video-recording`，并新增 4.1K 3:2 |
 | `log-colour` | `log-colour`（不变） |
@@ -57,7 +57,7 @@ The custom shutter sound is not a build group; `shutter_sound.py` stacks it on a
 
 This fork's v0.4.1 and upstream v0.4.0 used the old names:
 
-| Old name (v0.4.0/v0.4.1) | Current name (v0.5.1) |
+| Old name (v0.4.0/v0.4.1) | Current name (this release) |
 |---|---|
 | `framing`, `video-quality` | merged into `video-recording`, with 4.1K 3:2 added |
 | `log-colour` | `log-colour` (unchanged) |
