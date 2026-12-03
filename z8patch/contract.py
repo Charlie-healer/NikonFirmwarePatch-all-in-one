@@ -236,6 +236,9 @@ C_UNIT_ENTRY_CONTRACT = {
                    'psm_modal_entry', 'psm_modal_exit', 'psm_modal_ok',
                    'psm_modal_refresh', 'psm_photo_entry', 'psm_photo_refresh'),
     'pixelshift-af': (),
+    # The shutter sound recipe points three submit-event qwords and one refresh
+    # qword of the type menu at these two unit entries.
+    'shuttersound': ('mark2_discovery_submit', 'mark2_sound_refresh'),
 }
 
 

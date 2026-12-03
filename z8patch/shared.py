@@ -137,6 +137,8 @@ class VideoMenu:
 def loader(img,features):
     floor=0x408BF8F0
     if 'framing' in features:floor=max(floor,0x40980000)
+    # custom-shutter-sound: the cave 0x40981000..0x40990000 (unit and three read-only tables; z8shuttersound/patcher.py)
+    if 'custom-shutter-sound' in features:floor=max(floor,0x40990000)
     if 'still-photo-tools' in features:floor=max(floor,0x40BA0000)
     if 'video-orientation' in features:floor=max(floor,0x40A10000)
     if 'video-quality' in features:floor=max(floor,0x40A42000)

@@ -1254,6 +1254,7 @@ class ReservationCensusTests(unittest.TestCase):
         (0x40970000, 0x40974000, 'anamorphic unit (SPECS asm_base/limit)'),
         (0x4097F000, 0x40980000, 'opengate AP state (zero-state contract window)'),
         (0x40980000, 0x40981000, 'shared bank/refresh code and CONFIG (z8patch/shared.py BANK/CONFIG, unit below 0x40980F00)'),
+        (0x40981000, 0x40990000, 'shuttersound unit window'),
         (0x40990000, 0x409D8000, 'pixelshift unit (SPECS cave/limit)'),
         (0x409D8000, 0x409DA000, 'pixelshift-af unit (SPECS cave/limit)'),
         (0x409F0000, 0x40A00000, 'precapture unit (SPECS cave/limit)'),
