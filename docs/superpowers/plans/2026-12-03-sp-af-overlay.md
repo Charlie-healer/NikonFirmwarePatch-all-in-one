@@ -157,11 +157,12 @@ git commit -m "feat: apply the SP overlay with preimage audits"
 
 **Files:**
 - Modify: `z8spaf/overlay.py`
+- Modify: `tests/test_spaf_overlay.py`（apply 签名扩展后同步其调用，保持全绿）
 - Test: `tests/test_spaf_repoint.py`
 
 **Interfaces:**
 - Consumes: Task 2 的 `apply`。
-- Produces: `apply(base, stock, vendor, unit_ranges: list[tuple[int, int]])`（签名扩展，`unit_ranges` 为 NFP 配方写入区文件偏移区间）；report 新增 `repoint`（含 T、R 两个地址）。另产出 `z8spaf.overlay.unit_ranges(root: Path) -> list[tuple[int, int]]`：读 `resources/combinations.json` 的全五组 profile（键 `video-recording+log-colour+still-photo-tools+raw-precapture+video-orientation`），展开其 patch 序号为 `(offset, offset+bytes)` 区间。
+- Produces: `apply(base, stock, vendor, unit_ranges: list[tuple[int, int]])`（签名扩展：`unit_ranges` 为必填参数，Task 2 的测试同步补传），`unit_ranges` 为 NFP 配方写入区文件偏移区间；report 新增 `repoint`（含 T、R 两个地址）。另产出 `z8spaf.overlay.unit_ranges(root: Path) -> list[tuple[int, int]]`：读 `resources/combinations.json` 的全五组 profile（键 `video-recording+log-colour+still-photo-tools+raw-precapture+video-orientation`），展开其 patch 序号为 `(offset, offset+bytes)` 区间。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -243,7 +244,7 @@ Expected: FAIL，`sp_af` 无法导入。
 - [ ] **Step 4: 跑测试确认通过（本地全流程）**
 
 Run: `uv run --with capstone==5.0.7 --with unicorn==2.1.4 python -B tests/validate_spaf.py`
-Expected: `validate_spaf: PASS` 加产物 SHA-256。此时在输出目录得到 Z_8_0447a1.bin。
+Expected: `validate_spaf: PASS` 加产物 SHA-256。此时在输出目录得到 Z_8_0447.bin（命名照 patch.py 惯例：Z_8_ 加去点版本号，不含 tag）。
 Run: `python -B tests/test_spaf_cli.py`
 Expected: `test_spaf_cli: PASS`
 
