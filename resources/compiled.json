@@ -1896,7 +1896,7 @@
         }
       },
       "source_sha256": {
-        "z8shuttersound/src/firmware.c": "69f0abd6ee34b764e4e1e07b2f9e8abe2751ec8cc66ee2c6da58e8c30f1fcd11",
+        "z8shuttersound/src/firmware.c": "5bd8e8bebb53de56df03b80e9fae33275825d3e56ca458934d35239090bd7127",
         "z8shuttersound/firmware/adapter.c": "150e8d980e148a80c948b41ffa17f72bde13ff600bed7c5396b5f81d33745499",
         "z8shuttersound/firmware/mark2_import.c": "335531920a498b57484652c3365df3e44b522c7e9b4c10ef6f097a6575a8dba1",
         "z8shuttersound/firmware/mark2_import.h": "17c00dba2836b61ba9eb9d1ec58668d25b38c59e64bfc1c2e9cd12fcc0aa612e",

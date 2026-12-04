@@ -28,7 +28,10 @@
    returns. Otherwise the hook runs its replay slot displaced_*: the stock
    instruction that the hook replaced at its stock site, then a jump back
    into the stock code. hook_api is the one exception: it calls its replay
-   slot, because the stock function must return to hook_api.
+   slot, because the stock function must return to hook_api. Five hooks have
+   no handled path and always run their replay slot: hook_pcm,
+   hook_composite, hook_cxx_stop, hook_notice_sync_end and
+   hook_notice_async_end.
 
    A replay slot holds zero here, because the repository carries no stock
    instruction bytes. The build refills the ten slots from the user's own
