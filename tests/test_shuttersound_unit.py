@@ -74,10 +74,11 @@ CONTINUE = dict(api=0x40E31340, pcm=0x40D23C50, flags=0x40F9C5D0, terminal=0x40F
                 fast_timer=0x40F9CC68, composite=0x40F9CFA8, cxx_stop=0x40F9D010,
                 notice_sync_end=0x40E35424, notice_async_end=0x40E35594, label=0x4032E134)
 # Symbols that verify_integration.py and verify_staged.py resolve by name (SYMS[...] and Lab.call('...')).
+# m2_import is the import boundary of the Lab: its entry must stay a call target of the unit.
 UNICORN_SYMBOLS = ('m2_notice_slot', 'm2_notice_retired', 'm2_composite', 'm2_cxx_stop',
                    'm2_flags', 'm2_restore_for_audio', 'mark2_outer_type_text',
-                   'mark2_picker_label', 'm2_native_import', 'm2_native_import_buffered',
-                   'buffered_read', 'm2_bind_file')
+                   'mark2_picker_label', 'm2_import', 'm2_native_import',
+                   'm2_native_import_buffered', 'buffered_read', 'm2_bind_file')
 # The Interfaces block of the plan: the entry stub and its target, the callback
 # vector, the unit entries that the recipe edits name, and the nine hook_*
 # labels (the tenth site, label, is mark2_discovery_label).

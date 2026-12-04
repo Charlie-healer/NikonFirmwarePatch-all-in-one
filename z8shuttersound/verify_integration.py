@@ -18,6 +18,10 @@ def wav(n=192,seed=1,rate=48000):
  pcm=bytes((i+seed)%256 for i in range(n));body=b'WAVEfmt '+struct.pack('<IHHIIHH',16,1,2,rate,rate*4,4,16)+b'data'+struct.pack('<I',n)+pcm
  return b'RIFF'+struct.pack('<I',len(body))+body,pcm
 STAGED='raw_first_hash' in LAY['picker']
+# An import attempt begins at the entry of m2_import, which every route calls.
+# The entry of the route (m2_native_import_buffered, m2_native_import) does not
+# mark it: a unity build inlines the route into its caller, so that entry never runs.
+IMPORT=SYMS['m2_import']
 class Lab:
  def __init__(self,files=None,dirs=None,present=(True,True)):
   self.u=Uc(UC_ARCH_ARM64,UC_MODE_ARM);u=self.u
@@ -60,7 +64,7 @@ class Lab:
  def hook(self,u,a,size,user):
   if a==self.return_address:u.emu_stop();return
   if a==STOP+0x100:self.enumerate_next();return
-  if a==SYMS['m2_native_import_buffered' if STAGED else 'm2_native_import']:
+  if a==IMPORT:
    self.import_calls+=1;self.events.append(('import',self.import_calls))
    if self.before_import:self.before_import(self)
   if a==SYMS['m2_bind_file']:self.events.append(('bind',u.reg_read(UC_ARM64_REG_X0)))
@@ -266,7 +270,7 @@ if '--staged-only' not in sys.argv:
     super().__init__()
    def hook(self,u,a,size,user):
     # Inject at the second import boundary before publishing staging.
-    if STAGED and a==SYMS['m2_native_import_buffered'] and self.import_calls==1 and not self.injected:
+    if STAGED and a==IMPORT and self.import_calls==1 and not self.injected:
      ptr=self.pointer('confirm_first',True);old=bytes(u.mem_read(ptr+64,1))
      u.mem_write(ptr+64,bytes([old[0]^1]));self.injected=True
     elif not STAGED and a==0x40d2b9e4 and not self.injected:
