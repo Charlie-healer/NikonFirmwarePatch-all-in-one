@@ -72,7 +72,12 @@ def main():
             def write(entries):
                 with zipfile.ZipFile(bad,'w') as archive:
                     for e,raw in entries:archive.writestr(e,raw)
-            write(members+[(prefix+'/Z_8_0311.bin',b'excluded')]);reject('extra firmware',lambda:check_release(bad))
+            # The extra firmware member carries the file type and the mode of a regular file, as
+            # build_release.py writes every member. A plain name carries no file type, and then the
+            # regular-member check of check_release refuses the archive before the allowlist does.
+            # The control tests the allowlist, so it also asserts the message of the allowlist.
+            extra=zipfile.ZipInfo(prefix+'/Z_8_0311.bin');extra.create_system=3;extra.external_attr=0o100644<<16
+            write(members+[(extra,b'excluded')]);reject('extra firmware',lambda:check_release(bad),'Release member allowlist mismatch')
             write(members[:-1]);reject('missing member',lambda:check_release(bad))
             # zipfile warns as it writes the duplicated name. The duplicate is the point of this
             # control, so the warning is silenced for that one write and nothing else.

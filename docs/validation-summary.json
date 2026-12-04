@@ -216,7 +216,7 @@
   },
   "windows_firmware_smoke": "Regression digest pinned in host-checks.yml (04.47.p0); the workflow_dispatch job runs on main after the release merge",
   "scope": [
-    "Offline byte equivalence, envelope and integrity checks only; no camera execution",
+    "Offline byte equivalence, envelope and integrity checks only, with no scripted or tool-driven camera execution. The on-camera verification by the user is recorded separately under user_verification",
     "One product: the six feature groups together. The 31 five-group recipes and the stacked shutter sound product are retired",
     "Offline battery and reference hashes rerun 2026-12-04 on the six-group product; both products reached shooting-ready in z8-qemu with clean shutdowns",
     "The user verified both products by menu interaction in z8-qemu and on the camera on 2026-12-04. The scripted RAW capture and the Record/Stop movie smoke are pending",

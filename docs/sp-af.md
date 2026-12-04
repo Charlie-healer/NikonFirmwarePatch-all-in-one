@@ -95,4 +95,13 @@ z8-qemu interactive verification (2026-12-04): over the web control port, the us
 
 Historical record, the earlier shape (2026-12-03): that product was the five groups plus SP plus the stacked shutter sound. `tests/validate_spaf.py` passed the whole chain on the real firmware (output sha256 7f7ae14d...). A full-system native session booted the grown payload (QEMU MAIN `7d0506d922d6e0a66a86d6a30397db5110061b37c9f5c0d7230907046bae4d5fda7`, 81,856,277 B) with the original EX to shooting-ready at about 16 virtual seconds (ready computed from the final published state row with run_native's own formula: raw 173, scanout 121, switch 1, ui_control 6), with 208 of 208 runtime checks, zero errors and an owned clean shutdown; the serial frame counters were 365 and 358. A control session (90 wall seconds) passed 57 of 57 the same way. Running the grown payload needed the z8-qemu `feature/experimental-grown-main` branch (two commits turning the experimental payload length checks into a range; the pinned sha stays the content gate). Menu-level interactive verification was skipped by user decision (2026-12-03). These conclusions belong to that earlier product only.
 
-The user ran the on-camera checklist (design doc section 4.4) on 04.47.a1 on 2026-12-04. The verdict is a pass, and the user reported no anomaly. The checklist has six items. The menu exists, as the new page after a16 of photo A. A toggle refreshes at once. The single-point AF frame and the stock AF frame coexist. The toggles survive a clean shutdown and a restart. The six feature groups regress, with the opengate snapshot normalisation checked on its own. C1, dynamic-area and auto-area AF regress. This paragraph records the verdict that the user reported. The item-level steps and observations are not recorded. The tool never writes a card or operates a camera; see `NOTICE.md` for the experimental-firmware risks.
+The user ran the on-camera checklist (design doc section 4.4) on 04.47.a1 on 2026-12-04. The verdict is a pass, and the user reported no anomaly. The six items are:
+
+- The presence of the menu item, as a new page after a16 of photo A
+- The immediate refresh after a toggle
+- The coexistence of the subject-detection frame and the stock AF frame in single-point AF
+- The persistence of the toggles across a clean shutdown and a restart
+- The regression of the six feature groups, with the opengate snapshot normalisation checked on its own
+- The regression of C1, dynamic-area AF and auto-area AF
+
+This record gives the verdict that the user reported. The item-level steps and observations are not recorded. The tool never writes a card or operates a camera; see `NOTICE.md` for the experimental-firmware risks.
