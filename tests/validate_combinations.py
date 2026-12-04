@@ -96,10 +96,13 @@ def main():
         # Negative-control class 2: the sixth group alone.
         reject('custom-shutter-sound alone through compose',lambda:compose(pkg.eg,['custom-shutter-sound']),ONLY)
         reject('custom-shutter-sound feature claim',lambda:verify_pair(original,packet,['custom-shutter-sound']))
-        # Negative-control class 3: the legacy group names, rotated.
+        # Negative-control class 3: the legacy group names, rotated. The guard
+        # names each one as unknown. The subset message ends with the same ONLY
+        # text, so ONLY alone cannot tell an unknown name from a known subset.
         for stale in LEGACY:
-            reject('legacy group name '+stale,lambda s=stale:selected_features([s]),ONLY)
-            reject('legacy group name '+stale+' through compatibility',lambda s=stale:compatibility(pkg.eg,[s]),ONLY)
+            unknown='Unknown feature group: '+repr(stale)
+            reject('legacy group name '+stale,lambda s=stale:selected_features([s]),unknown)
+            reject('legacy group name '+stale+' through compatibility',lambda s=stale:compatibility(pkg.eg,[s]),unknown)
         # Negative-control class 4: an unknown name.
         reject('unknown selection not-a-feature',lambda:selected_features(['not-a-feature']),ONLY)
         reject('empty selection',lambda:selected_features([]))

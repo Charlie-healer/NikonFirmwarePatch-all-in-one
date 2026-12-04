@@ -4,6 +4,8 @@ import json,struct,re,hashlib,sys
 from unicorn import *
 from unicorn.arm64_const import *
 C=Path(sys.argv[1])
+# The checks of this Lab are assert statements. python -O (and PYTHONOPTIMIZE) removes them. The suite then passes with nothing checked.
+if not __debug__:raise SystemExit('ERROR: this Lab ran under python -O (or PYTHONOPTIMIZE). Its checks are assert statements and -O removes them, so a PASS here proves nothing. Run it again without -O.')
 PAYLOAD=(C/'payload.bin').read_bytes();BASE=0x40160000;P=0xa04b89000;K=P+1536;HOLDER=0xa028cb030;RAM=0x60000000;HEAP=0x61000000;STOP=0x70000000
 SYMS={v[2]:int(v[0],16)for l in(C/'symbols.txt').read_text().splitlines()if len(v:=l.split())==3}
 LAY={};cur=None

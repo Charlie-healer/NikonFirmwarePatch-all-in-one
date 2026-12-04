@@ -138,7 +138,7 @@ C（否决）compose 内部调用叠加器：调用方改变，产物形态不�
 - 重名标签用 include 前的宏包裹隔离（先例 ps8.c:4）。实测冲突一处：picker.c 的 struct file 与 profile_native.c 的 struct file，用 #define file picker_file 包住 picker.c 的 include 解决。
 - 入口：m2_notice_slot 定义在 vendored 的 adapter.c，不能加段属性。用 #define m2_notice_slot m2_notice_slot_impl 包住 adapter.c 的 include，再在 firmware.c 的 .text.entry 里写一个 4 字节的 b 转发桩指向 m2_notice_slot_impl（评审实测可链接，入口落在 0x40981000）。
 - hooks 汇编进 unity 源的文件级 __asm__：十个回跳写成 `b original_<hex>` 形式的未定义符号（与 z8videoorientation 的 hooks.S 同一约定），十个回放槽写 `.inst 0`，64 个 notice_slot thunk、`.rodata.callbacks` 的 64 个 `.quad`、`mark2_discovery_label` 拦截原样。不再有 layout.ld。z8patch/linker.py 扩展：对未定义且形如 original_<hex> 的符号按绝对地址解析（照 z8patch/asm.py:36-38 的先例），保留直接分支与 ±128 MB 范围检查。该扩展让链安全扫描保持对全部回跳的可见性。
-- 零槽与回填：compose 分支调 load('shuttersound') 取零槽字节与符号表。patcher 从输入 eg 读十个原厂字，每个先过位点形状断言，填进零槽，断言 sha256 等于 shuttersound.json 的 filled_sha256。填充后的单元作为单条 expect_zero 编辑整体落洞。配方只存哈希，仓库继续不携带原厂指令字节。
+- 零槽与回填：compose 分支调 load('shuttersound') 取零槽字节与符号表。patcher 从输入 eg 读十个原厂字，每个先过位点形状断言，填进零槽，断言 sha256 等于 shuttersound.json 的 filled_sha256。填充后的单元作为单条 expect_zero 编辑整体落洞。配方只存哈希，仓库继续不携带原厂指令字节。（台账 Ruling 6：「每个先过位点形状断言」已由 builder.fill（经 stock_words）的两条 BL 检查加 filled_sha256 的整体哈希核对共同满足，实现不必带逐位点的形状断言。）
 - 单元尺寸：以冻结产物为准（评审实验编译约 18.8 KB），上限 0x40986000 由链接器强制，当前余量约 1.6 KB。冻结重生成 compiled.json 与 shuttersound.json（新符号表、filled_sha256、record_layouts）。重排后的段序与函数序与旧单元不同，属预期。
 
 ### 4.3 编辑集

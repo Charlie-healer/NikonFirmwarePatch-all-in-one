@@ -8,7 +8,7 @@
 
 移植自 [PIPA12344/z8-card-wav](https://github.com/PIPA12344/z8-card-wav)（GPL-3.0-or-later，Z9 祖先 s3lemming/z9-firmware-patch，出处见 `z8shuttersound/NOTICE`、根 `NOTICE.md` 与 `z8shuttersound/source-provenance.json`）。选择器标签 ID 使用 **0xD00–0xD14**，与功能组的字符串表 3137–3250 不相交（`tests/test_shuttersound_ids.py` 守护）；双次读取确认、有限重试与暂存 IO 始终启用。
 
-本版之前，快门声由 `shutter_sound.py` 叠加在五组组合之上，模块 2 比原厂长 48,568 字节。本版把它改成原生功能组：单元链接进固件里一段原厂不用的代码空间，起始地址 0x40981000，模块 2 保持原厂长度 81,807,711 字节，`shutter_sound.py` 已经删除。功能行为不变，菜单结构、确认流程、卡上持久化和 0xD00 标签族都和原来一样。
+本版之前，快门声由 `shutter_sound.py` 叠加在五组组合之上，模块 2 比原厂长 48,568 字节。本版把它改成原生功能组：单元链接进固件里一段原厂不用的代码空间，起始地址 0x40981000，模块 2 保持原厂长度 81,807,711 字节，`shutter_sound.py` 已经删除。本版的目标是功能行为不变，菜单结构、确认流程、卡上持久化和 0xD00 标签族都按原样设计。离线等价的证据是 unicorn 里的 27 项集成回归加 13 项暂存回归。实机上的行为是否与原来相同还没有验证，要等用户按[验证记录](validation.md)的真机核验清单逐项验证后才有结论。
 
 ## 构建与核验
 
@@ -63,7 +63,7 @@ The **custom shutter sound** is one of the six feature groups, `custom-shutter-s
 
 Ported from [PIPA12344/z8-card-wav](https://github.com/PIPA12344/z8-card-wav) (GPL-3.0-or-later; Z9 ancestor s3lemming/z9-firmware-patch). Picker label IDs occupy **0xD00–0xD14**, disjoint from the feature string IDs 3137–3250 (guarded by `tests/test_shuttersound_ids.py`); confirmation, retry and staged IO are unconditional.
 
-Before this version, `shutter_sound.py` stacked the shutter sound on the five-group combinations, and module 2 was 48,568 bytes longer than stock. This version makes it a native feature group: the unit links into the firmware code cave at 0x40981000, module 2 keeps its stock length of 81,807,711 bytes, and `shutter_sound.py` is deleted. The behaviour does not change. Menu structure, confirmation flow, persistence on the card and the 0xD00 label family stay as they were.
+Before this version, `shutter_sound.py` stacked the shutter sound on the five-group combinations, and module 2 was 48,568 bytes longer than stock. This version makes it a native feature group: the unit links into the firmware code cave at 0x40981000, module 2 keeps its stock length of 81,807,711 bytes, and `shutter_sound.py` is deleted. The goal is unchanged behaviour: menu structure, confirmation flow, persistence on the card and the 0xD00 label family are designed to stay as they were. The offline evidence for equivalence is the 27 integration and the 13 staged regressions under unicorn. Equivalence on the camera is not verified yet. It waits for the on-camera checklist in the [validation record](validation.md).
 
 Build with `python patch.py <stock> --version 04.47 --tag p0 --output build/all`. The command takes no option that selects feature groups. The version is `NN.NN`, and the tag is one lowercase letter and one digit, `p0` by default. The build uses the reviewed prebuilt units of the toolkit and needs no compiler. With `--code-source source --compiler clang`, every unit compiles from source and must reproduce its pinned bytes. The pinned compiler of the shutter-sound unit is LLVM 19.1.7. Outputs are `Z_8_<NNNN>.bin`, `manifest.json` and `SHA256SUMS.txt`. Every build is followed by an independent audit: container roundtrip, official input identity, patch bytes equal to the reviewed recipe, no change outside the declared windows, and identity fields. `--keep DIR` also writes the three inputs of the shutter-sound emulation regressions: `payload.bin` (module 2 without its CRC), `symbols.txt` (the symbol table of the unit) and `record-layouts.txt` (the record layouts of the unit). DIR must not exist and must not lie inside the `--output` directory.
 

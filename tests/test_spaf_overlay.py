@@ -10,9 +10,9 @@ BSS size word of the shutter sound unit state in the boot prefix, and the
 unit's back-jump at the chain entry.  The negative paths prove the overlay
 refuses a stale span preimage, refuses the identity double-write when the
 span discard list is bypassed, refuses a boot prefix byte changed outside the
-BSS size word, refuses another value in that word, and refuses a base without
-the unit's back-jump.  Runs anywhere with plain python3; needs no capstone or
-unicorn.
+BSS size word (at three offsets), refuses another value in that word, and
+refuses a base without the unit's back-jump.  Runs anywhere with plain
+python3; needs no capstone or unicorn.
 """
 import struct
 import sys
@@ -47,6 +47,11 @@ SCAN_RANGE = (0x50000, 0x60000)  # stands in for the real NFP recipe regions
 CHAIN_VA = 0x4032E134
 CAVE_POINTER_VA = 0x40985724  # the word after the label hook's replay slot
 BSS_SIZE_OFF, BSS_SIZE = 0x80E8, 0x2090000
+# Negative path 3 changes one base byte at each of these file offsets. Each
+# one lies in the boot prefix [0, 0x40000) and outside the exempt BSS size
+# word. The three offsets are one byte before the word, one byte after it and
+# one byte far inside.
+BOOT_PREFIX_TAMPER = (BSS_SIZE_OFF - 8, BSS_SIZE_OFF + 8, 0x20000)
 
 
 def encode_b(src: int, dst: int) -> bytes:
@@ -159,14 +164,19 @@ def main():
     except ValueError as e:
         assert 'identity' in str(e), 'rejected by the wrong assertion: %s' % e
     # Negative path 3 (Review Focus 6): a boot prefix byte outside the BSS size
-    # word changed in the base must fail the boot prefix check.
-    broken = bytearray(base)
-    broken[BSS_SIZE_OFF - 8] ^= 1
-    try:
-        apply(bytes(broken), stock, v, unit_ranges=[SCAN_RANGE])
-        raise AssertionError('changed boot prefix accepted')
-    except ValueError as e:
-        assert 'boot prefix' in str(e), 'rejected by the wrong assertion: %s' % e
+    # word changed in the base must fail the boot prefix check, at any offset.
+    for off in BOOT_PREFIX_TAMPER:
+        exempt = BSS_SIZE_OFF <= off < BSS_SIZE_OFF + 8
+        assert 0 <= off < 0x40000 and not exempt, 'bad tamper offset %#x' % off
+        broken = bytearray(base)
+        broken[off] ^= 1
+        try:
+            apply(bytes(broken), stock, v, unit_ranges=[SCAN_RANGE])
+            raise AssertionError('changed boot prefix accepted at file offset '
+                                 '%#x' % off)
+        except ValueError as e:
+            assert 'boot prefix' in str(e), \
+                'byte %#x rejected by the wrong assertion: %s' % (off, e)
     # Negative path 4: another value in the exempt BSS size word must fail too.
     broken = bytearray(base)
     broken[BSS_SIZE_OFF + 3] ^= 1

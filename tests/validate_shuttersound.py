@@ -16,6 +16,11 @@ them on the native build:
    stage and exits with 0. A failed build, a failed assertion or a wrong count
    gives exit code 1.
 
+Under python -O (or PYTHONOPTIMIZE in the environment) the script stops with
+one message and exit code 1. The checks of the Lab are assert statements, and
+-O removes them. Without the refusal the script prints the two PASS lines with
+no check made.
+
 Run: uv run --with capstone==5.0.7 --with unicorn==2.1.4 python3 -B tests/validate_shuttersound.py
 
 The script takes no option. It skips with exit 0 when the stock firmware
@@ -106,6 +111,13 @@ def run_lab(keep):
 
 
 def main():
+    # The checks of the Lab are assert statements. python -O, and
+    # PYTHONOPTIMIZE in the environment, remove them. The two suites then
+    # report their full counts with no check made. Refuse before anything runs.
+    if not __debug__:
+        raise SystemExit('ERROR: this script ran under python -O (or PYTHONOPTIMIZE). '
+                         'The Lab checks are assert statements, and -O removes them, '
+                         'so a PASS here proves nothing. Run it again without -O.')
     # The script takes no option. An option of the retired stacked matrix, --stock or
     # --report, stops the run here instead of being ignored.
     argparse.ArgumentParser(description=__doc__).parse_args()
