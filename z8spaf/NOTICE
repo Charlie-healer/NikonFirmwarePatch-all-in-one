@@ -7,9 +7,11 @@ Provenance
 The seven files under z8spaf/data/ were extracted once, by script, from the
 vendored snapshot of South-Bridge/z8-single-point-subject-detection, release
 tag v36-lite, source commit f1f6ac97fc7eff3b04bfbce72c23597a351f88f0
-(GPL-3.0-only). They replace the old vendor/ fetch: the bytes are committed
-here and pinned by tests/test_spaf_data.py, so a build no longer depends on
-an out-of-tree vendor directory.
+(GPL-3.0-only). The bytes are committed here and pinned by
+tests/test_spaf_data.py. They will replace the old vendor/ fetch of the
+overlay chain; that chain (z8spaf/vendor.py, tools/prepare_sp_af_vendor.py
+and the vendor/ directory with its lock) retires in a later task of this
+port, and until then the build still reads vendor/.
 
 Upstream lock digests (copied from the v36-lite vendor lock,
 SP-z8-spd-v36lite.lock.json):
@@ -24,30 +26,42 @@ SP-z8-spd-v36lite.lock.json):
 
 Nikon firmware fragments
 
-z9-slice.bin and oracle/arena-v35.bin carry a producer slice derived from
-Nikon Z9 5.30 firmware (arena offset 0x500, 6224 bytes, per the upstream
-NOTICE of the v36-lite snapshot). Redistribution of firmware fragments
-depends on your jurisdiction. They are provided for interoperability testing
-of firmware the user already owns. If you are a rights holder and want a
-file removed, open an issue.
+The upstream NOTICE of the v36-lite snapshot states that some of its data
+files contain short byte sequences or code fragments derived from Nikon
+firmware. The four span slices carried here (page-data.bin, rows96.bin,
+events96.bin and oracle/tail-region.bin) come from
+data/af0447-spans-lite.json, one of those data files, so that statement
+covers their provenance class. The same NOTICE states that arena_v35.bin
+includes a producer slice derived from Nikon Z9 5.30 firmware; z9-slice.bin
+and oracle/arena-v35.bin carry that slice. The slice placement (arena
+offset 0x500) and length (6224 B) are extraction design facts of this
+port, not upstream statements. Redistribution of firmware fragments
+depends on your jurisdiction. They are provided for interoperability
+testing of firmware the user already owns. If you are a rights holder and
+want a file removed, open an issue.
 
 Extraction map (file -> source span or offset)
 
-  page-data.bin          5564 B  af0447-spans-lite.json, span VA 0x43279498, whole span
-  rows96.bin             4224 B  af0447-spans-lite.json, span VA 0x43A99DD8, whole span
-  events96.bin            768 B  af0447-spans-lite.json, span VA 0x43A9AE58, whole span
-  tail-region.bin        9156 B  af0447-spans-lite.json, span VA 0x40F3911C (41680 B),
-                                 offset 0x7F0C, 9156 B (tail VA 0x40F41028..0x40F433EC)
-  z9-slice.bin           6224 B  arena_v35.bin, offset 0x500, 6224 B (Z9 5.30 producer slice)
-  oracle/core-lite.bin   1552 B  core_lite.bin, whole file (differential-test oracle)
-  oracle/arena-v35.bin   7600 B  arena_v35.bin, whole file (differential-test oracle)
+  page-data.bin            5564 B  af0447-spans-lite.json, span VA 0x43279498, whole span
+  rows96.bin               4224 B  af0447-spans-lite.json, span VA 0x43A99DD8, whole span
+  events96.bin              768 B  af0447-spans-lite.json, span VA 0x43A9AE58, whole span
+  z9-slice.bin             6224 B  arena_v35.bin, offset 0x500, 6224 B (Z9 5.30 producer slice)
+  oracle/core-lite.bin     1552 B  core_lite.bin, whole file (differential-test oracle)
+  oracle/arena-v35.bin     7600 B  arena_v35.bin, whole file (differential-test oracle)
+  oracle/tail-region.bin   9156 B  af0447-spans-lite.json, span VA 0x40F3911C (41680 B),
+                                   offset 0x7F0C, 9156 B (tail VA 0x40F41028..0x40F433EC)
 
-The two oracle/ files are byte-identical copies of the vendored v36-lite
-binaries; their sha256 values equal the upstream lock digests above. The
-five sliced inputs are build inputs: page-data, rows96 and events96 are the
-frozen menu records the emitter re-points, tail-region is the reclaimed AF
-cache suffix the native units grow into, and z9-slice is the producer slice
-the arena rebuild starts from.
+The three oracle/ files are the original reference bytes the differential
+tests compare the native compose against. core-lite.bin and
+arena-v35.bin are byte-identical copies of the vendored v36-lite
+binaries; their sha256 values equal the upstream lock digests above.
+tail-region.bin is the v36-lite composed tail region
+(0x40F41028..0x40F433EC) that the native compose of the tail is compared
+against. The four build inputs are page-data.bin, rows96.bin and
+events96.bin, the frozen menu records the emitter re-points, and
+z9-slice.bin, the Z9 5.30 producer slice the arena rebuild starts from.
+oracle/arena-v35.bin is also the file z9-slice.bin was sliced from, so it
+doubles as the extraction evidence for that one slice.
 
 The upstream authors have not reviewed or endorsed this extraction. This
 project is not affiliated with or endorsed by Nikon. Nikon and Z9 are names

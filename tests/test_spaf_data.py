@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """Pin the carried data and differential-test oracles of the native SP AF port.
 
-The seven files under z8spaf/data/ replace the old vendor/ fetch as the build
-inputs of the port: page-data, rows96 and events96 are the frozen menu
-records the emitter re-points, tail-region is the reclaimed AF cache suffix
-the native units grow into, and z9-slice is the Z9-derived producer slice the
-arena rebuild starts from.  The two oracle/ copies are the unmodified v36-lite
-binaries (the SP core and the arena) that the differential tests of Tasks 2
-to 9 compare the native compose against; they also serve as the extraction
-evidence for the four sliced inputs.
+The four files directly under z8spaf/data/ are the build inputs of the
+port: page-data, rows96 and events96 are the frozen menu records the
+emitter re-points, and z9-slice is the Z9-derived producer slice the arena
+rebuild starts from.  The three files under z8spaf/data/oracle/ are the
+original reference bytes the differential tests of Tasks 2 to 9 compare
+the native compose against: core-lite and arena-v35 are the unmodified
+v36-lite binaries (the SP core and the arena), and tail-region is the
+v36-lite composed tail region at 0x40F41028..0x40F433EC.  arena-v35 is
+also the file z9-slice was sliced from, so it doubles as the extraction
+evidence for that one slice.  These committed bytes will replace the old
+vendor/ fetch of the overlay chain (z8spaf/vendor.py,
+tools/prepare_sp_af_vendor.py and vendor/), which retires in a later task
+of this port.
 
 Every file is committed to git (the *.bin ignore rule is lifted for exactly
 these paths in .gitignore), so the size and sha256 pins below hold the
@@ -35,15 +40,16 @@ DATA = ROOT / 'z8spaf' / 'data'
 # name -> (byte count, sha256).  Sizes are design facts of the port; digests
 # pin the exact extraction from the vendor snapshot (see z8spaf/NOTICE).
 PINNED = {
-    # Frozen menu records and arena inputs (build inputs of the emitter).
+    # Frozen menu records and the Z9 producer slice (build inputs of the emitter).
     'page-data.bin': (5564, 'c3ec68b4b8db73f30f9f238da4d7e80a118cc79a842263fb5d8315e834fa9ee7'),
     'rows96.bin': (4224, 'dfe01d931d727eca9540a14fdbb0b97f109fadfc743d34c51819c66b9757cc0b'),
     'events96.bin': (768, '8c8e61bbc07e92f4feabbb686b258f248708758215ec9fb78226acdadf17a0c7'),
-    'tail-region.bin': (9156, '575cc40cd5523385b8df739316a3695ce8b94da9dd0919b5441338e5baefa777'),
     'z9-slice.bin': (6224, 'a03999b3c6b309d36040c12f1d2027437454c665b2b365b4da005054ec1bbd58'),
-    # Unmodified v36-lite binaries (differential-test oracles).
+    # Original reference bytes of the differential tests: the two unmodified
+    # v36-lite binaries and the composed tail-region extraction.
     'oracle/core-lite.bin': (1552, 'bddb329f746446e61e3641ee7162b5a212a568dddd4689164915db937c4f247a'),
     'oracle/arena-v35.bin': (7600, '68f01f1cb9df467ce8a9a8d3dc25545c4d7c3fd85529c8fcf5ffb1fa07b0b86f'),
+    'oracle/tail-region.bin': (9156, '575cc40cd5523385b8df739316a3695ce8b94da9dd0919b5441338e5baefa777'),
 }
 
 NOTICE_NEEDLES = ('v36-lite', 'f1f6ac97', 'GPL-3.0-only')
