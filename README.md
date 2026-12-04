@@ -18,21 +18,22 @@
 
 ## 简体中文
 
-Nikon Z8 C 3.11 实验补丁的离线构建工具。本仓库是 fork（GoldJohnKing/NikonFirmwarePatch），下一版未发布，将基于上游 XinmiaoZhao/NikonFirmwarePatch [v0.5.1](https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/tag/v0.5.1)。提供五组可独立选择的功能，并可一次构建任意非空组合，共 31 种。上游 v0.5.0 与 v0.5.1 的全部功能在本版可用，包括 N-RAW 4.1K 3:2（最高 120p）、SDR HEIF、三种照片裁切比例，以及 v0.5.1 的 N-RAW 3:2 修复（取景冻结、录制中触屏对焦卡顿、取景器回放花屏，见[更新日志](CHANGELOG.md)）；fork 另有第五组 `video-orientation`（[记录视频方向](docs/video-orientation.md)）和自定义快门声（`shutter_sound.py`，[说明](docs/custom-shutter-sound.md)），快门声可叠加在任意功能组合之上，也可叠加在只打版本戳的原厂基底上。[下载工具包与校验清单](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases)。
+Nikon Z8 C 3.11 实验补丁的离线构建工具。本仓库是 fork（GoldJohnKing/NikonFirmwarePatch），下一版未发布，将基于上游 XinmiaoZhao/NikonFirmwarePatch [v0.5.1](https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/tag/v0.5.1)。提供六个功能组，它们是一个产品，只有六组全选这一种组合，一条命令构建全部功能。上游 v0.5.0 与 v0.5.1 的全部功能在本版可用，包括 N-RAW 4.1K 3:2（最高 120p）、SDR HEIF、三种照片裁切比例，以及 v0.5.1 的 N-RAW 3:2 修复（取景冻结、录制中触屏对焦卡顿、取景器回放花屏，见[更新日志](CHANGELOG.md)）；fork 另有第五组 `video-orientation`（[记录视频方向](docs/video-orientation.md)）和第六组 `custom-shutter-sound`（[自定义快门声](docs/custom-shutter-sound.md)）。[下载工具包与校验清单](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases)。
 
 **使用风险。** 这是实验固件，构建或安装可能造成数据丢失、卡损坏或相机故障。离线检查不等于实机安全保证，请勿用于不可替代的工作。无担保及责任条款见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE.md)。
 
-| 构建选项 | 功能 |
+| 功能组 | 功能 |
 |---|---|
 | `video-recording` | N-RAW 12位 3:2（8.3K 30／25／24p，4.1K 120p 至 24p）、N-RAW 四档、反挤压显示、ProRes HQ／422／LT／Proxy 及 HQ 星标、H.265 五档码率 |
 | `log-colour` | Log 菜单选择 N-Log／BT.2020、S-Log3／S-Gamut3.Cine、Log3G10／REDWideGamutRGB，含标签、图标和显示辅助 |
 | `still-photo-tools` | SDR HEIF（10 位 `.HIF`）、4:3／2.39:1／65:24 照片裁切、机内像素位移合成 |
 | `raw-precapture` | C15/C30 RAW 预拍（FX/DX，HE／HE★，画质沿用普通菜单） |
 | `video-orientation` | 视频拍摄菜单新增“记录视频方向”行：录像锁存竖拍／倒置姿态并把旋转元数据写入录像容器；按视频拍摄菜单库保存，默认开 |
+| `custom-shutter-sound` | 自定义快门声：设定菜单的快门音类型新增 Load WAV from card 行，从卡导入 WAV，外层类型显示 CUS。原厂 A 到 E 声音保留 |
 
 N-RAW 3:2 是单独的视频文件类型，ProRes 与 H.265 仍为 16:9；反挤压可关闭。SDR HEIF 与新增画幅用于普通照片。SDR HEIF 的写法针对 macOS、iPhone、Windows 11 照片和小米相册做了适配，见 [SDR HEIF 兼容性](docs/sdr-heif.md#兼容性)；新增画幅在照片菜单、i 菜单和指定的 Fn 键中均可选择。C15 至 C120 的压缩照片使用 JPEG，C15/C30 预拍沿用原有 FX/DX 和 NEF／JPEG 输出。像素位移合成需要完整的 FX 无损 NEF 组，预拍输出不适用。Log 录像使用经实拍标定的矩阵与常量 Cpxs；S-Log3 沿用原厂截零，Log3G10 录像不含 RED 的 F 映射。记录视频方向断电后回到默认“开”，采样时机因视频格式而异，见[记录视频方向指南](docs/video-orientation.md)。刷入其他固件之前，请先把照片的图像区域改回 FX。
 
-五组有 31 种非空组合。本 fork v0.4.1 的 `framing / video-quality / photo-tools`、上游 v0.4.0 及更早的 `prores / precapture / pixelshift / opengate-nraw` 都不被当前 CLI 接受，也不会静默换成新组；新旧组的对应见[五组说明](docs/feature-groups.md)。需要复现旧包时使用对应旧发布源码与工具包。
+六个功能组只有六组全选这一种组合，不再提供子集构建，`patch.py` 也没有选择功能组的参数。本 fork v0.4.1 的 `framing / video-quality / photo-tools`、上游 v0.4.0 及更早的 `prores / precapture / pixelshift / opengate-nraw` 都是旧组名，当前 CLI 不接受任何组名。新旧组的对应见[六组说明](docs/feature-groups.md)。需要复现旧包时使用对应旧发布源码与工具包。
 
 ### 获取固件与工具包
 
@@ -79,41 +80,29 @@ python patch.py Z_8_0311.bin --check
 以下命令使用工具包的默认预编译模式。直接从 Git 源码构建时，在构建命令末尾加 `--code-source source --compiler clang`；上游复用的十八份单元钉定于 Apple clang 21.0.0（clang-2100.1.1.101），本 fork 编译的四份单元（shared 扩展、video-orientation、shuttersound、open-gate fixes）钉定于 LLVM 19.1.7。其他编译器同样必须产生钉定的字节、符号与入口地址。缺少或损坏预编译单元时工具会停止。
 
 ```sh
-# 单独构建视频录制组。
-python patch.py Z_8_0311.bin --features video-recording --version 04.07 --tag p0 --output build/video
-
-# 全选五组，版本号用于标识本次输出。
-python patch.py Z_8_0311.bin --features video-recording log-colour still-photo-tools raw-precapture video-orientation --version 04.07 --tag p0 --output build/all
-# 五组全选 04.07.p0 的参考 SHA-256 随发布页公布。本 fork 扩展了 shared 单元，
-# 即使只选上游的四组，产出字节也与上游 v0.5.1 公布的参考值不同。
-
-# 交互选择功能组；预编译工具包默认不调用编译器。
-python patch.py Z_8_0311.bin --interactive --version 04.07 --tag p0 --output build/chosen
-
-# 在任意功能组合上叠加自定义快门声（WAV 要求与行为见 docs/custom-shutter-sound.md）。
-python shutter_sound.py Z_8_0311.bin --features video-recording log-colour still-photo-tools raw-precapture video-orientation --version 04.07 --tag w0 --output build/all-wav
-
-# 仅快门声，不含功能组。
-python shutter_sound.py Z_8_0311.bin --shutter-sound-only --version 04.07 --tag w0 --output build/wav
+# 构建全部六组，版本号用于标识本次输出。
+python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all
+# 六组全选 04.47.p0 的参考 SHA-256 见 docs/validation.md。本 fork 扩展了 shared 单元，
+# 产出字节与上游 v0.5.1 公布的参考值不同。
 ```
 
-快门声叠加建议使用 `w` 族标签；`shutter_sound.py` 的 `--code-source` 只作用于快门声单元（默认预编译零槽单元，无需编译器；源码模式钉定 LLVM 19.1.7）。功能组基底始终使用评审过的预编译单元。
+`patch.py` 没有 `--features` 和 `--interactive` 参数，传入时命令报错退出。自定义快门声是六组之一，随同一次构建安装，WAV 要求与行为见[自定义快门声指南](docs/custom-shutter-sound.md)。
 
-构建输出为 `.bin`、`manifest.json` 和 `SHA256SUMS.txt`。输出目录必须不存在；输入原件不会被覆盖。本页各命令统一用 04.07 演示。不同功能组合可能使用相同文件名；保留各自的输出目录，按 manifest 中的功能清单和 SHA-256 区分。实际上机时建议给不同内容分配不同身份。`00.xx.t0` 仅用于离线测试，不能作为上机包。
+构建输出为 `.bin`、`manifest.json` 和 `SHA256SUMS.txt`。输出目录必须不存在；输入原件不会被覆盖。本页各命令统一用 04.47 演示。不同版本或标签的构建可能使用相同文件名，保留各自的输出目录，按 manifest 中的身份和 SHA-256 区分。实际上机时建议给不同内容分配不同身份。`00.xx.t0` 仅用于离线测试，不能作为上机包。
 
 独立核验示例：
 
 ```sh
-python verify.py Z_8_0311.bin build/all/Z_8_0407.bin --features video-recording log-colour still-photo-tools raw-precapture video-orientation --version 04.07 --tag p0
+python verify.py Z_8_0311.bin build/all/Z_8_0447.bin --version 04.47 --tag p0
 ```
 
 `verify.py` 不导入构建器，独立检查封装、输入身份、补丁窗口和未改字节，并检查共享菜单、分组可见性、字符串边界与初始化状态。它不能证明相机上的硬件行为。
 
-版本格式为 `NN.NN`，内部 tag 为一个小写字母加一位数字。Z8 支持降级或同版本重刷；恢复时使用此前能正常工作的完整固件包。工具不能读取当前机身版本。每次均从原厂输入选择功能，以新目录接收输出。
+版本格式为 `NN.NN`，内部 tag 为一个小写字母加一位数字。Z8 支持降级或同版本重刷；恢复时使用此前能正常工作的完整固件包。工具不能读取当前机身版本。每次均从原厂输入构建，以新目录接收输出。
 
 ### 功能说明与验证
 
-- [五组结构与迁移](docs/feature-groups.md)
+- [六组结构与迁移](docs/feature-groups.md)
 - [N-RAW 3:2 与 N-RAW 四档](docs/opengate-nraw.md)、[反挤压](docs/anamorphic.md)
 - [ProRes](docs/prores.md)、[H.265](docs/h265.md)、[记录视频方向](docs/video-orientation.md)
 - [Log 设置与后期流程](docs/log-colour.md)、[色彩报告：中文](docs/log-colour-report.md)／[English](docs/log-colour-report.en.md)、[后期 F LUT](luts/README.md)
@@ -121,7 +110,7 @@ python verify.py Z_8_0311.bin build/all/Z_8_0407.bin --features video-recording 
 - [RAW 预拍](docs/raw-precapture.md)、[自定义快门声](docs/custom-shutter-sound.md)
 - [当前验证](docs/validation.md)、[已知问题](docs/known-issues.md)、[更新日志](CHANGELOG.md)
 
-[发布包内容和验证流程](docs/releases.md)列出维护者回归命令；构建组合回归可运行 `python tests/validate_combinations.py --stock /path/to/Z_8_0311.bin --report build/combinations.json`，需要审阅过的源码编译器。
+[发布包内容和验证流程](docs/releases.md)列出维护者回归命令；构建回归可运行 `python tests/validate_combinations.py --stock /path/to/Z_8_0311.bin --report build/combinations.json`，需要 PATH 上有审阅过的源码编译器（默认 `clang`）。
 
 若发现 `Z8PRESTP.BIN` 或预期 RAW 却只写出 JPEG，请停止连拍、等待写入结束，并保留两张卡上的文件。即使空的同名停止文件也会生效。见[停止文件指南](docs/stop-file.md)。
 
@@ -135,21 +124,22 @@ python verify.py Z_8_0311.bin build/all/Z_8_0407.bin --features video-recording 
 
 ## English
 
-This offline toolkit builds experimental patches for the original Nikon Z8 C 3.11 firmware. This repository is a fork (GoldJohnKing/NikonFirmwarePatch). The next release is unpublished and will be built on upstream XinmiaoZhao/NikonFirmwarePatch [v0.5.1](https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/tag/v0.5.1). Select any of five feature groups or combine them in one build, 31 nonempty combinations in all. Everything in upstream v0.5.0 and v0.5.1 is available here, including N-RAW 4.1K 3:2 up to 120p, SDR HEIF, three still crop ratios, and the v0.5.1 N-RAW 3:2 fixes (live-view freeze, touch-AF stalls during recording, viewfinder playback corruption; see the [changelog](CHANGELOG.md)). The fork adds the fifth build group `video-orientation` ([record video orientation](docs/video-orientation.md)) and the custom shutter sound (`shutter_sound.py`, see the [guide](docs/custom-shutter-sound.md)), which stacks on any feature combination or on a version-stamped stock base. [Download the toolkit and checksums](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases).
+This offline toolkit builds experimental patches for the original Nikon Z8 C 3.11 firmware. This repository is a fork (GoldJohnKing/NikonFirmwarePatch). The next release is unpublished and will be built on upstream XinmiaoZhao/NikonFirmwarePatch [v0.5.1](https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/tag/v0.5.1). It provides six feature groups. The six groups are one product with one combination, all six together, and one command builds every feature. Everything in upstream v0.5.0 and v0.5.1 is available here, including N-RAW 4.1K 3:2 up to 120p, SDR HEIF, three still crop ratios, and the v0.5.1 N-RAW 3:2 fixes (live-view freeze, touch-AF stalls during recording, viewfinder playback corruption; see the [changelog](CHANGELOG.md)). The fork adds the fifth build group `video-orientation` ([record video orientation](docs/video-orientation.md)) and the sixth build group `custom-shutter-sound` ([custom shutter sound](docs/custom-shutter-sound.md)). [Download the toolkit and checksums](https://github.com/GoldJohnKing/NikonFirmwarePatch/releases).
 
 **Risk of use.** Building or installing experimental firmware can cause data loss, card corruption or camera malfunction. Offline checks cannot guarantee safe operation on a camera. Avoid using experimental firmware for irreplaceable work. See the warranty and liability terms in [LICENSE](LICENSE) and [NOTICE](NOTICE.md).
 
-| Build group | Included features |
+| Feature group | Included features |
 |---|---|
 | `video-recording` | N-RAW 12-bit 3:2 (8.3K 30/25/24p, 4.1K 120p to 24p), four N-RAW tiers, anamorphic desqueeze, ProRes HQ/422/LT/Proxy with an HQ star, five H.265 bitrates |
 | `log-colour` | N-Log / BT.2020, S-Log3 / S-Gamut3.Cine or Log3G10 / REDWideGamutRGB, with labels, icons and view assist |
 | `still-photo-tools` | SDR HEIF (10-bit `.HIF`), 4:3 / 2.39:1 / 65:24 still crops and in-camera pixel-shift merge |
 | `raw-precapture` | C15/C30 RAW pre-capture in FX/DX with HE/HE★, using the ordinary quality menu |
 | `video-orientation` | New "Record video orientation" row in the movie menu: latches a portrait or upside-down pose while recording and writes rotation metadata into the recorded containers; saved per movie bank, default On |
+| `custom-shutter-sound` | Custom shutter sound: a new Load WAV from card row in the shutter sound type of the Setup menu imports WAV files from the card, and the outer type shows CUS; the stock A to E sounds remain |
 
 N-RAW 3:2 is a separate movie file type; ProRes and H.265 stay 16:9, and desqueeze can be turned off. SDR HEIF and the added image areas apply to ordinary photos. SDR HEIF is written to display correctly in macOS, iPhone, Windows 11 Photos and the Xiaomi gallery; see [SDR HEIF compatibility](docs/sdr-heif.md#compatibility). The added areas are available in the photo menu, the i menu and an assigned Fn button. C15 through C120 use JPEG for compressed photos, and C15/C30 pre-capture keeps its FX/DX and NEF/JPEG output. Pixel-shift merging requires a complete group of lossless FX NEFs, which excludes pre-capture output. Log recording uses camera-calibrated matrices and constant chroma compensation (Cpxs). S-Log3 retains stock clipping at zero; Log3G10 recording omits RED’s F mapping. Record video orientation returns to the default On after a power cycle, and its sampling moment depends on the video format; see the [video-orientation guide](docs/video-orientation.md). Return the photo image area to FX before installing other firmware.
 
-There are 31 nonempty combinations. The current CLI rejects this fork's v0.4.1 names `framing / video-quality / photo-tools` and the upstream v0.4.0 and earlier names `prores / precapture / pixelshift / opengate-nraw` rather than substituting new groups; [the group guide](docs/feature-groups.md#english) maps old groups to new ones. To reproduce an earlier package, use that release’s source and toolkit.
+The six feature groups have one combination, all six together. Subset builds are gone, and `patch.py` has no option that selects groups. This fork's v0.4.1 names `framing / video-quality / photo-tools` and the upstream v0.4.0 and earlier names `prores / precapture / pixelshift / opengate-nraw` are old group names. The current CLI accepts no group name. [The group guide](docs/feature-groups.md#english) maps old groups to new ones. To reproduce an earlier package, use that release’s source and toolkit.
 
 ### Get the firmware and toolkit
 
@@ -196,34 +186,21 @@ python patch.py Z_8_0311.bin --check
 The commands below use the toolkit’s default prebuilt mode. When building directly from Git source, append `--code-source source --compiler clang` to the build command. The eighteen units reused from upstream are pinned to Apple clang 21.0.0 (clang-2100.1.1.101); the four units compiled in this fork (the shared extension, video-orientation, shuttersound and the open-gate fixes unit) are pinned to LLVM 19.1.7. Any other compiler must reproduce the same pinned bytes, symbols and entry addresses. Missing or damaged prebuilt units stop the build.
 
 ```sh
-# Build only the video recording group.
-python patch.py Z_8_0311.bin --features video-recording --version 04.07 --tag p0 --output build/video
-
-# Build all five groups; the version identifies the output.
-python patch.py Z_8_0311.bin --features video-recording log-colour still-photo-tools raw-precapture video-orientation --version 04.07 --tag p0 --output build/all
-# The reference SHA-256 of the five-group full selection, 04.07.p0, will be published
-# with the release page. This fork extends the shared unit, so even a selection of
-# only the four upstream groups builds bytes that differ from upstream v0.5.1's
-# published reference values.
-
-# Choose groups interactively; prebuilt mode runs without a compiler.
-python patch.py Z_8_0311.bin --interactive --version 04.07 --tag p0 --output build/chosen
-
-# Stack the custom shutter sound on any feature combination (see docs/custom-shutter-sound.md).
-python shutter_sound.py Z_8_0311.bin --features video-recording log-colour still-photo-tools raw-precapture video-orientation --version 04.07 --tag w0 --output build/all-wav
-
-# Custom shutter sound only, without the feature groups.
-python shutter_sound.py Z_8_0311.bin --shutter-sound-only --version 04.07 --tag w0 --output build/wav
+# Build all six groups; the version identifies the output.
+python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all
+# The reference SHA-256 of the six-group build 04.47.p0 is in docs/validation.md.
+# This fork extends the shared unit, so the output bytes differ from the
+# reference values that upstream v0.5.1 published.
 ```
 
-Shutter-sound-inclusive builds use the `w` tag family. `--code-source` on `shutter_sound.py` applies to the shutter-sound unit only: the reviewed prebuilt zero-slot unit ships with the Release toolkit, and source builds are pinned to LLVM 19.1.7. The feature-group base always uses the reviewed prebuilt units.
+`patch.py` has no `--features` or `--interactive` option, and it stops with an error when you pass one. The custom shutter sound is one of the six groups and is installed by the same build. See the [custom shutter sound guide](docs/custom-shutter-sound.md) for the WAV requirements and the behaviour.
 
-Each build produces a firmware `.bin`, `manifest.json` and `SHA256SUMS.txt`. Choose an output directory that does not already exist. The original input is preserved. All examples use 04.07. Different selections can therefore produce the same filename. Keep their output directories separate and identify each package by the feature list and SHA-256 in its manifest. Assign distinct identities to different packages for camera use. Reserve `00.xx.t0` for offline testing.
+Each build produces a firmware `.bin`, `manifest.json` and `SHA256SUMS.txt`. Choose an output directory that does not already exist. The original input is preserved. All examples use 04.47. Builds with different versions or tags can share a filename. Keep their output directories separate and identify each package by the identity and the SHA-256 in its manifest. Assign distinct identities to different packages for camera use. Reserve `00.xx.t0` for offline testing.
 
-Independently verify the full-selection example.
+Independently verify the example build.
 
 ```sh
-python verify.py Z_8_0311.bin build/all/Z_8_0407.bin --features video-recording log-colour still-photo-tools raw-precapture video-orientation --version 04.07 --tag p0
+python verify.py Z_8_0311.bin build/all/Z_8_0447.bin --version 04.47 --tag p0
 ```
 
 `verify.py` checks the container, original input identity, patch windows and preserved bytes independently of the builder. It also checks shared menus, feature visibility, string boundaries and initial state. Hardware behaviour requires camera testing.
@@ -232,7 +209,7 @@ The version format is `NN.NN`; the internal tag is one lowercase letter followed
 
 ### Feature guides and verification
 
-- [Five feature groups and migration](docs/feature-groups.md#english)
+- [Six feature groups and migration](docs/feature-groups.md#english)
 - [N-RAW 3:2 and N-RAW tiers](docs/opengate-nraw.md#english) and [desqueeze](docs/anamorphic.md)
 - [ProRes](docs/prores.md), [H.265](docs/h265.md) and [video orientation](docs/video-orientation.md)
 - [Log settings and grading workflow](docs/log-colour.md#english), colour report in [Chinese](docs/log-colour-report.md) or [English](docs/log-colour-report.en.md), and [F LUT for post](luts/README.md)
@@ -240,7 +217,7 @@ The version format is `NN.NN`; the internal tag is one lowercase letter followed
 - [RAW pre-capture](docs/raw-precapture.md#english) and the [custom shutter sound](docs/custom-shutter-sound.md)
 - [Current validation](docs/validation.md), [known limits](docs/known-issues.md) and [changelog](CHANGELOG.md)
 
-[Release contents and verification](docs/releases.md) lists the maintainer checks. Run the combination regression with `python tests/validate_combinations.py --stock /path/to/Z_8_0311.bin --report build/combinations.json` using the reviewed source compiler.
+[Release contents and verification](docs/releases.md) lists the maintainer checks. Run the build regression with `python tests/validate_combinations.py --stock /path/to/Z_8_0311.bin --report build/combinations.json`. It needs the reviewed source compiler on PATH (`clang` by default).
 
 If `Z8PRESTP.BIN` appears or a RAW selection unexpectedly produces only JPEG, stop the burst, wait for writes to finish and preserve the files on both cards. Even an empty stop file takes effect. Follow the [stop-file guide](docs/stop-file.md#english-summary).
 

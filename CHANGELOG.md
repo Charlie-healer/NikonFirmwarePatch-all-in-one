@@ -1,8 +1,8 @@
 # 更新日志 / Changelog
 
-## Unreleased — 五组并入上游 v0.5.1 / Five groups on upstream v0.5.1
+## Unreleased — 六组单产品，基于上游 v0.5.1 / Six groups as one product, on upstream v0.5.1
 
-发布日期与版本号待定，发布前按上游版本序列取号。本版是本 fork（GoldJohnKing/NikonFirmwarePatch）的第二版，基于上游 [XinmiaoZhao/NikonFirmwarePatch](https://github.com/XinmiaoZhao/NikonFirmwarePatch) v0.5.1（发布提交 25fefa1，2026-11-23 发布）。上游 v0.5.0 与 v0.5.1 的功能变化与修复（N-RAW 4.1K 3:2、SDR HEIF、照片裁切比例、N-RAW 3:2 四项修复等）见下文各节，本版全部继承；fork 的第五组 `video-orientation` 与自定义快门声叠加迁移到新的组名体系，五组非空组合仍为 31 种。工具包预编译单元由十一份增至二十二份：十八份复用上游 v0.5.1 发布工具包中的字节（打包时逐单元核对钉定配方），其余四份（上游公共单元 shared 的合并扩展、video-orientation 单元、shuttersound 单元、上游 v0.5.1 新增的 open-gate fixes 单元）由本 fork 以 LLVM 19.1.7 编译钉定；其中 open-gate fixes 单元为满足本仓库的地址耦合铁律，把上游源码的 `.org` 布局改写为字节等价的 `.space` 固定偏移填充，汇编产物与上游 v0.5.1 工具包中的单元逐字节一致。上游 v0.5.1 的修复只改视频录制组，本版已按其 fix_sites 重冻结全部 31 种组合配方。因 shared 单元扩展，只选上游四组的组合在本 fork 产出的固件字节也与上游 v0.5.1 不同（与 v0.4.1 时的情形相同）。
+发布日期与版本号待定，发布前按上游版本序列取号。本版是本 fork（GoldJohnKing/NikonFirmwarePatch）的第二版，基于上游 [XinmiaoZhao/NikonFirmwarePatch](https://github.com/XinmiaoZhao/NikonFirmwarePatch) v0.5.1（发布提交 25fefa1，2026-11-23 发布）。上游 v0.5.0 与 v0.5.1 的功能变化与修复（N-RAW 4.1K 3:2、SDR HEIF、照片裁切比例、N-RAW 3:2 四项修复等）见下文各节，本版全部继承；fork 的第五组 `video-orientation` 与第六组 `custom-shutter-sound`（自定义快门声）也在其中。六个功能组是一个产品，只有六组全选这一种组合。工具包预编译单元由十一份增至二十二份：十八份复用上游 v0.5.1 发布工具包中的字节（打包时逐单元核对钉定配方），其余四份（上游公共单元 shared 的合并扩展、video-orientation 单元、shuttersound 单元、上游 v0.5.1 新增的 open-gate fixes 单元）由本 fork 以 LLVM 19.1.7 编译钉定；其中 open-gate fixes 单元为满足本仓库的地址耦合铁律，把上游源码的 `.org` 布局改写为字节等价的 `.space` 固定偏移填充，汇编产物与上游 v0.5.1 工具包中的单元逐字节一致。上游 v0.5.1 的修复只改视频录制组，配方已包含它的 fix_sites。因 shared 单元扩展，本版固件的字节与上游 v0.5.1 的全选包不同（与 v0.4.1 时的情形相同）。
 
 ### 分组改名映射
 
@@ -14,21 +14,37 @@
 | `log-colour` | `log-colour`（不变） |
 | `photo-tools` | 拆为 `still-photo-tools`（SDR HEIF、照片裁切、像素位移合成）与 `raw-precapture`（RAW 预拍） |
 | `video-orientation`（仅本 fork v0.4.1） | `video-orientation`（不变） |
+| 自定义快门声（`shutter_sound.py` 叠加，不是构建组） | 第六组 `custom-shutter-sound` |
 
-v0.4.1 及更早的组名不能用于本版，当前 CLI 会拒绝，不会自动换成新组。复现旧包时使用对应版本的源码或工具包。自定义快门声不是构建组，继续由 `shutter_sound.py` 叠加在任意非空组合或仅打版本戳的原厂基底上。
+v0.4.1 及更早的组名不能用于本版。当前 CLI 不接受任何组名，`--features` 与 `--interactive` 两个参数已经删除。复现旧包时使用对应版本的源码或工具包。
+
+### 六组单产品与原生快门声
+
+- **一个产品。** 六组全选是唯一支持的组合。此前的 31 条五组配方退役，`resources/combinations.json` 只剩一个档案（`z8-c311-groups-v2-111111`）。任何子集请求都会被守卫明确拒绝，不会抛出 KeyError。
+- **单产品命令行。** `python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all` 一条命令构建全部六组。`verify.py` 不再接受 `--features`，它从钩子位点自动识别功能组。
+- **快门声原生化。** 快门声单元重新链接进固件里一段原厂不用的代码空间，起始地址 0x40981000。三张只读表放在 0x40986000、0x40987000、0x40988000。原来的 27 条补丁里有 2 条只服务追加区（RX 映射与 RO 结束界），随追加区一起取消，其余 25 条和三张表都转成了配方编辑。模块 2 回到原厂长度 81,807,711 字节，不再有追加区和容器重排。
+- **退役。** `shutter_sound.py` 与 `z8shuttersound/stack.py` 删除。`z8shuttersound/builder.py` 降级为维护者的冻结工具，只保留编译、零槽清零、配方生成和记录布局转储。
+- **目标是功能行为不变。** 菜单结构、确认流程、卡上持久化、0xD00 标签族都按原样设计。离线等价的证据是 unicorn 里的 27 项集成回归加 13 项暂存回归。实机上的依据是[验证记录](docs/validation.md)的真机核验清单。用户于 2026-12-04 做完这份清单。九项都通过，没有报告异常。`z8shuttersound/firmware/` 的九个 vendored 文件零改动，新增的 `z8shuttersound/src/firmware.c` 把它们并成一个翻译单元。新增 `z8shuttersound/patcher.py`，构建期从用户输入回填十个原厂指令槽，并核对回填后的哈希。
+- **SP 产物。** `sp_af.py` 的基底改为六组全选，快门声第四层随之取消。它删除了 `--code-source`、`--llvm-bin`、`--keep` 三个参数，产物同样是原厂长度的模块 2。
+- **测试与回归参考。** `tests/validate_shuttersound.py` 改为不带参数，先用 `patch.py --keep` 构建，再跑 27 项集成与 13 项暂存回归。32 选择的叠加矩阵退役。`tests/validate_combinations.py` 改为一次构建加四类负控，`--compiler` 默认取 PATH 上的 `clang`。`tests/validate_prebuilt_cli.py` 与 host-checks 工作流的默认参考身份和哈希同步为六组全选 04.47.p0。
 
 ### fork 功能（自 v0.4.1 延续）
 
-- **自定义快门声（叠加构建）。** `shutter_sound.py` 在五组任意非空组合或 `--shutter-sound-only` 版本戳基底之上叠加自定义快门声，产出模块 2 变长的完整更新包。原厂 A–E 声音保留；快门音类型菜单新增 Load WAV from card 行，选中显示 CUS，选择保存于卡内 `M2SND0.CFG`/`M2SND1.CFG`。移植自 PIPA12344/z8-card-wav（GPL-3.0-or-later，Z9 祖先 s3lemming/z9-firmware-patch，出处见 NOTICE）。选择器标签 ID 使用 0xD00–0xD14，与功能组字符串表 3137–3250 不相交（`tests/test_shuttersound_ids.py` 守护）。零槽预编译单元随工具包分发，源码模式钉定 LLVM 19.1.7；功能基底始终用评审过的预编译单元。每次构建后独立核验。详见[自定义快门声指南](docs/custom-shutter-sound.md)。
+- **自定义快门声（第六组，原生）。** `custom-shutter-sound` 是六个功能组之一，随 `patch.py` 的一条命令安装，模块 2 保持原厂长度 81,807,711 字节。原厂 A–E 声音保留；快门音类型菜单新增 Load WAV from card 行，选中显示 CUS，选择保存于卡内 `M2SND0.CFG`/`M2SND1.CFG`。移植自 PIPA12344/z8-card-wav（GPL-3.0-or-later，Z9 祖先 s3lemming/z9-firmware-patch，出处见 NOTICE）。选择器标签 ID 使用 0xD00–0xD14，与功能组字符串表 3137–3250 不相交（`tests/test_shuttersound_ids.py` 守护）。零槽预编译单元随工具包分发，构建时从用户输入回填十个原厂指令槽。源码模式固定为 LLVM 19.1.7。每次构建后独立核验。详见[自定义快门声指南](docs/custom-shutter-sound.md)。
 - **第五组 `video-orientation`（记录视频方向）。** 视频拍摄菜单新增“记录视频方向”行，插入在“图像区域”之前，按视频拍摄菜单库 A–D 保存，默认开。开启时相机锁定持机姿态：两个方向的竖拍与 180° 倒置把 QuickTime tkhd 显示矩阵（旋转元数据）写入录像容器；横拍不写矩阵，与原厂一致。写入经由相机唯一的视频封装路径，覆盖相机录制的全部格式，同一段录像的全部容器构建（断电恢复快照、同录代理、终稿）携带同一标记。关闭或横拍时容器与原厂输出逐字节一致。断电后各菜单库回到默认“开”。详见[记录视频方向指南](docs/video-orientation.md)。
 
 ### 验证状态
 
-仓库内的单元测试与全部 31 种组合的配方冻结已完成；配方已在上游 v0.5.1 合并后再冻结（不含视频录制的 15 种组合与合并前逐字节一致），离线全量验证已于 2026-12-02 按新基线重跑通过。仿真冒烟与菜单回归、实机验证尚未完成，结论待回填，见[验证记录](docs/validation.md)。实机验证结论由用户补充，发布前更新。
+2026-12-04 在六组单产品上重跑了离线全量验证，全部通过：`validate_combinations.py`（六组全选构建一次，119 项负控全被拒绝）、`validate_shuttersound.py`（unicorn 27 项加 13 项）、`validate_prebuilt_cli.py`（无编译器构建 04.47.p0，与参考哈希一致）、`validate_spaf.py`、`validate_distribution.py`、`validate_f_lut.py`、十个单元测试套件与 `check_repository.py --all`。参考哈希：六组全选 04.47.p0 固件包 SHA-256 `5988daa7e50d626d2c48eb6400c3cc11ba7973073678b7d7918fbbfedd969ad5`，SP 产物 04.47.a1 固件包 `24a9326c2912d03e38c3317425964e011e2dadb059b33dc6b95c79fb52739eae`。发布链（`tools/build_release.py`、`tools/check_release.py`、`tests/validate_distribution.py --archive`）在同一提交上实跑通过。z8-qemu 全系统会话以两份产物到达拍摄就绪，运行检查全过，经控制口干净关停。两份产物的空闲观测都以本环境的自动关机结束。原厂固件在同样条件下也这样关机，细节见[验证记录](docs/validation.md)。菜单交互核验与实机验证由用户在 2026-12-04 完成。两份产物都通过，用户没有报告异常。
+
+### 移除与发布工具
+
+- macOS 应用已移除。本 fork 不再提供 Z8 Patch Builder。`macos/` 下的应用源码、`docs/macos-app.md` 指南、八张应用截图、`resources/gui-catalog.json` 与 `tests/validate_gui_catalog.py` 一并删除。上游 v0.5.1 的 Mac app 仍由上游发布，本 fork 不再维护自己的应用。
+- 发布工具包的 manifest 升到 schema 4。快门声单元和其它单元一样记在 `resources/compiled.json` 里，manifest 不再有单独的 `shuttersound_unit` 段。`tools/build_release.py` 取消 `--shutter-unit` 参数，改为用 `--compiler` 选定的编译器从源码编译这个单元，再把每个字段与 `resources/compiled.json` 里记录的值比对。记录的编译器是 LLVM 19.1.7。新的 `tools/check_release.py` 只接受 schema 4，会拒绝 schema 3 及更早的归档。核对旧归档时，使用对应旧标签的工具链。
 
 ### English
 
-The release date and version are pending and will be set at release time following the upstream version sequence. This is the second release of this fork (GoldJohnKing/NikonFirmwarePatch), built on upstream [XinmiaoZhao/NikonFirmwarePatch](https://github.com/XinmiaoZhao/NikonFirmwarePatch) v0.5.1 (release commit 25fefa1, released 2026-11-23). The upstream v0.5.0 and v0.5.1 feature changes and fixes (N-RAW 4.1K 3:2, SDR HEIF, the still crop ratios, the four N-RAW 3:2 fixes and the rest) are described in the sections below and carry over in full. The fork's fifth group `video-orientation` and the custom shutter sound overlay move onto the regrouped names, and the five groups keep 31 nonempty combinations. The toolkit grows from eleven to twenty-two precompiled units: eighteen reuse the bytes of the upstream v0.5.1 release toolkit, each checked against its pinned recipe at packaging, and four (the merged extension of the upstream common unit `shared`, the `video-orientation` unit, the `shuttersound` unit and the open-gate fixes unit new in upstream v0.5.1) are compiled and pinned in this fork with LLVM 19.1.7. The open-gate fixes unit rewrites upstream's `.org` layout as byte-equivalent `.space` fixed-offset padding to satisfy this repository's address-coupling iron rule; its assembled bytes are identical to the unit in the upstream v0.5.1 toolkit. The upstream v0.5.1 fixes touch only the video recording group, and this release refreezes the 31 combination recipes with its fix_sites. Because `shared` is extended, a selection of only the four upstream groups still builds firmware bytes that differ from upstream v0.5.1, as at v0.4.1.
+The release date and version are pending and will be set at release time following the upstream version sequence. This is the second release of this fork (GoldJohnKing/NikonFirmwarePatch), built on upstream [XinmiaoZhao/NikonFirmwarePatch](https://github.com/XinmiaoZhao/NikonFirmwarePatch) v0.5.1 (release commit 25fefa1, released 2026-11-23). The upstream v0.5.0 and v0.5.1 feature changes and fixes (N-RAW 4.1K 3:2, SDR HEIF, the still crop ratios, the four N-RAW 3:2 fixes and the rest) are described in the sections below and carry over in full. The fork's fifth group `video-orientation` and its sixth group `custom-shutter-sound` (the custom shutter sound) are part of the same product. The six feature groups are one product with one combination, all six together. The toolkit grows from eleven to twenty-two precompiled units: eighteen reuse the bytes of the upstream v0.5.1 release toolkit, each checked against its pinned recipe at packaging, and four (the merged extension of the upstream common unit `shared`, the `video-orientation` unit, the `shuttersound` unit and the open-gate fixes unit new in upstream v0.5.1) are compiled and pinned in this fork with LLVM 19.1.7. The open-gate fixes unit rewrites upstream's `.org` layout as byte-equivalent `.space` fixed-offset padding to satisfy this repository's address-coupling iron rule; its assembled bytes are identical to the unit in the upstream v0.5.1 toolkit. The upstream v0.5.1 fixes touch only the video recording group, and the recipe carries their fix_sites. Because `shared` is extended, the firmware bytes of this release differ from the all-groups package of upstream v0.5.1, as at v0.4.1.
 
 **Group renaming**
 
@@ -38,17 +54,33 @@ The release date and version are pending and will be set at release time followi
 | `log-colour` | `log-colour` (unchanged) |
 | `photo-tools` | split into `still-photo-tools` (SDR HEIF, still crops, pixel-shift merge) and `raw-precapture` (RAW pre-capture) |
 | `video-orientation` (this fork's v0.4.1 only) | `video-orientation` (unchanged) |
+| The custom shutter sound (stacked by `shutter_sound.py`, not a build group) | The sixth group `custom-shutter-sound` |
 
-Names from v0.4.1 and earlier are rejected by the current CLI rather than substituted. To reproduce an older package, use that release's source or toolkit. The custom shutter sound is not a build group; `shutter_sound.py` keeps stacking it on any nonempty combination or on a version-stamped stock base.
+Names from v0.4.1 and earlier cannot be used with this release. The current CLI accepts no group name, and the `--features` and `--interactive` options are removed. To reproduce an older package, use that release's source or toolkit.
+
+**Six groups as one product, and the native shutter sound**
+
+- **One product.** All six groups together are the only supported combination. The earlier 31 five-group recipes are retired, and `resources/combinations.json` holds one profile (`z8-c311-groups-v2-111111`). The guard refuses every subset request with a clear message, not a KeyError.
+- **One-product command line.** `python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all` builds all six groups with one command. `verify.py` no longer takes `--features`. It detects the groups from their hook sites.
+- **Native shutter sound.** The shutter-sound unit links into the firmware code cave at 0x40981000, and three read-only tables sit at 0x40986000, 0x40987000 and 0x40988000. Of the earlier 27 patches, the 2 that served the appended area only (the RX mapping and the RO end bound) go away with that area. The other 25 and the three tables are recipe edits now. Module 2 returns to its stock length of 81,807,711 bytes, without an appended area or a container repack.
+- **Retired.** `shutter_sound.py` and `z8shuttersound/stack.py` are deleted. `z8shuttersound/builder.py` is a maintainer freeze tool now: it keeps the compile, the zero-slot clearing, the recipe generation and the record-layout dump.
+- **The goal is unchanged behaviour.** Menu structure, confirmation flow, persistence on the card and the 0xD00 label family are designed to stay as they were. The offline evidence for equivalence is the 27 integration and the 13 staged scenarios under unicorn, run by `validate_shuttersound.py`. The on-camera evidence is the on-camera checklist in the [validation record](docs/validation.md). The user ran it on 2026-12-04. All nine items passed, and the user reported no anomaly. The nine vendored files of `z8shuttersound/firmware/` are unchanged, and the new `z8shuttersound/src/firmware.c` joins them into one translation unit. The new `z8shuttersound/patcher.py` fills the ten displaced-instruction slots from the user's input at build time and checks the hash of the filled unit.
+- **The SP product.** The base of `sp_af.py` is the six-group build, and the fourth shutter-sound layer is gone. The script drops its `--code-source`, `--llvm-bin` and `--keep` options, and its module 2 has the stock length as well.
+- **Tests and the regression reference.** `tests/validate_shuttersound.py` takes no option: it builds with `patch.py --keep` first, then runs the 27 integration and the 13 staged scenarios. The 32-selection stacked matrix is retired. `tests/validate_combinations.py` runs one build leg and four classes of negative controls, and its `--compiler` defaults to `clang` on PATH. The default reference identity and hash of `tests/validate_prebuilt_cli.py` and of the host-checks workflow now follow the six-group build 04.47.p0.
 
 **Fork features (carried from v0.4.1)**
 
-- `shutter_sound.py` layers a custom shutter sound on any nonempty combination of the five groups or on a version-stamped stock base, and repacks the container with the longer module 2. Stock A–E sounds remain; the shutter sound type menu gains a Load WAV from card row that shows CUS and stores the choice in `M2SND0.CFG`/`M2SND1.CFG` on the card. Ported from PIPA12344/z8-card-wav (GPL-3.0-or-later; Z9 ancestor s3lemming/z9-firmware-patch; see NOTICE). Picker label IDs occupy 0xD00–0xD14, disjoint from the feature string tables 3137–3250, guarded by `tests/test_shuttersound_ids.py`. The zero-slot prebuilt unit ships with the toolkit and source builds are pinned to LLVM 19.1.7; the feature base always uses the reviewed prebuilt units. Every build is independently verified. See the [custom shutter sound guide](docs/custom-shutter-sound.md).
+- `custom-shutter-sound` is one of the six feature groups. `patch.py` installs it with one command, and module 2 keeps its stock length of 81,807,711 bytes. Stock A–E sounds remain; the shutter sound type menu gains a Load WAV from card row that shows CUS and stores the choice in `M2SND0.CFG`/`M2SND1.CFG` on the card. Ported from PIPA12344/z8-card-wav (GPL-3.0-or-later; Z9 ancestor s3lemming/z9-firmware-patch; see NOTICE). Picker label IDs occupy 0xD00–0xD14, disjoint from the feature string tables 3137–3250, guarded by `tests/test_shuttersound_ids.py`. The zero-slot prebuilt unit ships with the toolkit, and the build fills its ten displaced-instruction slots from the user's input. Source builds are pinned to LLVM 19.1.7. Every build is independently verified. See the [custom shutter sound guide](docs/custom-shutter-sound.md).
 - The fifth build group, `video-orientation` (record video orientation), adds a Record video orientation row before Image area in the video shooting menu, stored per movie shooting bank A–D and defaulting to On. When On, the camera locks its grip orientation: both portrait directions and 180-degree upside-down write a QuickTime tkhd display matrix (rotation metadata) into the movie container, and landscape writes no matrix, exactly like stock. The write goes through the camera's single movie-muxing path and covers every format the camera records, and every container build of one clip carries the same mark. When Off, or when recording in landscape, the container is byte-identical to stock. A power cycle returns every bank to the default On. See the [video-orientation guide](docs/video-orientation.md).
 
 **Validation status**
 
-The offline unit suites and the refrozen recipes for all 31 combinations are complete; the recipes were refrozen after the upstream v0.5.1 merge (the 15 selections without video recording are byte-identical to before), and the full offline battery was rerun on the new basis and passed on 2026-12-02. The emulator smoke run with the menu regression and the on-camera verification are not finished; their results are pending in the [validation record](docs/validation.md). The on-camera conclusions come from user verification and will be updated before the release.
+The full offline battery was rerun on the six-group product and passed on 2026-12-04: `validate_combinations.py` (one build leg of all six groups, with all 119 negative controls refused), `validate_shuttersound.py` (27 plus 13 unicorn scenarios), `validate_prebuilt_cli.py` (it builds 04.47.p0 without a compiler, and the hash equals the reference), `validate_spaf.py`, `validate_distribution.py`, `validate_f_lut.py`, the ten unit suites and `check_repository.py --all`. Reference hashes: the six-group build 04.47.p0 has the package SHA-256 `5988daa7e50d626d2c48eb6400c3cc11ba7973073678b7d7918fbbfedd969ad5`, and the SP build 04.47.a1 has the package `24a9326c2912d03e38c3317425964e011e2dadb059b33dc6b95c79fb52739eae`. The release chain (`tools/build_release.py`, `tools/check_release.py` and `tests/validate_distribution.py --archive`) ran and passed on the same commit. A z8-qemu full-system session took each product to shooting-ready, every runtime check passed, and the session owner shut each one down cleanly through the control port. The idle observation of each product ended with the auto power-off of this environment. The stock firmware powers down under the same conditions (details in the [validation record](docs/validation.md)). The user completed the menu-level interactive verification and the on-camera verification on 2026-12-04. Both products passed, and the user reported no anomaly ([validation record](docs/validation.md)).
+
+**Removal and release tooling**
+
+- The macOS app is removed. This fork no longer provides Z8 Patch Builder. The app source in `macos/`, the guide `docs/macos-app.md`, the eight app screenshots, `resources/gui-catalog.json` and `tests/validate_gui_catalog.py` are deleted. Upstream v0.5.1 still publishes its own Mac app. This fork does not maintain an app of its own.
+- The release toolkit manifest moves to schema 4. `resources/compiled.json` now pins the shutter sound unit like each other unit, and the manifest no longer has a separate `shuttersound_unit` section. `tools/build_release.py` drops the `--shutter-unit` option. The tool compiles the unit from source with the compiler that `--compiler` selects and compares each field with the pin. The pinned compiler is LLVM 19.1.7. The new `tools/check_release.py` accepts schema 4 only and rejects schema 3 and older archives. Use the toolchain of the matching old tag to check an old archive.
 
 ## [v0.5.1](https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/tag/v0.5.1) — N-RAW 3:2 修复 / N-RAW 3:2 fixes
 
@@ -89,7 +121,7 @@ Released 2026-11-23. Changes are relative to v0.5.0 and affect only the video re
 - **N-RAW 4.1K 3:2。** N-RAW 3:2 改为独立的视频文件类型“N-RAW 12位 3:2(NEV)”，带专用的 10 项画面尺寸列表和取景画幅标志。除原有 8.3K 30／25／24p 外，新增 4.1K（4128×2752）120／100／60／50／30／25／24p；4.1K 30／25／24p 由 8280×5520 全幅读出按 2:1 过采样。列表中的 `[FX 3:2]` 改为 `[FX]`。
 - **SDR HEIF。** “色调模式”的 SDR 行可选 JPEG 或 HEIF，普通照片无需切换 HLG 即可保存 10 位 `.HIF`；照片菜单显示 SDR-J／SDR-H。颜色与同场 JPEG 一致，sRGB 与 Adobe RGB 均可用。
 - **照片裁切比例。** “选择图像区域”新增 4:3、2.39:1 和 65:24（XPan），取景、JPEG／HEIF 与 NEF 均按比例裁切，L／M／S 各有对应尺寸。照片拍摄菜单、i 菜单和指定的 Fn 键（按住并转动拨盘）都可选择七种画幅。
-- **Mac app。** 新增图形界面的 Z8 补丁构建器（Apple 芯片，macOS 14 或更高），内置同一版工具包，按顺序完成输入检查、构建、独立核验和读回校验，界面有简体中文、繁體中文和英文。见 [Mac app 说明](docs/macos-app.md)。
+- **Mac app。** 新增图形界面的 Z8 补丁构建器（Apple 芯片，macOS 14 或更高），内置同一版工具包，按顺序完成输入检查、构建、独立核验和读回校验，界面有简体中文、繁體中文和英文。见 Mac app 说明（`docs/macos-app.md`，本 fork 已删除这份文档）。
 
 ### 修改与修复
 
@@ -109,7 +141,7 @@ Released 2026-11-21. Changes are relative to v0.4.0.
 - N-RAW 3:2 is now its own movie file type, N-RAW 12-bit 3:2 (NEV), with a ten-entry frame size list and a separate live-view framing mark. Besides 8.3K 30/25/24p it adds 4.1K (4128×2752) at 120/100/60/50/30/25/24p; 4.1K 30/25/24p is oversampled 2:1 from the full 8280×5520 readout. `[FX 3:2]` in the list becomes `[FX]`.
 - The SDR row of Tone mode chooses JPEG or HEIF, so ordinary photos can be saved as 10-bit `.HIF` without HLG; the photo menu shows SDR-J or SDR-H. Colours match a same-scene JPEG in sRGB and Adobe RGB.
 - Choose image area adds 4:3, 2.39:1 and 65:24 (XPan). Live view, JPEG/HEIF and NEF are cropped, with matching L/M/S sizes. The photo shooting menu, the i menu and an assigned Fn button (hold and turn the dial) all offer the seven areas.
-- Z8 Patch Builder, a Mac app for Apple silicon and macOS 14 or later, bundles the same toolkit and runs the input check, build, independent verification and read-back in one pass, in Simplified Chinese, Traditional Chinese and English. See the [Mac app guide](docs/macos-app.md).
+- Z8 Patch Builder, a Mac app for Apple silicon and macOS 14 or later, bundles the same toolkit and runs the input check, build, independent verification and read-back in one pass, in Simplified Chinese, Traditional Chinese and English. See the Mac app guide (`docs/macos-app.md`, deleted in this fork).
 
 **Changed and fixed**
 

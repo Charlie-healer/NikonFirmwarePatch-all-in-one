@@ -1,22 +1,68 @@
 #!/usr/bin/env python3
-"""Custom shutter-sound stacked builds and integrity failures using an external stock fixture."""
+"""Build the six feature groups with --keep, then run the shutter-sound emulation Lab on the build.
+
+The Lab is z8shuttersound/verify_integration.py (27 scenarios) and
+z8shuttersound/verify_staged.py (13 scenarios). Both run the compiled ARM code
+of the shutter-sound unit under unicorn. This script is the one call that runs
+them on the native build:
+
+1. patch.py builds the six feature groups from the stock firmware into a new
+   output directory, with --keep. The keep directory is a sibling of the output
+   directory. It receives payload.bin, symbols.txt and record-layouts.txt.
+2. The script sets sys.argv[1] to the keep directory. verify_integration.py
+   reads sys.argv[1] when it is imported, and runs its 27 scenarios then.
+3. The script imports verify_staged.py next. It runs its 13 scenarios then.
+4. The script compares the two counts with 27 and 13, prints one line per
+   stage and exits with 0. A failed build, a failed assertion or a wrong count
+   gives exit code 1.
+
+Under python -O (or PYTHONOPTIMIZE in the environment) the script stops with
+one message and exit code 1. The checks of the Lab are assert statements, and
+-O removes them. Without the refusal the script prints the two PASS lines with
+no check made.
+
+Run: uv run --with capstone==5.0.7 --with unicorn==2.1.4 python3 -B tests/validate_shuttersound.py
+
+The script takes no option. It skips with exit 0 when the stock firmware
+fixture or the reviewed prebuilt units are absent. The skip needs no package,
+so the script runs on a fresh checkout. Without capstone or unicorn it stops
+with one message and exit code 1.
+"""
 import argparse
-import binascii
-import itertools
+import importlib
 import json
+import os
+import subprocess
 import sys
 import tempfile
+import traceback
 from pathlib import Path
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from features import FEATURES  # noqa: E402
-from z8prores.package import Package, require_official_input, sha  # noqa: E402
-from shutter_sound import build_stacked, verify_stacked  # noqa: E402
+CLI = ROOT / 'patch.py'
+FIRMWARE = ROOT / 'firmware' / 'Z_8_0311.bin'
+VERSION, TAG = '00.00', 't0'
+# The reviewed prebuilt units: compiled.json names the resource of each one.
+UNITS = json.loads((ROOT / 'resources' / 'compiled.json').read_text(encoding='utf-8'))['units']
+PREBUILT = all((ROOT / unit['resource']).is_file() for unit in UNITS.values())
+# Prebuilt mode needs no compiler, so the build runs without one.
+NO_COMPILER = dict(os.environ, PATH='', PYTHONUTF8='1')
+# The two Lab suites and the number of scenarios each one must pass.
+SUITES = (('verify_integration', 27), ('verify_staged', 13))
 
-STOCK_LEN = 81807711
+
+def needed(*modules):
+    """Stop with one message when a package that this script needs is absent."""
+    for module in modules:
+        try:
+            importlib.import_module(module)
+        except ImportError:
+            raise SystemExit('ERROR: this script needs the ' + module + ' package. Run it with: '
+                             'uv run --with capstone==5.0.7 --with unicorn==2.1.4 '
+                             'python3 -B tests/validate_shuttersound.py')
 
 
 def need(ok, message):
@@ -24,149 +70,88 @@ def need(ok, message):
         raise RuntimeError(message)
 
 
-def reject(name, fn):
-    try:
-        fn()
-    except (ValueError, KeyError, RuntimeError, AssertionError):
-        return dict(test=name, result='REJECTED')
-    raise RuntimeError('Accepted negative control: ' + name)
+def build(out, keep):
+    """Run patch.py on the stock firmware. Return its stdout as JSON."""
+    # features imports capstone. The import stands here, after the skip of main().
+    from features import FEATURES
+    command = [sys.executable, '-B', str(CLI), str(FIRMWARE), '--version', VERSION, '--tag', TAG,
+               '--output', str(out), '--keep', str(keep)]
+    result = subprocess.run(command, cwd=ROOT, env=NO_COMPILER, stdin=subprocess.DEVNULL,
+                            capture_output=True, text=True, encoding='utf-8')
+    detail = result.stderr[-6000:] or result.stdout[-6000:]
+    need(result.returncode == 0, 'patch.py failed: ' + detail)
+    report = json.loads(result.stdout)
+    need(report['status'] == 'BUILT_AND_LOCALLY_VERIFIED',
+         'patch.py did not report a verified build')
+    need(report['features'] == list(FEATURES),
+         'patch.py did not build the six feature groups')
+    return report
+
+
+def run_lab(keep):
+    """Import the two Lab suites in this process. Return {suite: number of passed scenarios}.
+
+    verify_integration.py reads sys.argv[1] when it is imported, so sys.argv
+    comes first. verify_staged.py imports verify_integration again, which is
+    then in sys.modules, so the 27 scenarios run one time only. A suite that
+    stops at a failed assertion maps to None, and the suites after it do not run.
+    """
+    sys.argv = ['z8shuttersound.verify_staged', str(keep)]
+    passed = {}
+    for suite, _ in SUITES:
+        print('RUN ' + suite, flush=True)
+        try:
+            passed[suite] = len(importlib.import_module('z8shuttersound.' + suite).rows)
+        except Exception:
+            # The Lab stops at the first failed assertion. Its traceback names the line.
+            traceback.print_exc()
+            passed[suite] = None
+            break
+    return passed
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--stock', type=Path, required=True)
-    ap.add_argument('--report', type=Path, required=True)
-    ap.add_argument('--llvm-bin', default='/home/gjk/git-repos/Nikon_Z8_RE/tools/llvm-19.1.7/bin')
-    a = ap.parse_args()
-    need(not a.report.exists(), 'Report exists')
-    original = a.stock.read_bytes()
-    require_official_input(original)
-    pkg = Package(original)
-    rows = []
-
-    with tempfile.TemporaryDirectory() as tmp:
-        keep = Path(tmp) / 'keep'
-        from z8shuttersound.stack import unpack
-
-        # Full matrix: every nonempty feature combination plus WAV (31; the sound-only
-        # build below makes 32 selections), prebuilt unit.
-        import time
-        for bits in itertools.product((False, True), repeat=len(FEATURES)):
-            names = [f for f, on in zip(FEATURES, bits) if on]
-            if not names:
-                continue
-            t0 = time.time()
-            mpacket, mmeta = build_stacked(original, names, '00.00', 't0',
-                                           code_source='prebuilt', llvm=a.llvm_bin, keep=None)
-            mverified = verify_stacked(original, mpacket, names, '00.00', 't0',
-                                       code_source='prebuilt', llvm=a.llvm_bin)
-            need(mverified['status'] == 'PASS', 'Stacked verification failed for ' + '+'.join(names))
-            need(mmeta['base_features'] == names and mmeta['shutter_sound']['confirmed_import'], 'Meta mismatch')
-            need(mmeta['shutter_sound']['module_bytes'] > STOCK_LEN, 'Module did not grow')
-            rows.append(dict(test='+'.join(names) + '+shutter-sound', result='PASS',
-                             payload_sha256=mmeta['payload_sha256'], package_sha256=sha(mpacket)))
-            print('+'.join(names) + '+shutter-sound: PASS (%.1fs)' % (time.time() - t0), flush=True)
-
-        # Detailed controls against the still-photo-tools packet.
-        packet, meta = build_stacked(original, ['still-photo-tools'], '00.00', 't0',
-                                     code_source='prebuilt', llvm=a.llvm_bin, keep=keep / 'a')
-        verified = verify_stacked(original, packet, ['still-photo-tools'], '00.00', 't0',
-                                  code_source='prebuilt', llvm=a.llvm_bin)
-        need(verified['status'] == 'PASS', 'Stacked verification failed')
-        stacked_eg = unpack(pkg, packet, 'eg2070_0000t0.bi')
-        stacked_len = len(stacked_eg)
-        need(stacked_len > STOCK_LEN, 'Stacked module did not grow')
-        need(meta['shutter_sound']['module_bytes'] > STOCK_LEN, 'Reported module length did not grow')
-        need(meta['base_features'] == ['still-photo-tools'] and meta['shutter_sound']['confirmed_import'], 'Meta mismatch')
-        rows.append(dict(test='still-photo-tools+shutter-sound prebuilt (detailed)', result='PASS',
-                         payload_sha256=sha(stacked_eg), package_sha256=sha(packet)))
-        print('still-photo-tools+shutter-sound: PASS', flush=True)
-
-        # WAV-only build on a version-stamped stock base.
-        shutter_sound_only, sound_meta = build_stacked(original, [], '00.00', 't0',
-                                           code_source='prebuilt', llvm=a.llvm_bin, keep=keep / 'b')
-        sound_verified = verify_stacked(original, shutter_sound_only, [], '00.00', 't0',
-                                      code_source='prebuilt', llvm=a.llvm_bin)
-        need(sound_verified['status'] == 'PASS', 'WAV-only verification failed')
-        need(sound_meta['base_features'] == [], 'WAV-only base features mismatch')
-        rows.append(dict(test='shutter-sound-only prebuilt', result='PASS', package_sha256=sha(shutter_sound_only)))
-        print('shutter-sound-only: PASS', flush=True)
-
-        # Source/prebuilt parity for all features plus WAV under the pinned LLVM.
-        t0 = time.time()
-        src_packet, _ = build_stacked(original, list(FEATURES), '00.00', 't0',
-                                      code_source='source', llvm=a.llvm_bin, keep=keep / 'src')
-        pre_packet, _ = build_stacked(original, list(FEATURES), '00.00', 't0',
-                                      code_source='prebuilt', llvm=a.llvm_bin, keep=keep / 'pre')
-        need(src_packet == pre_packet, 'Source/prebuilt stacked package mismatch')
-        rows.append(dict(test='all features+shutter-sound source/prebuilt equivalence', result='PASS'))
-        print('all features+shutter-sound source/prebuilt equivalence: PASS (%.1fs)' % (time.time() - t0), flush=True)
-
-        # Negative controls.
-        rows.append(reject('patched input', lambda: build_stacked(packet, ['still-photo-tools'], '00.00', 't0')))
-        rows.append(reject('wrong version', lambda: verify_stacked(original, packet, ['still-photo-tools'], '00.01', 't0',
-                                                                   code_source='prebuilt', llvm=a.llvm_bin)))
-        rows.append(reject('wrong tag', lambda: verify_stacked(original, packet, ['still-photo-tools'], '00.00', 't1',
-                                                               code_source='prebuilt', llvm=a.llvm_bin)))
-        rows.append(reject('wrong features', lambda: verify_stacked(original, packet, ['framing'], '00.00', 't0',
-                                                                    code_source='prebuilt', llvm=a.llvm_bin)))
-        rows.append(reject('unknown feature', lambda: build_stacked(original, ['not-a-feature'], '00.00', 't0')))
-
-        def tampered_append():
-            bad = bytearray(packet)
-            # Flip a byte inside the appended native-code region near the module tail.
-            eg_len = len(unpack(pkg, packet, 'eg2070_0000t0.bi'))
-            at = 581844 + eg_len - 64
-            bad[at] ^= 1
-            verify_stacked(original, bytes(bad), ['still-photo-tools'], '00.00', 't0',
-                           code_source='prebuilt', llvm=a.llvm_bin)
-
-        rows.append(reject('tampered append byte', tampered_append))
-
-        def tampered_window():
-            bad = bytearray(packet)
-            # A stock-prefix byte far from any declared window (menu text area padding).
-            bad[581844 + 0x1400000] ^= 1
-            verify_stacked(original, bytes(bad), ['still-photo-tools'], '00.00', 't0',
-                           code_source='prebuilt', llvm=a.llvm_bin)
-
-        rows.append(reject('tampered preserved byte', tampered_window))
-
-        def tampered_other_module():
-            bad = bytearray(packet)
-            bad[700000] ^= 1  # Inside a non-EG module.
-            verify_stacked(original, bytes(bad), ['still-photo-tools'], '00.00', 't0',
-                           code_source='prebuilt', llvm=a.llvm_bin)
-
-        rows.append(reject('tampered other module', tampered_other_module))
-
-        def grown_base():
-            # A feature base longer than stock must be refused by the stacker itself.
-            import z8shuttersound.stack as zs
-            long_base = Package(packet).eg + b'\x00'
-            zs.stack(pkg.eg, long_base, llvm=a.llvm_bin, code_source='prebuilt')
-
-        rows.append(reject('non-stock-length base', grown_base))
-
-        # CLI end-to-end for one selection.
-        import subprocess
-        out = Path(tmp) / 'cli'
-        r = subprocess.run([sys.executable, '-B', str(ROOT / 'shutter_sound.py'), str(a.stock),
-                            '--features', 'still-photo-tools', '--version', '00.00', '--tag', 't0',
-                            '--output', str(out)], capture_output=True, text=True)
-        need(r.returncode == 0, 'CLI failed: ' + r.stderr[-400:])
-        got = (out / 'Z_8_0000.bin').read_bytes()
-        need(got == packet, 'CLI output differs from library build')
-        need({p.name for p in out.iterdir()} == {'Z_8_0000.bin', 'manifest.json', 'SHA256SUMS.txt'},
-              'Unexpected CLI output members')
-        rows.append(dict(test='CLI still-photo-tools+shutter-sound', result='PASS'))
-        print('CLI still-photo-tools+shutter-sound: PASS', flush=True)
-
-    failures = [row for row in rows if row.get('result') not in ('PASS', 'REJECTED')]
-    need(not failures, 'Unexpected results: ' + json.dumps(failures))
-    a.report.write_text(json.dumps(dict(status='PASS', rows=rows), indent=2) + '\n', encoding='utf-8')
-    print('ALL PASS: %d rows' % len(rows), flush=True)
+    # The checks of the Lab are assert statements. python -O, and
+    # PYTHONOPTIMIZE in the environment, remove them. The two suites then
+    # report their full counts with no check made. Refuse before anything runs.
+    if not __debug__:
+        raise SystemExit('ERROR: this script ran under python -O (or PYTHONOPTIMIZE). '
+                         'The Lab checks are assert statements, and -O removes them, '
+                         'so a PASS here proves nothing. Run it again without -O.')
+    # The script takes no option. An option of the retired stacked matrix, --stock or
+    # --report, stops the run here instead of being ignored.
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    if not FIRMWARE.is_file() or not PREBUILT:
+        print('SKIP: needs the stock firmware fixture and the reviewed prebuilt units')
+        return 0
+    needed('capstone', 'unicorn')
+    failed = False
+    # The keep directory is outside the output directory: the two are siblings.
+    with tempfile.TemporaryDirectory(prefix='nikon-shuttersound-') as directory:
+        out, keep = Path(directory) / 'out', Path(directory) / 'keep'
+        try:
+            report = build(out, keep)
+        except (RuntimeError, ValueError) as error:
+            print('build: FAIL ' + str(error), flush=True)
+            failed = True
+        else:
+            print('build: PASS output_sha256=' + report['sha256'], flush=True)
+            passed = run_lab(keep)
+            for suite, expected in SUITES:
+                count = passed.get(suite)
+                if count == expected:
+                    verdict = 'PASS %d of %d' % (count, expected)
+                elif suite not in passed:
+                    verdict = 'FAIL not run'
+                elif count is None:
+                    verdict = 'FAIL stopped at a failed assertion'
+                else:
+                    verdict = 'FAIL %d of %d scenarios passed' % (count, expected)
+                print(suite + ': ' + verdict, flush=True)
+                failed = failed or count != expected
+    print('validate_shuttersound: ' + ('FAIL' if failed else 'PASS'))
+    return 1 if failed else 0
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

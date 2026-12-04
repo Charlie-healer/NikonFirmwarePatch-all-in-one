@@ -6,7 +6,7 @@
 
 ### 功能
 
-`--features still-photo-tools` 在照片的“选择图像区域”中增加 **4:3、2.39:1 和 65:24（XPan）** 三种画幅，照片拍摄菜单、i 菜单和指定的 Fn 键都可以选择。取景按所选比例显示，JPEG／HEIF 与 NEF 都按比例裁切。同一组还包含 [SDR HEIF](sdr-heif.md) 和[像素位移合成](pixelshift.md)。
+`still-photo-tools` 组在照片的“选择图像区域”中增加 **4:3、2.39:1 和 65:24（XPan）** 三种画幅，随六组全选固件一起安装，构建命令不带功能组参数（`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`）。照片拍摄菜单、i 菜单和指定的 Fn 键都可以选择。取景按所选比例显示，JPEG／HEIF 与 NEF 都按比例裁切。同一组还包含 [SDR HEIF](sdr-heif.md) 和[像素位移合成](pixelshift.md)。
 
 ### 支持范围
 
@@ -33,7 +33,7 @@ JPEG、HEIF 和 NEF 都写出裁切后的尺寸。NEF 与原厂 DX、1:1、16:9 
 
 ### 已知问题
 
-- **刷入其他固件之前，先把图像区域改回 FX。** 原厂固件和不含本组的补丁包没有新画幅的参数，若相机保存的是新画幅，取景可能反复重试或保持黑屏。
+- **刷入其他固件之前，先把图像区域改回 FX。** 原厂固件和本 fork 早期不含本组的补丁包没有新画幅的参数，若相机保存的是新画幅，取景可能反复重试或保持黑屏。
 - **高速画面捕捉中不能用新增画幅。** C15/C30 只能选 FX 和 DX；C60/C120 与原厂一样不能选择图像区域。
 - **软件显示的裁切名称可能不对。** 文件的实际像素尺寸正确，但元数据的裁切代码借用了原厂已有的值：exiftool 把 4:3 显示为“5:4 Crop”，2.39:1 显示为“3:2 Crop”，65:24 显示为“2.8x Movie Crop”。请以图像尺寸为准。
 
@@ -41,7 +41,7 @@ JPEG、HEIF 和 NEF 都写出裁切后的尺寸。NEF 与原厂 DX、1:1、16:9 
 
 ### Overview
 
-`--features still-photo-tools` adds three photo image areas to Choose image area: **4:3, 2.39:1 and 65:24 (XPan)**, selectable from the photo shooting menu, the i menu and an assigned Fn button. Live view shows the selected crop, and JPEG/HEIF and NEF files are all cropped. The same group installs [SDR HEIF](sdr-heif.md) and [pixel-shift merge](pixelshift.md).
+The `still-photo-tools` group adds three photo image areas to Choose image area: **4:3, 2.39:1 and 65:24 (XPan)**. It ships in the one firmware that carries all six groups, and the build command takes no feature group argument (`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`). The areas are selectable from the photo shooting menu, the i menu and an assigned Fn button. Live view shows the selected crop, and JPEG/HEIF and NEF files are all cropped. The same group installs [SDR HEIF](sdr-heif.md) and [pixel-shift merge](pixelshift.md).
 
 ### Supported modes
 
@@ -68,7 +68,7 @@ JPEG, HEIF and NEF files are written at the cropped size. Like the stock DX, 1:1
 
 ### Known issues
 
-- **Return the image area to FX before installing other firmware.** Stock firmware and packages without this group lack the parameters for the new areas. If the camera has a new area saved, live view can keep retrying or stay black.
+- **Return the image area to FX before installing other firmware.** Stock firmware and the earlier packages of this fork without this group lack the parameters for the new areas. If the camera has a new area saved, live view can keep retrying or stay black.
 - **The added areas are not available in high-speed frame capture.** C15/C30 offer only FX and DX; at C60/C120 Choose image area is unavailable, as on the stock camera.
 - **Software may show the wrong crop name.** Pixel dimensions are correct, but the metadata crop code reuses an existing stock value: exiftool shows 4:3 as "5:4 Crop", 2.39:1 as "3:2 Crop" and 65:24 as "2.8x Movie Crop". Go by the image dimensions.
 

@@ -5,7 +5,9 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 # Reviewed explicit allowlists. Original firmware, media, runtimes and arbitrary files have no entry.
 # SOURCE_FILES ship in the toolkit ZIP: what builds and verifies firmware (runtime, patch source, recipes,
-# tests and checkers) plus the license and text guides.
+# tests and checkers) plus the license and text guides. The SP overlay (sp_af.py, z8spaf, its guide, its
+# tests and the locked vendor snapshot) ships the same way. The two vendor binaries stay out of git and
+# out of the ZIP, and tools/prepare_sp_af_vendor.py fetches them against the committed lock.
 SOURCE_FILES=(
     'CHANGELOG.md',
     'LICENSE',
@@ -16,7 +18,6 @@ SOURCE_FILES=(
     'docs/feature-groups.md',
     'docs/h265.md',
     'docs/known-issues.md',
-    'docs/macos-app.md',
     'docs/log-colour.md',
     'docs/opengate-nraw.md',
     'docs/photo-crop.md',
@@ -25,34 +26,49 @@ SOURCE_FILES=(
     'docs/raw-precapture.md',
     'docs/releases.md',
     'docs/sdr-heif.md',
+    'docs/sp-af.md',
     'docs/stop-file.md',
     'docs/validation.md',
     'docs/video-orientation.md',
     'features.py',
     'patch.py',
-    'shutter_sound.py',
+    'sp_af.py',
     'requirements.txt',
     'requirements-test.txt',
     'resources/combinations.json',
     'resources/compiled.json',
-    'resources/gui-catalog.json',
     'resources/input.json',
     'resources/precapture.json',
     'resources/profile.json',
     'resources/shuttersound.json',
     'tests/test_compiled_paths.py',
+    'tests/test_patch_cli.py',
     'tests/test_shuttersound_ids.py',
+    'tests/test_shuttersound_patcher.py',
+    'tests/test_shuttersound_unit.py',
     'tests/validate.py',
     'tests/test_videoorientation.py',
+    'tests/test_spaf_cli.py',
+    'tests/test_spaf_overlay.py',
+    'tests/test_spaf_repoint.py',
+    'tests/test_spaf_vendor.py',
     'tests/validate_combinations.py',
     'tests/validate_distribution.py',
     'tests/validate_features.py',
     'tests/validate_prebuilt_cli.py',
     'tests/validate_shuttersound.py',
+    'tests/validate_spaf.py',
     'tools/check_release.py',
     'tools/compile_units.py',
+    'tools/prepare_sp_af_vendor.py',
     'tools/review_recipes.py',
     'verify.py',
+    'vendor/SP-z8-spd-v36lite.lock.json',
+    'vendor/SP-z8-spd-v36lite/LICENSE',
+    'vendor/SP-z8-spd-v36lite/NOTICE',
+    'vendor/SP-z8-spd-v36lite/data/af0447-spans-lite.json',
+    'vendor/SP-z8-spd-v36lite/data/core-lite-hooks.json',
+    'vendor/SP-z8-spd-v36lite/data/patches-lite.json',
     'z8anamorphic/__init__.py',
     'z8anamorphic/patcher.py',
     'z8anamorphic/src/hooks.S',
@@ -234,10 +250,14 @@ SOURCE_FILES=(
     'z8shuttersound/firmware/profile.h',
     'z8shuttersound/firmware/profile_native.c',
     'z8shuttersound/firmware/runtime.c',
+    'z8shuttersound/patcher.py',
+    'z8shuttersound/src/firmware.c',
     'z8shuttersound/source-provenance.json',
-    'z8shuttersound/stack.py',
     'z8shuttersound/verify_integration.py',
     'z8shuttersound/verify_staged.py',
+    'z8spaf/__init__.py',
+    'z8spaf/overlay.py',
+    'z8spaf/vendor.py',
     'z8videoorientation/__init__.py',
     'z8videoorientation/matrices.py',
     'z8videoorientation/patcher.py',
@@ -245,8 +265,8 @@ SOURCE_FILES=(
     'z8videoorientation/translations.py',
 )
 # Tracked but kept out of the ZIP: repository configuration, figures and screenshots, colour-report data
-# and plotting, the F LUT, earlier validation pages, publisher-only tools and the macOS app source (the app
-# ships as its own disk image). They remain in the repository and GitHub's source archive of the tag.
+# and plotting, the F LUT, earlier validation pages and publisher-only tools. They remain in the
+# repository and GitHub's source archive of the tag.
 REPOSITORY_FILES=(
     '.gitattributes',
     '.githooks/pre-commit',
@@ -300,14 +320,6 @@ REPOSITORY_FILES=(
     'docs/images/log-slog3-errors.png',
     'docs/images/log-slog3-revised-codes-zh.png',
     'docs/images/log-slog3-revised-codes.png',
-    'docs/images/macos-app-main-en.png',
-    'docs/images/macos-app-main-zh.png',
-    'docs/images/macos-app-result-en.png',
-    'docs/images/macos-app-result-zh.png',
-    'docs/images/macos-app-risk-en.png',
-    'docs/images/macos-app-risk-zh.png',
-    'docs/images/macos-app-settings-en.png',
-    'docs/images/macos-app-settings-zh.png',
     'docs/images/nraw-quality-tiers.png',
     'docs/images/opengate-frame-rates.png',
     'docs/images/photo-menu-values.png',
@@ -330,38 +342,7 @@ REPOSITORY_FILES=(
     'luts/RWG_Log3G10_F_v1_65.cube',
     'luts/RWG_Log3G10_F_v1_65.json',
     'luts/verification.json',
-    'macos/Package.swift',
-    'macos/README.md',
-    'macos/Resources/Localizable.xcstrings',
-    'macos/Resources/Python.entitlements',
-    'macos/Resources/Z8PatchBuilder.entitlements',
-    'macos/Resources/en.lproj/InfoPlist.strings',
-    'macos/Resources/zh-Hans.lproj/InfoPlist.strings',
-    'macos/Resources/zh-Hant.lproj/InfoPlist.strings',
-    'macos/Sources/Z8PatchBuilder/About.swift',
-    'macos/Sources/Z8PatchBuilder/App.swift',
-    'macos/Sources/Z8PatchBuilder/Catalog.swift',
-    'macos/Sources/Z8PatchBuilder/GuidePlayer.swift',
-    'macos/Sources/Z8PatchBuilder/GuideScenes.swift',
-    'macos/Sources/Z8PatchBuilder/InspectorView.swift',
-    'macos/Sources/Z8PatchBuilder/Lang.swift',
-    'macos/Sources/Z8PatchBuilder/MainView.swift',
-    'macos/Sources/Z8PatchBuilder/Model.swift',
-    'macos/Sources/Z8PatchBuilder/Runner.swift',
-    'macos/Sources/Z8PatchBuilder/SelfTest.swift',
-    'macos/Sources/Z8PatchBuilder/SettingsView.swift',
-    'macos/Sources/Z8PatchBuilder/Sheets.swift',
-    'macos/Sources/Z8PatchBuilder/Snapshotter.swift',
-    'macos/Sources/Z8PatchBuilder/Toolkit.swift',
-    'macos/Tests/Z8PatchBuilderTests/BuildIntegrationTests.swift',
-    'macos/Tests/Z8PatchBuilderTests/UnitTests.swift',
-    'macos/runtime.json',
-    'macos/scripts/build_app.py',
-    'macos/scripts/make_dmg_background.swift',
-    'macos/scripts/make_icon.swift',
-    'macos/scripts/sync_strings.py',
     'tests/validate_f_lut.py',
-    'tests/validate_gui_catalog.py',
     'tools/build_f_lut.py',
     'tools/build_release.py',
     'tools/check_repository.py',
@@ -371,9 +352,16 @@ REPOSITORY_FILES=(
     'tools/replay_log_controls.py',
 )
 
-CODE_FILES=('resources/precapture.bin', 'resources/pixelshift.bin', 'resources/pixelshift-af.bin', 'resources/opengate.bin', 'resources/anamorphic.bin', 'resources/h265.bin', 'resources/log.bin', 'resources/quality.bin', 'resources/shared.bin', 'resources/precapture-menu.bin', 'resources/heif-icc.bin', 'resources/heif-format.bin', 'resources/heif-capture.bin', 'resources/heif-drive.bin', 'resources/area-thumbnail.bin', 'resources/area-quick.bin', 'resources/heif-srgb.bin', 'resources/area-sizes.bin', 'resources/area-formula.bin', 'resources/video-orientation.bin', 'resources/shuttersound.bin', 'resources/framing-fixes.bin')
-SHUTTER_UNIT='resources/shuttersound.bin'
+# The code allowlist is the resource set of the compiled.json units, the native shutter-sound unit
+# included. check_release and tests/test_compiled_paths.py keep the two equal.
+CODE_FILES=('resources/precapture.bin', 'resources/pixelshift.bin', 'resources/pixelshift-af.bin', 'resources/shuttersound.bin', 'resources/opengate.bin', 'resources/anamorphic.bin', 'resources/h265.bin', 'resources/log.bin', 'resources/quality.bin', 'resources/shared.bin', 'resources/precapture-menu.bin', 'resources/heif-icc.bin', 'resources/heif-format.bin', 'resources/heif-capture.bin', 'resources/heif-drive.bin', 'resources/area-thumbnail.bin', 'resources/area-quick.bin', 'resources/heif-srgb.bin', 'resources/area-sizes.bin', 'resources/area-formula.bin', 'resources/video-orientation.bin', 'resources/framing-fixes.bin')
 MANIFEST='release-manifest.json'
+# Manifest schema 4 lists the shutter-sound unit in compiled_units like every other unit. Schema 3
+# carried it in a shuttersound_unit section of its own, and schema 2 had no such unit. build_release
+# writes 4 and check_release accepts 4 only: there is no compatibility layer, so an archive of an
+# older schema is checked with the toolchain of its own tag. check_release reads the schema before
+# the member allowlist, and its rejection names the schema of the archive.
+MANIFEST_SCHEMA=4
 TAG=r'v[0-9]+\.[0-9]+\.[0-9]+(?:-(?:rc\.[1-9][0-9]*|r[1-9][0-9]*))?'
 def need(ok,message):
     if not ok:raise ValueError(message)
@@ -386,12 +374,19 @@ def check_release(path,expected_commit=None):
         need(names and len(names)==len(set(names)),'Duplicate or missing ZIP members')
         prefix=names[0].split('/')[0]
         need(re.fullmatch('NikonFirmwarePatch-'+TAG,prefix),'Unexpected toolkit folder')
-        need(set(names)=={prefix+'/'+n for n in (*SOURCE_FILES,*CODE_FILES,MANIFEST)},'Release member allowlist mismatch')
+        # The expanded size and the regular-member checks use the member list only. They
+        # come before the first member is read, so an oversized archive fails before it inflates.
         need(sum(e.file_size for e in entries)<=16*1024*1024,'Expanded toolkit exceeds size limit')
         need(all((e.external_attr>>16)&0o170000==0o100000 for e in entries),'Non-regular ZIP member')
-        files={n:archive.read(prefix+'/'+n) for n in (*SOURCE_FILES,*CODE_FILES)}
+        # The schema comes before the member allowlist, so that an archive of another schema
+        # gets a rejection that names that schema. The schema is in the manifest, so an
+        # archive without the manifest fails here with the message of the allowlist.
+        need(prefix+'/'+MANIFEST in names,'Release member allowlist mismatch')
         record=json.loads(archive.read(prefix+'/'+MANIFEST))
-    need(record['schema']==3 and record['tag']==prefix.removeprefix('NikonFirmwarePatch-'),'Release identity mismatch')
+        need(record['schema']==MANIFEST_SCHEMA,'Release manifest schema %s is not supported. This checker accepts schema %s only. Check the archive with the toolchain of its own tag'%(record['schema'],MANIFEST_SCHEMA))
+        need(set(names)=={prefix+'/'+n for n in (*SOURCE_FILES,*CODE_FILES,MANIFEST)},'Release member allowlist mismatch')
+        files={n:archive.read(prefix+'/'+n) for n in (*SOURCE_FILES,*CODE_FILES)}
+    need(record['tag']==prefix.removeprefix('NikonFirmwarePatch-'),'Release identity mismatch')
     need(re.fullmatch('[0-9a-f]{40}',record['source_commit']),'Invalid source commit')
     need(expected_commit is None or record['source_commit']==expected_commit,'Unexpected source commit')
     need(set(record['files'])==set(files),'Manifest member mismatch')
@@ -399,17 +394,15 @@ def check_release(path,expected_commit=None):
         need(record['files'][name]=={'bytes':len(raw),'sha256':digest(raw)},'Member digest mismatch: '+name)
     for name in SOURCE_FILES:
         need(files[name]==(ROOT/name).read_bytes(),'Source differs from this checkout: '+name)
+    # Every unit, the shutter-sound unit included, is pinned by the compiled.json of this checkout.
+    # Its bytes come from the archive. The recipe the build reads (resources/shuttersound.json, with
+    # the hash of the filled unit) is a source member, so it is compared above byte for byte.
     units=json.loads((ROOT/'resources/compiled.json').read_text())['units']
-    need(set(CODE_FILES)=={u['resource'] for u in units.values()}|{SHUTTER_UNIT},'Code allowlist differs')
+    need(set(CODE_FILES)=={u['resource'] for u in units.values()},'Code allowlist differs')
     need(record['compiled_units']==units,'Compiler/source provenance mismatch')
     for name,unit in units.items():
         raw=files[unit['resource']]
         need(len(raw)==unit['bytes'] and digest(raw)==unit['sha256'],'Unreviewed machine code: '+name)
-    # The shutter-sound unit is pinned by the shuttersound.json carried inside the archive itself.
-    shutter=json.loads(files['resources/shuttersound.json'])
-    raw=files[SHUTTER_UNIT]
-    need(len(raw)==shutter['bytes'] and digest(raw)==shutter['sha256'],'Unreviewed machine code: shutter-sound')
-    need(record['shuttersound_unit']=={k:shutter[k] for k in ('bytes','sha256','filled_sha256','compiler')},'Shutter-sound unit provenance mismatch')
     return dict(status='PASS',tag=record['tag'],source_commit=record['source_commit'],source_files=len(SOURCE_FILES),binary_files=list(CODE_FILES),code_bytes=sum(len(files[n]) for n in CODE_FILES),archive_sha256=digest(path.read_bytes()),firmware_included=False,scope='Archive members, source identity and pinned patch bytes')
 
 def main():

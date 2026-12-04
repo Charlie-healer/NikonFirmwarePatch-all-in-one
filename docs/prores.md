@@ -6,7 +6,7 @@
 
 ### 功能
 
-`--features video-recording` 提供 **HQ／422（Standard）／LT／Proxy** 四档 ProRes 画质，并按视频拍摄菜单库分别保存。与 H.265 码率、N-RAW 3:2 和反挤压同组安装，也可与其他组组合。HQ 的尺寸／帧频图标带星，422／LT／Proxy 无星；组合包实拍核对了 HQ 和 LT 的 MOV 编码。
+`video-recording` 组提供 **HQ／422（Standard）／LT／Proxy** 四档 ProRes 画质，并按视频拍摄菜单库分别保存，与 H.265 码率、N-RAW 3:2 和反挤压同组，随六组全选固件一起安装。构建命令不带功能组参数：`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`。HQ 的尺寸／帧频图标带星，422／LT／Proxy 无星；组合包实拍核对了 HQ 和 LT 的 MOV 编码。
 
 ### 支持范围
 
@@ -30,7 +30,7 @@
 
 ### Overview
 
-`--features video-recording` adds **HQ/Standard/LT/Proxy** ProRes grades, stored separately for each movie shooting bank. It is bundled with H.265 bitrates, N-RAW 3:2 and desqueeze. HQ now carries a frame-size star; 422/LT/Proxy do not. Camera recordings confirm HQ and LT encoding.
+The `video-recording` group adds **HQ/Standard/LT/Proxy** ProRes grades, stored separately for each movie shooting bank. It is bundled with H.265 bitrates, N-RAW 3:2 and desqueeze, and ships in the one firmware that carries all six groups. The build command takes no feature group argument: `python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`. HQ carries a frame-size star; 422/LT/Proxy do not. Camera recordings confirm HQ and LT encoding.
 
 ### Supported modes
 

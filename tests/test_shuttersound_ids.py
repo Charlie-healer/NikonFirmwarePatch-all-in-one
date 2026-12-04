@@ -5,6 +5,10 @@ The shutter-sound picker intercepts the stock text resolver for its label range.
 Feature groups own string IDs 3137 up to the registry's highest id through the
 extended shared tables, so any overlap would silently replace feature text with
 picker labels at runtime. Runs anywhere; needs no firmware or unicorn.
+
+Under python -O (or PYTHONOPTIMIZE in the environment) the script stops with
+one message and exit code 1. Its checks are assert statements, and -O removes
+them, so an OK under -O would prove nothing.
 """
 import hashlib
 import json
@@ -20,6 +24,13 @@ from z8shuttersound.builder import WAV_LABEL_BASE, WAV_LABEL_COUNT  # noqa: E402
 
 
 def main():
+    # The checks of this script are assert statements. python -O, and
+    # PYTHONOPTIMIZE in the environment, remove them. The script then prints
+    # its OK line with no check made. Refuse before anything runs.
+    if not __debug__:
+        raise SystemExit('ERROR: this script ran under python -O (or PYTHONOPTIMIZE). '
+                         'Its checks are assert statements, and -O removes them, '
+                         'so an OK here proves nothing. Run it again without -O.')
     intervals = sorted((first, first + count, name) for name, (first, count) in STRING_IDS.items())
     # Pairwise disjoint: with the intervals sorted by start, each next
     # interval must begin at or after the previous one ends.  Upstream's

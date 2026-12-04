@@ -19,12 +19,18 @@ def main():
     ap.add_argument('--output',type=Path,required=True)
     ap.add_argument('--compiler',default='clang')
     a=ap.parse_args()
+    # Units that also publish a record layout dump beside their candidate bytes: unit -> dump.
+    # The dump comes from the builder of that unit. The import stands here, in main(), so
+    # this generic tool does not depend on the builder of one unit at its own import.
+    from z8shuttersound.builder import record_layouts
+    RECORD_LAYOUTS={'shuttersound':record_layouts}
     if a.output.exists():raise ValueError('Output already exists')
     a.output.mkdir(parents=True)
     units={}
     for name in SPECS:
         code,meta=compile_unit(name,a.compiler)
         (a.output/Path(meta['resource']).name).write_bytes(code)
+        if name in RECORD_LAYOUTS:(a.output/(name+'.record-layouts.txt')).write_text(RECORD_LAYOUTS[name](a.compiler),encoding='utf-8')
         units[name]=meta
         print(name,len(code),meta['sha256'],flush=True)
     with (a.output/'compiled.json').open('x') as f:

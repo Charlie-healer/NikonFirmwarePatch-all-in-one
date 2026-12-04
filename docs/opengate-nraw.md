@@ -6,7 +6,7 @@
 
 ### 功能
 
-`--features video-recording` 增加独立的视频文件类型 **N-RAW 12位 3:2(NEV)**，以及 N-RAW 的 **High／Fine／Normal／Basic** 四档画质。同一组还包含[反挤压显示](anamorphic.md)、[ProRes 档位](prores.md)和 [H.265 码率](h265.md)。
+`video-recording` 组增加独立的视频文件类型 **N-RAW 12位 3:2(NEV)**，以及 N-RAW 的 **High／Fine／Normal／Basic** 四档画质，随六组全选固件一起安装，构建命令不带功能组参数（`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`）。同一组还包含[反挤压显示](anamorphic.md)、[ProRes 档位](prores.md)和 [H.265 码率](h265.md)。
 
 ### 支持范围
 
@@ -44,7 +44,7 @@ N-RAW 3:2 有自己的“画面尺寸／帧频”列表，共 10 项，均为 FX
 
 ### Overview
 
-`--features video-recording` adds a separate movie file type, **N-RAW 12-bit 3:2 (NEV)**, and four N-RAW quality tiers: **High/Fine/Normal/Basic**. The same group also installs [anamorphic desqueeze](anamorphic.md), [ProRes grades](prores.md) and [H.265 bitrates](h265.md).
+The `video-recording` group adds a separate movie file type, **N-RAW 12-bit 3:2 (NEV)**, and four N-RAW quality tiers: **High/Fine/Normal/Basic**. It ships in the one firmware that carries all six groups, and the build command takes no feature group argument (`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`). The same group also installs [anamorphic desqueeze](anamorphic.md), [ProRes grades](prores.md) and [H.265 bitrates](h265.md).
 
 ### Supported modes
 

@@ -52,11 +52,5 @@
   "port_files_sha256": {
     "builder.py": "8eefe8dc024845c3512d7d8e353126ec6a942758d1c4a1d4d8add2da45c7498e",
     "build_port.py": "bf5430787dc75f36198e4a9013f996ef732da6ca40b2e3431d2eb22f7556079c"
-  },
-  "public_port_files_sha256": {
-    "builder.py": "b86c7ce8cdf664de8aceb2f92c10045943291a1c4b3e8196c801812ef296a174",
-    "stack.py": "a3fca7d93d5af315b25fb6aa4e59bc591409c77b0e6fcc55bba9e4f88cf0ff1a",
-    "verify_integration.py": "723d0a4e8dfc869a5014dc036d6d79c3e1032a920cab08e06f1d5eecbe91bf92",
-    "verify_staged.py": "19d084ee957f01acf7d33ee2f17dd5879b17465455d345acb785e9ecb1a78d52"
   }
 }

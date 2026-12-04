@@ -3,10 +3,10 @@
 import argparse,hashlib,json,re,subprocess,sys,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
-from tools.check_release import CODE_FILES,SHUTTER_UNIT,SOURCE_FILES,REPOSITORY_FILES,MANIFEST,TAG,check_release,need
+from tools.check_release import CODE_FILES,MANIFEST_SCHEMA,SOURCE_FILES,REPOSITORY_FILES,MANIFEST,TAG,check_release,need
 from z8patch.compiled import compile_unit
 # The unit count rides on the checked-in code allowlist, which check_release
-# keeps equal to the compiled.json unit set plus the shutter-sound unit.
+# keeps equal to the compiled.json unit set.
 __doc__=f'Package committed source and {len(CODE_FILES)} reviewed original patch units; never reads firmware.'
 
 def git(*args):return subprocess.check_output(['git','-C',str(ROOT),*args])
@@ -24,7 +24,7 @@ def verified_upstream(path):
 def main():
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--tag',required=True)
     ap.add_argument('--compiler',default='clang');ap.add_argument('--upstream-toolkit',type=Path)
-    ap.add_argument('--shutter-unit',type=Path,required=True);ap.add_argument('--output',type=Path,required=True);a=ap.parse_args()
+    ap.add_argument('--output',type=Path,required=True);a=ap.parse_args()
     need(re.fullmatch(TAG,a.tag),'Invalid release tag');need(not a.output.exists(),'Output directory already exists')
     need(not git('status','--porcelain','--untracked-files=normal').strip(),'Commit source changes before packaging')
     commit=git('rev-parse','HEAD').decode().strip()
@@ -38,6 +38,7 @@ def main():
     for name,profile in units.items():
         # A unit ships from local compilation only when every pinned field reproduces;
         # otherwise it must come byte-identical from the released upstream toolkit.
+        # This covers all units of compiled.json, the shutter-sound unit among them.
         cause=''
         try:code,detail=compile_unit(name,a.compiler);local=detail==profile
         except (OSError,ValueError,subprocess.CalledProcessError) as e:local=False;cause='; local compile failed: '+str(e)
@@ -49,10 +50,7 @@ def main():
         code=members.get(profile['resource'])
         need(code is not None and len(code)==profile['bytes'] and hashlib.sha256(code).hexdigest()==profile['sha256'],'Upstream unit bytes differ from the reviewed recipe: '+name)
         files[profile['resource']]=code
-    pin=json.loads(files['resources/shuttersound.json']);shutter=a.shutter_unit.read_bytes()
-    need(len(shutter)==pin['bytes'] and hashlib.sha256(shutter).hexdigest()==pin['sha256'],'Shutter-sound unit differs from resources/shuttersound.json')
-    files[SHUTTER_UNIT]=shutter
-    record=dict(schema=3,tag=a.tag,source_commit=commit,compiled_units=units,shuttersound_unit={k:pin[k] for k in ('bytes','sha256','filled_sha256','compiler')},files={n:dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()) for n,raw in sorted(files.items())})
+    record=dict(schema=MANIFEST_SCHEMA,tag=a.tag,source_commit=commit,compiled_units=units,files={n:dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()) for n,raw in sorted(files.items())})
     files[MANIFEST]=(json.dumps(record,indent=2)+'\n').encode()
     a.output.mkdir(parents=True,exist_ok=False);prefix='NikonFirmwarePatch-'+a.tag
     target=a.output/(prefix+'-toolkit.zip')

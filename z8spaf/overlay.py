@@ -1,10 +1,10 @@
-"""Apply the vendored SP v36-lite overlay onto a five-group base payload.
+"""Apply the vendored SP v36-lite overlay onto a six-group base payload.
 
 The layering order follows the design spec's build step 3: spans first, then
 hooks and patches, then the core and arena code placements.  Every write
 checks its preimage first, so a base that no longer carries the bytes the
 overlay expects fails the build instead of being silently overwritten.  The
-discard list keeps out the SP writes that would collide with the five-group
+discard list keeps out the SP writes that would collide with the six-group
 base's own writes: the three identity fields, the language-35 directory
 pointer and the shutter-sound hook site.
 
@@ -12,9 +12,9 @@ On top of the layer writes, the overlay re-points the NFP Q3 hook: the big
 span recompresses the stock AF cache dispatcher and moves the hooked
 instruction, so the hook branch and its baked return word move with it
 (spec 4.2.1).  It then writes the chain patch that gives SP's text-lookup
-stub an entry while the shutter-sound layer owns the original hook site
-(spec 4.2.3), and scans the whole image for any other branch pointing at
-that chain entry.
+stub an entry while the base's shutter sound unit owns the original hook
+site (spec 4.2.3), and scans the whole image for the two branches that may
+point at that chain entry.
 """
 import bisect
 import json
@@ -30,7 +30,7 @@ CORE_VA = 0x401A0000
 ARENA_VA = 0x401E4000
 HOOK_VA = 0x40F3E78C
 OPENGATE_LO, OPENGATE_HI = 0x40950000, 0x40A00000
-# Identity fields as (file offset, size); the five-group base is their only writer.
+# Identity fields as (file offset, size); the six-group base is their only writer.
 IDENTITY_POSITIONS = ((0xEB29FC, 12), (0x14EAA90, 8), (0x4E04954, 8))
 # Spec 4.2.1 hook re-pointing: the big span relocates the hooked dispatcher
 # instruction `str w0, [x19, #0x378]` from HOOK_VA to MOVED_VA, so the NFP
@@ -41,25 +41,35 @@ MOVED_STR_WORD = 0xB9037A60
 RET_VA = 0x40F3E790
 # Spec 4.2.3 shutter-sound chain: the overlay's own patch gives the SP
 # text-lookup stub its entry, and the safety scan guards who may point at it.
-# CHAIN_POINTER_VA is the big span's own tail call, the one allowed pointer.
+# CHAIN_POINTER_VA is the big span's own tail call. The other allowed pointer is
+# the back-jump of the base's shutter sound unit: its label hook at 0x4032E130
+# replays the stock word and returns to CHAIN_VA from inside the unit window
+# SHUTTERSOUND_LO..SHUTTERSOUND_HI.
 CHAIN_VA = 0x4032E134
 CHAIN_TARGET = 0x401A0040
 CHAIN_POINTER_VA = 0x40F41290
+SHUTTERSOUND_LO, SHUTTERSOUND_HI = 0x40981000, 0x40990000
 
-# The committed NFP combinations manifest and its all-five-features profile.
+# The committed NFP combinations manifest and its profile: the six feature
+# groups together, the one selection features.py accepts.
 COMBINATIONS_PATH = 'resources/combinations.json'
-ALL_FEATURES_PROFILE = 'video-recording+log-colour+still-photo-tools+raw-precapture+video-orientation'
+ALL_FEATURES_PROFILE = 'video-recording+log-colour+still-photo-tools+raw-precapture+video-orientation+custom-shutter-sound'
 
-# The discard list: SP writes that would collide with the five-group base.
+# The private BSS size word of the native startup, in the boot prefix. The
+# six-group base grows it from 0x208E000 to 0x2090000 (8192 bytes more) for
+# the shutter sound unit state. It is the one exempt byte range of the prefix.
+BSS_SIZE_OFF, BSS_SIZE = 0x80E8, 0x2090000
+
+# The discard list: SP writes that would collide with the six-group base.
 DROP_SPAN_VAS = frozenset({0x410129FC, 0x4164AA90, 0x44F64954, 0x4327C6B8, 0x4032E130})
 DROP_HOOK_VAS = frozenset({0x4032E130})
 DROP_PATCH_NAMES = frozenset(('public_version', 'identity_runtime', 'identity_trailer'))
 
 
 def apply(base, stock, vendor, unit_ranges, drop_overrides=None):
-    """Layer the SP v36-lite snapshot onto a five-group base payload.
+    """Layer the SP v36-lite snapshot onto a six-group base payload.
 
-    base is the five-group all-features payload and stock the official module
+    base is the six-group all-features payload and stock the official module
     payload, both PAYLOAD_LEN bytes without the trailing CRC.  unit_ranges
     lists the NFP recipe's write regions as (offset, end) file intervals; the
     re-pointing scans them for the return word the recipe baked in (build it
@@ -93,7 +103,7 @@ def apply(base, stock, vendor, unit_ranges, drop_overrides=None):
     _check_identity(image, base)
     _check_boot_prefix(image, stock)
     _audit_layers(image, base, windows)
-    _check_chain_safety(image, vendor.spans)  # spec 4.2.3 whole-image safety scan.
+    _check_chain_safety(image, base, vendor.spans)  # spec 4.2.3 whole-image safety scan.
     return image, {
         'windows': windows,
         'drops': {
@@ -110,19 +120,19 @@ def apply(base, stock, vendor, unit_ranges, drop_overrides=None):
 
 
 def unit_ranges(root):
-    """Return the five-group NFP recipe's write regions as (offset, end) intervals.
+    """Return the six-group NFP recipe's write regions as (offset, end) intervals.
 
-    Reads the committed combinations manifest, takes the all-five-features
-    profile and expands its patch ids through the top-level patches table.
-    The intervals are sorted; they may touch or overlap, and the return-word
-    scan merges them before scanning.
+    Reads the committed combinations manifest, takes its one profile (all six
+    feature groups) and expands its patch ids through the top-level patches
+    table.  The intervals are sorted; they may touch or overlap, and the
+    return-word scan merges them before scanning.
     """
     data = json.loads((Path(root) / COMBINATIONS_PATH).read_text(encoding='utf-8'))
     try:
         ids = data['profiles'][ALL_FEATURES_PROFILE]['patches']
         patches = data['patches']
     except (KeyError, TypeError) as exc:
-        raise ValueError('combinations manifest %s lacks the five-group profile or the patches '
+        raise ValueError('combinations manifest %s lacks the six-group profile or the patches '
                          'table: %s' % (COMBINATIONS_PATH, exc)) from None
     ranges = []
     for pid in ids:
@@ -190,7 +200,7 @@ def _check_span_preimage(base, stock, off, size, span):
 
     The exception word (file offset HOOK_VA - BASE) must decode as an
     unconditional branch into the opengate unit window: that branch is the
-    five-group base's own hook, which the repoint step later moves onto the
+    six-group base's own hook, which the repoint step later moves onto the
     dispatcher instruction the span relocates.
     """
     end = off + size
@@ -215,7 +225,7 @@ def _check_hook_word(base):
     word = struct.unpack_from('<I', base, HOOK_VA - BASE)[0]
     if (word & 0xFC000000) != 0x14000000:
         raise ValueError('the base word at the Q3 hook site %#x must be an unconditional ARM64 branch '
-                         '(the five-group opengate hook); got %#010x' % (HOOK_VA, word))
+                         '(the six-group opengate hook); got %#010x' % (HOOK_VA, word))
     imm = word & 0x03FFFFFF
     if imm & 0x02000000:
         imm -= 0x04000000
@@ -353,10 +363,10 @@ def _place_unit(image, base, va, data, what, windows):
 def _apply_chain_patch(image, base, stock, windows):
     """Apply spec 4.2.3: give the shutter-sound label path its chain entry.
 
-    The overlay drops SP's span and hook at 0x4032E130 so the shutter-sound
-    layer owns that patch site; SP's text-lookup stub still needs an entry,
-    so the overlay writes its own branch at the next instruction.  The site
-    must carry stock bytes in the base and stay untouched until this patch.
+    The overlay drops SP's span and hook at 0x4032E130 because the base's
+    shutter sound unit owns that site; SP's text-lookup stub still needs an
+    entry, so the overlay writes its own branch at the next instruction.  The
+    site must carry stock bytes in the base and stay untouched until this patch.
     """
     off = CHAIN_VA - BASE
     if base[off:off + 4] != stock[off:off + 4]:
@@ -375,14 +385,28 @@ def _check_identity(image, base):
     for off, size in IDENTITY_POSITIONS:
         if bytes(image[off:off + size]) != base[off:off + size]:
             raise ValueError('identity position at file offset %#x (%d bytes) was written by the '
-                             'overlay; the five-group base is the sole identity writer '
+                             'overlay; the six-group base is the sole identity writer '
                              '(check the span discard list)' % (off, size))
 
 
 def _check_boot_prefix(image, stock):
-    if bytes(image[:BOOT_PREFIX]) != stock[:BOOT_PREFIX]:
-        raise ValueError('the boot prefix [0, %#x) must stay byte-identical to the stock payload'
-                         % BOOT_PREFIX)
+    """The boot prefix equals the stock payload, except the private BSS size word.
+
+    The six-group base grows the private BSS of the native startup by 8192
+    bytes for the shutter sound unit state: the qword at file offset
+    BSS_SIZE_OFF carries BSS_SIZE instead of the stock 0x208E000. That qword
+    is the only exempt range. Every other byte of the prefix must equal stock,
+    so the overlay writes nothing there.
+    """
+    lo, hi = BSS_SIZE_OFF, BSS_SIZE_OFF + 8
+    if bytes(image[:lo]) != stock[:lo] or bytes(image[hi:BOOT_PREFIX]) != stock[hi:BOOT_PREFIX]:
+        raise ValueError('the boot prefix [0, %#x) must stay byte-identical to the stock payload '
+                         'outside the private BSS size word at file offset %#x' % (BOOT_PREFIX, lo))
+    word = bytes(image[lo:hi])
+    if word != struct.pack('<Q', BSS_SIZE):
+        raise ValueError('the private BSS size word at file offset %#x must be %#x (the six-group '
+                         'base grows it for the shutter sound unit state); the payload carries %s'
+                         % (lo, BSS_SIZE, word.hex()))
 
 
 def _audit_layers(image, base, windows):
@@ -424,25 +448,37 @@ _TOP_BYTE_CANDIDATES = bytes(
     for b in range(256))
 
 
-def _check_chain_safety(image, spans):
-    """Assert exactly one branch anywhere in the image targets the chain entry.
+def _check_chain_safety(image, base, spans):
+    """Assert exactly two branches in the image target the chain entry, each from its own source.
 
-    The one allowed pointer is the big span's own tail call at
-    CHAIN_POINTER_VA, and its word must still equal the vendored span bytes
-    there.  Any other word branching to CHAIN_VA is an unexpected entry into
-    the chain and must fail the build.
+    The big span's own tail call at CHAIN_POINTER_VA is one, and its word must
+    equal the vendored span bytes there.  The other is the back-jump of the
+    base's shutter sound unit: the label hook replays the stock word of
+    0x4032E130 and returns to CHAIN_VA, so exactly one unconditional branch
+    inside the unit window names the chain entry, and its word must equal the
+    base's word there.  Any other word branching to CHAIN_VA, or a changed
+    cave word, is an unexpected entry into the chain and must fail the build.
     """
-    hits = _scan_chain_targets(image)
-    if len(hits) != 1 or hits[0][0] != CHAIN_POINTER_VA:
-        listed = ', '.join('%#x' % va for va, _ in hits) or 'none'
+    hits = dict(_scan_chain_targets(image))
+    cave = [va for va in hits if SHUTTERSOUND_LO <= va < SHUTTERSOUND_HI]
+    if len(hits) != 2 or len(cave) != 1 or CHAIN_POINTER_VA not in hits:
+        listed = ', '.join('%#x' % va for va in sorted(hits)) or 'none'
         raise ValueError('branch-family safety scan: found %d words branching to the chain entry %#x '
-                         '(%s); expected exactly one, at %#x'
-                         % (len(hits), CHAIN_VA, listed, CHAIN_POINTER_VA))
+                         '(%s); expected exactly two: the span tail call at %#x and one back-jump '
+                         'inside the shutter sound unit window [%#x, %#x)'
+                         % (len(hits), CHAIN_VA, listed, CHAIN_POINTER_VA, SHUTTERSOUND_LO, SHUTTERSOUND_HI))
     expected = _span_word_at(spans, CHAIN_POINTER_VA)
-    if hits[0][1] != expected:
+    if hits[CHAIN_POINTER_VA] != expected:
         raise ValueError('the chain pointer at %#x is %#010x in the image but %#010x in the vendored '
                          'span bytes; the image word must come from the span itself'
-                         % (CHAIN_POINTER_VA, hits[0][1], expected))
+                         % (CHAIN_POINTER_VA, hits[CHAIN_POINTER_VA], expected))
+    cave_va = cave[0]
+    at = cave_va - BASE
+    image_word, base_word = hits[cave_va], struct.unpack_from('<I', base, at)[0]
+    if image_word & 0xFC000000 != 0x14000000 or image_word != base_word:
+        raise ValueError('the chain pointer at %#x is %#010x in the image but %#010x in the base; '
+                         'the back-jump of the shutter sound unit is an unconditional branch and '
+                         'must come from the base' % (cave_va, image_word, base_word))
 
 
 def _scan_chain_targets(image):
