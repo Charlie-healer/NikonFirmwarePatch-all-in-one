@@ -54,8 +54,10 @@ stack page, so the epilogue's pops read that page; the planted x30 word sends
 the run back to the sentinel) and pins the call order: row refresh first,
 then acquire, record, push, with the carrier id selected by the mask word
 address.  test_efftype_refresh calls the refresh island and
-spaf_efftype_refresh directly and pins the single 0x40EC4E08 call with the
-arguments 1, the frame address of 0x040021F6, and 0.
+spaf_efftype_refresh directly, entering 0x10 above the same planted page so
+the frame word becomes a recorded store, and pins the single 0x40EC4E08
+call with the arguments 1, the frame address of 0x040021F6, and 0, plus
+the store of that constant at exactly that address.
 
 The unit has no resources pin yet (Task 13 freezes the recipe), so the
 compile goes through the maintainer primitive compiled.compile_unit directly,
@@ -162,6 +164,11 @@ SENTINEL_VA = 0x7E100000
 CALLER_FRAME_VA = 0x7E001000
 CHAIN_EFFTYPE_ARG = STACK_TOP - 0x30 - 0x20 + 0x10
 DIRECT_EFFTYPE_ARG = STACK_TOP - 0x20 + 0x10
+# The direct refresh call enters 0x10 above the same planted page, so after
+# its 0x20 push the argument word [sp+0x10] lands on the first word of that
+# page (STACK_TOP) and becomes a recorded store, while the x29/x30 spills
+# stay 0x20..0x18 below it, inside the Lab stack page.
+REFRESH_FRAME_WORD_VA = STACK_TOP
 
 # Mock return values: the acquire handle (zero skips the record and push),
 # and the effective-type return that ends as the final x0.
@@ -584,7 +591,17 @@ class SpafMenuToggleDiffTests(unittest.TestCase):
                 assert_same(oracle, native)
 
     def direct_refresh_pair(self):
-        """Run the oracle refresh island and spaf_efftype_refresh directly."""
+        """Run the oracle refresh island and spaf_efftype_refresh directly.
+
+        The call enters with sp 0x10 above the page at 0x7E001000 (the page
+        one above the Lab stack page, the same page direct_save_pair plants
+        its caller frame in, here mapped zeroed): the refresh's 0x20 push
+        puts its x29/x30 spills inside the Lab stack page, so they stay out
+        of the stores, while the argument word at [sp+0x10] lands on the
+        first word of the mapped page and is recorded.  That makes the run
+        prove the address passed in x1 carries the constant 0x040021F6, not
+        just any address.
+        """
         labs = []
         for native in (False, True):
             lab = Lab()
@@ -593,8 +610,9 @@ class SpafMenuToggleDiffTests(unittest.TestCase):
             else:
                 lab.map(TAIL_VA, TAIL.read_bytes())
             lab.mock(EFFTYPE_CALL_VA, 'efftype', EFFTYPE_RET)
+            lab.map(CALLER_FRAME_VA, bytes(0x1000))
             labs.append(lab)
-        regs = dict(x1=X1_CANARY, x2=X2_CANARY)
+        regs = dict(sp=STACK_TOP + 0x10, x1=X1_CANARY, x2=X2_CANARY)
         return (labs[0].call(REFRESH_VA, **regs),
                 labs[1].call(self.efftype, **regs))
 
@@ -602,18 +620,23 @@ class SpafMenuToggleDiffTests(unittest.TestCase):
         # The refresh's own contract, called directly: exactly one
         # 0x40EC4E08 call with the arguments 1, the frame address that holds
         # the constant 0x040021F6, and 0; the constant rides in x8, the
-        # caller's x30 comes back, and nothing is stored outside the frame.
+        # caller's x30 comes back, and the frame word itself is a recorded
+        # store.  x1 is the frame slot address and the slot carries
+        # 0x040021F6: the one recorded store is that word at exactly that
+        # address, so a wrong offset, a dropped store or a wrong constant
+        # all fail here.
         oracle, native = self.direct_refresh_pair()
         for result in (oracle, native):
             self.assertEqual(result.calls,
-                             [('efftype', [1, DIRECT_EFFTYPE_ARG, 0,
+                             [('efftype', [1, REFRESH_FRAME_WORD_VA, 0,
                                            0, 0, 0, 0, 0])])
-            self.assertEqual(result.stores, [])
+            self.assertEqual(result.stores,
+                             [(REFRESH_FRAME_WORD_VA, 4, 0x040021F6)])
             self.assertEqual(result.exit, 'return')
             self.assertEqual(result.regs['x30'], SENTINEL_VA)
-            self.assertEqual(result.regs['sp'], STACK_TOP)
+            self.assertEqual(result.regs['sp'], STACK_TOP + 0x10)
             self.assertEqual(result.regs['x0'], EFFTYPE_RET)
-            self.assertEqual(result.regs['x1'], DIRECT_EFFTYPE_ARG)
+            self.assertEqual(result.regs['x1'], REFRESH_FRAME_WORD_VA)
             self.assertEqual(result.regs['x2'], 0)
             self.assertEqual(result.regs['x8'], 0x040021F6)
         assert_same(oracle, native)
