@@ -27,8 +27,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stock', type=Path, required=True)
     parser.add_argument('--report', type=Path, required=True)
-    parser.add_argument('--all-version', default='00.02', help='Full-selection firmware identity to reproduce')
-    parser.add_argument('--all-sha256', help='Expected SHA-256 of the reference full-selection package')
+    # The defaults are the reference build of the six-group product, 04.47.p0 in repository
+    # prebuilt mode (docs/validation.md). A refreeze that changes the firmware bytes updates them.
+    parser.add_argument('--all-version', default='04.47', help='Full-selection firmware identity to reproduce; default 04.47')
+    parser.add_argument('--all-sha256',
+                        default='5988daa7e50d626d2c48eb6400c3cc11ba7973073678b7d7918fbbfedd969ad5',
+                        help='Expected SHA-256 of the reference full-selection package; default the 04.47.p0 reference')
     args = parser.parse_args()
     if args.report.exists():
         raise ValueError('Report already exists')

@@ -116,7 +116,7 @@ def main():
                                  if p.is_file() and p.suffix in ('.py','.c','.h','.inc','.S','.json','.png')
                                  and not any(x in p.relative_to(Path(__file__).resolve().parent).parts for x in ('.git','build','local_data','.venv','venv','__pycache__'))},
                   independent_verification=independent,
-                  scope='Selected features plus their declared shared resources, identity and checksums only; this newly generated combination requires camera testing')
+                  scope='The six feature groups plus their declared shared resources, identity and checksums only; this build requires camera testing')
     if 'raw-precapture' in selected:
         report['capture_control'] = dict(control='camera-menu', configuration_required=False,
                                         history_ceiling=30, c15=True, c30=True,

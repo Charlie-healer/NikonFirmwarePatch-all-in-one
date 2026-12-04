@@ -8,7 +8,7 @@ build runs only when no unit defers.  Four negative-control classes prove the al
 features.selected_features: a subset, the sixth group alone, the legacy group names and an
 unknown name.  Module 2 stays at 81,807,711 bytes in every product.
 """
-import argparse,binascii,json,os,struct,subprocess,sys,tempfile
+import argparse,binascii,json,os,shutil,struct,subprocess,sys,tempfile
 from pathlib import Path
 sys.dont_write_bytecode=True
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
@@ -53,9 +53,11 @@ def need(ok,message):
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--stock',type=Path,required=True)
-    ap.add_argument('--report',type=Path,required=True);ap.add_argument('--compiler',default='/usr/bin/clang')
+    ap.add_argument('--report',type=Path,required=True)
+    ap.add_argument('--compiler',default='clang',help='compiler for the source-equivalence checks (default: the clang on PATH)')
     a=ap.parse_args()
     need(not a.report.exists(),'Report exists')
+    need(shutil.which(a.compiler),'Compiler not found: '+a.compiler+'. Pass --compiler or put clang on PATH')
     need(len(FEATURES)==6 and FEATURES[-1]=='custom-shutter-sound','Six feature groups with custom-shutter-sound last')
     original=a.stock.read_bytes();require_official_input(original);pkg=Package(original)
     all_features=list(FEATURES)

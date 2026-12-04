@@ -19,13 +19,13 @@ on:
         type: string
 
       regression_version:
-        description: 'Five-group full-selection firmware version from the reference build (unreleased reference identity: 04.07.p0)'
+        description: 'Six-group full-selection firmware version from the reference build (unreleased reference identity: 04.47.p0)'
         type: string
-        default: '04.07'
+        default: '04.47'
       regression_sha256:
-        # unreleased reference digest 04.07.p0 (upstream v0.5.1 merge refreeze); update on refreeze
-        description: 'Five-group full-selection firmware SHA-256 from the reference build (unreleased reference digest 04.07.p0)'
-        default: '8120be17cf9dd937c0d14e1e414bb7169ff3c322813a186aa215b1f6ea456b64'
+        # unreleased reference digest 04.47.p0 (the native shutter sound group, module 2 at its stock length); update on refreeze
+        description: 'Six-group full-selection firmware SHA-256 from the reference build (unreleased reference digest 04.47.p0)'
+        default: '5988daa7e50d626d2c48eb6400c3cc11ba7973073678b7d7918fbbfedd969ad5'
         type: string
 
 permissions:

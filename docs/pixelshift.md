@@ -6,7 +6,7 @@
 
 ### 功能
 
-`--features still-photo-tools` 在照片拍摄菜单加入“像素变化合成”，浏览两张卡上的像素位移组，选择一组或多组并在机内合成 NEFX。同一组还包含 [SDR HEIF](sdr-heif.md) 和[照片裁切比例](photo-crop.md)。
+`still-photo-tools` 组在照片拍摄菜单加入“像素变化合成”，随六组全选固件一起安装，构建命令不带功能组参数（`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`）。用它浏览两张卡上的像素位移组，选择一组或多组并在机内合成 NEFX。同一组还包含 [SDR HEIF](sdr-heif.md) 和[照片裁切比例](photo-crop.md)。
 
 v0.5.0 的页面改用原厂菜单的按键、底栏和字形：底栏显示可点按的“MENU 取消”和“OK 确定”，左键与 MENU 一样返回，确认页选择取消会回到列表，有损压缩的组显示“仅支持无损压缩”。合成引擎与 v0.4.0 相同。
 
@@ -39,7 +39,7 @@ v0.5.0 的页面改用原厂菜单的按键、底栏和字形：底栏显示可�
 
 ### Overview
 
-`--features still-photo-tools` adds Pixel shift merge to the photo shooting menu. Browse groups on both cards, select one or more, and merge them into NEFX in the camera. The same group installs [SDR HEIF](sdr-heif.md) and the [still crop ratios](photo-crop.md).
+The `still-photo-tools` group adds Pixel shift merge to the photo shooting menu. It ships in the one firmware that carries all six groups, and the build command takes no feature group argument (`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`). Use it to browse groups on both cards, select one or more, and merge them into NEFX in the camera. The same group installs [SDR HEIF](sdr-heif.md) and the [still crop ratios](photo-crop.md).
 
 In v0.5.0 the page uses the stock menu keys, footer and glyphs. The footer shows tappable MENU Cancel and OK keys, the left key goes back like MENU, Cancel on the confirmation page returns to the list, and lossy groups show "Use lossless". The merge engine is unchanged from v0.4.0.
 

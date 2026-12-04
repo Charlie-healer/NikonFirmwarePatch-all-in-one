@@ -6,7 +6,7 @@
 
 ## 机内设置与适用范围
 
-`--features log-colour` 提供三档：
+`log-colour` 组提供三档，随六组全选固件一起安装，构建命令不带功能组参数（`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`）：
 
 | 机内选择 | 后期输入色域 / Input gamut | 后期输入曲线 / Input gamma |
 |---|---|---|
@@ -101,6 +101,8 @@ F LUT 的数值核验、使用顺序和限制见 [LUT 说明](../luts/README.md)
 **The current data use the camera-tested M1 matrices and constant Cpxs, retaining stock clamping.** Measurements and coverage are in the [colour report](log-colour-report.en.md). The settings below describe source interpretation and post-production conversion order.
 
 ### Camera and clip scope
+
+The `log-colour` group ships in the one firmware that carries all six groups, and the build command takes no feature group argument (`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`).
 
 Choose a Log-capable mode such as 10-bit H.265 or ProRes 422, select Log tone, then select N-Log, S-Log3 or Log3G10 in Log settings. The choice is stored per movie bank. View assist is for monitoring and is not baked into the recording. Playback follows the clip; returning to live view restores the menu choice. S-Log3 keeps the non-negative clamp.
 

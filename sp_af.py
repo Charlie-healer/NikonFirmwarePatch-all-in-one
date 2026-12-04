@@ -2,7 +2,7 @@
 """Build the all-features firmware with the SP single-point AF overlay.
 
 The chain composes two reviewed layers over the official package and never
-edits them: features.build() applies the five feature groups to the stock
+edits them: features.build() applies the six feature groups to the stock
 module 2, z8spaf.overlay.apply() layers the vendored SP v36-lite snapshot on
 top (including the Q3 hook re-pointing and the chain patch), and
 package.replace_eg() repackages the container with module 2 at its stock
@@ -53,7 +53,7 @@ def module_name(version, tag):
 
 
 def build_spaf(raw, version, tag):
-    """Return (packet, meta): five-group base -> SP overlay, module 2 at its stock length."""
+    """Return (packet, meta): six-group base -> SP overlay, module 2 at its stock length."""
     from features import FEATURES, build as features_build
     require_official_input(raw)
     package = Package(raw)
@@ -94,7 +94,7 @@ def verify_spaf(original, candidate, version, tag):
 
     # Window audit over the whole module: everything outside the declared edits
     # must equal the stock bytes, whatever the manifests claim.  Overlapping
-    # windows merge: the SP big span legitimately covers the five-group base's
+    # windows merge: the SP big span legitimately covers the six-group base's
     # Q3 hook edit at 0xDDE78C.
     windows = {(CODE_VERSION_AT, 12), (VERSION_AT, 8), (STOCK_BYTES - 11, 8), (STOCK_BYTES - 2, 2)}
 
@@ -157,7 +157,7 @@ def main():
             sp_overlay = 'unavailable: ' + str(exc)
         info = dict(status='COMPATIBLE', input_sha256=package.sha256,
                     identity=package.eg[VERSION_AT:VERSION_AT + 8].decode(), modules=package.modules,
-                    base_features='the five feature groups (fixed)', sp_overlay=sp_overlay)
+                    base_features='the six feature groups (fixed)', sp_overlay=sp_overlay)
         print(json.dumps(info, indent=2))
         return
     packet, meta = build_spaf(raw, a.version, a.tag)
@@ -192,7 +192,7 @@ def main():
                                    all_bytes_outside_edits_preserved=base['all_bytes_outside_edits_preserved']),
                   sp_overlay=meta['sp_overlay'],
                   independent_verification=independent,
-                  scope='All five feature groups plus the SP single-point AF overlay; offline-verified only; '
+                  scope='All six feature groups plus the SP single-point AF overlay; offline-verified only; '
                         'on-camera status per docs/validation.md')
     # Create only after verification. Exclusive creation never replaces input or an earlier build.
     # On I/O failure the directory is kept, without a successful manifest, for inspection.

@@ -3,7 +3,7 @@
 
 Skips with exit 0 when the official firmware or the vendored SP binaries are
 absent, so the script stays runnable on a fresh checkout.  Otherwise it runs
-the complete chain (five feature groups, SP overlay), the independent audit,
+the complete chain (six feature groups, SP overlay), the independent audit,
 a second build for determinism, cheap tamper controls and the CLI end to end,
 and pins the spec 4.2.2 re-pointing values.  Module 2 keeps its stock length:
 the sp_af product carries no stacked layer.
@@ -61,7 +61,7 @@ def main():
          're-pointing mismatch: got T=%#x R=%#x, spec 4.2.2 records T=%#x R=%#x'
          % (repoint['T'], repoint['R'], EXPECT_T, EXPECT_R))
     print('repoint: T=%#x R=%#x (matches spec 4.2.2)' % (repoint['T'], repoint['R']), flush=True)
-    # Five groups plus SP only: module 2 stays at its stock length and the meta
+    # Six groups plus SP only: module 2 stays at its stock length and the meta
     # carries no stacked-layer report.
     need(meta['payload_bytes'] == STOCK_LEN, 'module 2 is not at its stock length')
     need(not {'shutter_sound', 'module_name'} & set(meta), 'meta still carries a stacked-layer field')
