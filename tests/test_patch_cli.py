@@ -17,7 +17,14 @@ shutter sound design), so the CLI takes no choice of groups:
   keeps the dump of the reviewed recipe, source mode the dump of the compiler
   that builds the unit. The keep directory must lie outside the output
   directory: patch.py refuses a nested one before it reads the input, because
-  it creates the keep directory first and the output directory then.
+  it creates the keep directory first and the output directory then. A keep
+  directory that already exists is refused at the same place, and --check
+  cannot be combined with --keep: argparse refuses that before main() runs;
+* record-layouts.txt is also read the way the Lab reads it. The Lab keeps the
+  direct fields of struct state and struct picker with two expressions, and
+  it takes the field raw_first_hash of struct picker as the mark of the
+  staged-IO unit. One test of PatchCliArgumentsTests compares those
+  expressions with the source of the Lab.
 
 The type column of symbols.txt is `?`: z8patch.compiled reports no symbol
 type, so the pinned table carries the letter nm prints for a type it cannot
@@ -82,8 +89,64 @@ def symbols(keep):
     return lines, {v[2]: int(v[0], 16) for l in lines if len(v := l.split()) == 3}
 
 
+# The two expressions of the Lab (z8shuttersound/verify_integration.py:12-18): a line that
+# opens the dump of struct state or struct picker, and a line of one direct field of it.
+LAB_RECORD = re.compile(r'\s*0 \| struct (state|picker)$')
+LAB_FIELD = re.compile(r'\s*(\d+) \|   (?!  ).*\b(\w+)$')
+# The same three expressions, as literals in the source of the Lab. One test compares
+# them with that source, so this reader stays the reader of the Lab.
+LAB_SOURCE = ROOT / 'z8shuttersound' / 'verify_integration.py'
+LAB_LITERALS = (
+    r"re.match(r'\s*0 \| struct (state|picker)$',l)",
+    r"re.match(r'\s*(\d+) \|   (?!  ).*\b(\w+)$',l)",
+    "STAGED='raw_first_hash' in LAY['picker']",
+)
+# How the two Lab suites look a field up by name. field('x') and pointer('x') read struct
+# state. The same calls with True as the second argument read struct picker. A subscript of
+# LAY names its record. Each pattern yields the name twice, once per alternative.
+LAB_SOURCES = (LAB_SOURCE, ROOT / 'z8shuttersound' / 'verify_staged.py')
+LAB_LOOKUPS = {
+    'state': re.compile(r"\.(?:field|pointer)\('(\w+)'\)|LAY\['state'\]\['(\w+)'\]"),
+    'picker': re.compile(r"\.(?:field|pointer)\('(\w+)'\s*,\s*True\)|LAY\['picker'\]\['(\w+)'\]"),
+}
+
+
+def lab_layouts(dump):
+    """Read one record layout dump the way the Lab reads it.
+
+    Return (layouts, staged). layouts maps each of the two records to
+    {field: byte offset} for its direct fields. staged is True when struct
+    picker has the field raw_first_hash: the Lab takes it as the mark of the
+    staged-IO unit.
+    """
+    layouts, current = {}, None
+    for line in dump.splitlines():
+        record = LAB_RECORD.match(line)
+        if record:
+            current = record.group(1)
+            layouts[current] = {}
+            continue
+        if current and '[sizeof=' in line:
+            current = None
+        if current:
+            field = LAB_FIELD.match(line)
+            if field:
+                layouts[current][field.group(2)] = int(field.group(1))
+    return layouts, 'raw_first_hash' in layouts.get('picker', {})
+
+
+def lab_field_names(record):
+    """The names that the two Lab suites look up in struct `record` by name."""
+    names = set()
+    for source in LAB_SOURCES:
+        for first, second in LAB_LOOKUPS[record].findall(source.read_text(encoding='utf-8')):
+            names.add(first or second)
+    return names
+
+
 class PatchCliArgumentsTests(unittest.TestCase):
-    """The selection options are gone, and --keep takes its record layouts from the code source."""
+    """The selection options are gone, --keep takes its record layouts from the code source,
+    and the three refusals of a bad --keep call come before the build."""
 
     def test_features_flag_removed(self):
         with tempfile.TemporaryDirectory(prefix='nikon-patch-cli-') as folder:
@@ -118,6 +181,18 @@ class PatchCliArgumentsTests(unittest.TestCase):
                         layouts.assert_not_called()
                         self.assertEqual(kept, recipe['record_layouts'])
 
+    def test_lab_layout_reader_follows_the_lab_source(self):
+        # lab_layouts reads a kept dump with the expressions of the Lab. The Lab writes
+        # them as literals, so each one must still stand in its source.
+        source = LAB_SOURCE.read_text(encoding='utf-8')
+        for literal in LAB_LITERALS:
+            with self.subTest(literal=literal):
+                self.assertIn(literal, source)
+        # The lookups that lab_field_names collects are real: each record has some.
+        for record, names in (('state', lab_field_names('state')), ('picker', lab_field_names('picker'))):
+            with self.subTest(record=record):
+                self.assertTrue(names, 'no field lookup of struct ' + record + ' was found')
+
     def test_keep_inside_output_is_refused_before_the_build(self):
         with tempfile.TemporaryDirectory(prefix='nikon-patch-cli-') as folder:
             tmp = Path(folder)
@@ -145,6 +220,40 @@ class PatchCliArgumentsTests(unittest.TestCase):
                     self.assertFalse((tmp / 'decoy').exists(),
                                      'the refused run created a parent of the keep directory')
             self.assertEqual([p.name for p in tmp.iterdir()], ['firmware.bin'])
+
+    def test_keep_directory_that_exists_is_refused_before_the_build(self):
+        with tempfile.TemporaryDirectory(prefix='nikon-patch-cli-') as folder:
+            tmp = Path(folder)
+            # The sparse file of the test above, for the same reason: a run that reaches the
+            # input check stops there with another message.
+            fake = tmp / 'firmware.bin'
+            with fake.open('wb') as f:
+                f.truncate(PACKAGE_BYTES)
+            keep = tmp / 'keep'
+            keep.mkdir()
+            (keep / 'earlier.txt').write_text('earlier content\n', encoding='utf-8')
+            out = tmp / 'out'
+            result = run(fake, '--version', VERSION, '--tag', TAG, '--output', out, '--keep', keep)
+            self.assertNotEqual(result.returncode, 0,
+                                'patch.py accepted a keep directory that already exists')
+            self.assertIn('Keep directory already exists; use a new directory', result.stderr)
+            # The refusal comes before the input check, and so before the build: no output
+            # directory, and the keep directory keeps its earlier content.
+            self.assertFalse(out.exists(), 'the refused run created the output directory')
+            self.assertEqual([p.name for p in keep.iterdir()], ['earlier.txt'])
+            self.assertEqual((keep / 'earlier.txt').read_text(encoding='utf-8'), 'earlier content\n')
+
+    def test_check_with_keep_is_refused_before_main(self):
+        with tempfile.TemporaryDirectory(prefix='nikon-patch-cli-') as folder:
+            tmp = Path(folder)
+            # argparse refuses the combination before main() runs. So nothing reads the
+            # missing input, and nothing creates the keep directory.
+            keep = tmp / 'keep'
+            result = run(tmp / 'no-such-firmware.bin', '--check', '--keep', keep)
+            self.assertNotEqual(result.returncode, 0, 'patch.py accepted --check with --keep')
+            self.assertIn('error: --check cannot be combined with output options', result.stderr)
+            self.assertFalse(keep.exists(), 'the refused run created the keep directory')
+            self.assertEqual([p.name for p in tmp.iterdir()], [])
 
 
 @unittest.skipUnless(FIRMWARE.is_file() and PREBUILT,
@@ -198,6 +307,18 @@ class PatchCliBuildTests(unittest.TestCase):
             # record-layouts.txt: the dump of the reviewed recipe, in prebuilt mode.
             kept = (keep / 'record-layouts.txt').read_text(encoding='utf-8')
             self.assertEqual(kept, recipe['record_layouts'])
+            # The Lab reads the dump with two expressions of its own (lab_layouts). Read
+            # the kept file the same way: it yields the two records, its picker carries
+            # the mark of the staged-IO unit, and every field that the Lab looks up by
+            # name is there. A nested field stays out, as in the Lab.
+            layouts, staged = lab_layouts(kept)
+            self.assertEqual(sorted(layouts), ['picker', 'state'])
+            self.assertTrue(staged, 'the kept dump does not carry the mark of the staged-IO unit')
+            self.assertIn('info', layouts['picker'])
+            self.assertNotIn('valid_bytes', layouts['picker'])
+            for record in ('state', 'picker'):
+                missing = sorted(name for name in lab_field_names(record) if name not in layouts[record])
+                self.assertEqual(missing, [], 'struct ' + record)
 
 
 if __name__ == '__main__':

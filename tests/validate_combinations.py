@@ -8,7 +8,7 @@ build runs only when no unit defers.  Four negative-control classes prove the al
 features.selected_features: a subset, the sixth group alone, the legacy group names and an
 unknown name.  Module 2 stays at 81,807,711 bytes in every product.
 """
-import argparse,binascii,json,os,shutil,struct,subprocess,sys,tempfile
+import argparse,binascii,json,os,re,shutil,struct,subprocess,sys,tempfile
 from pathlib import Path
 sys.dont_write_bytecode=True
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
@@ -163,7 +163,10 @@ def main():
             need(r.returncode!=0 and not subset.exists() and 'unrecognized arguments: --features video-recording' in r.stderr,
                  'CLI still takes --features or wrote output for a subset')
             r=subprocess.run(python+['--help'],capture_output=True,text=True,env=env)
-            need(r.returncode==0 and all(f in r.stdout for f in all_features),'CLI help does not name the six groups')
+            # argparse wraps the epilog to the width of the COLUMNS variable, and a narrow
+            # width breaks a group name at one of its hyphens. Rejoin those names first.
+            listed=re.sub(r'-\n\s*','-',r.stdout)
+            need(r.returncode==0 and all(f in listed for f in all_features),'CLI help does not name the six groups')
             rows.append(dict(test='CLI refuses --features; its help names the only supported selection',result='PASS'))
             # verify.py on the command line detects the groups; --features is gone.
             verify=[sys.executable,'-B',str(ROOT/'verify.py'),str(a.stock.resolve()),str(out/'Z_8_0000.bin')]
