@@ -43,4 +43,8 @@ secrets.json
 
 # Reviewed project-generated post-production LUT, requested as a repository asset.
 !/luts/RWG_Log3G10_F_v1_65.cube
+# Carried SP AF data and differential-test oracles: committed, hash-pinned in
+# tests/test_spaf_data.py (the *.bin rule above stays in force for everything else).
+!/z8spaf/data/*.bin
+!/z8spaf/data/oracle/*.bin
 .worktrees/
