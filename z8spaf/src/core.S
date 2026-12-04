@@ -379,21 +379,33 @@
  *   401a0534  ret
  *
  *   The dispatch and navigate implementations (+0x538 and +0x558, 6
- *   instructions each, their pool words interleaved):
+ *   instructions each, their pool words interleaved).  Each one redoes
+ *   the prologue of its stock function: the four instructions at +0x538
+ *   are byte-identical to the stock dispatcher's function entry
+ *   0x40D60EC8, the four at +0x558 to the stock navigate's function
+ *   entry 0x403AF53C, and each pool word holds the matching body entry
+ *   (0x40D60ED8 and 0x403AF54C, the instruction that follows the
+ *   replaced prologue).  The stock function pops the frame itself (the
+ *   dispatch epilogue 0x40D60FA0..0x40D60FAC, the navigate epilogue
+ *   0x403AF680..0x403AF68C), so the original caller returns normally
+ *   and sp is unchanged.  Task 10 must place its hook words at the
+ *   function entries 0x403AF53C and 0x40D60EC8, replacing exactly these
+ *   prologues; hooking one instruction later, at the body entries,
+ *   would push each frame twice:
  *   401a0538  stp  x25, x24, [sp, #-0x40]!
  *   401a053c  stp  x23, x22, [sp, #0x10]
  *   401a0540  stp  x21, x20, [sp, #0x20]
  *   401a0544  stp  x19, x30, [sp, #0x30]
  *   401a0548  ldr  x16, 401a0550         ; x16 = 0x40D60ED8
  *   401a054c  br   x16
- *   401a0550  .quad 0x40D60ED8           ; the stock system dispatcher
+ *   401a0550  .quad 0x40D60ED8           ; the dispatcher's body entry
  *   401a0558  str  x22, [sp, #-0x30]!
  *   401a055c  stp  x21, x20, [sp, #0x10]
  *   401a0560  stp  x19, x30, [sp, #0x20]
  *   401a0564  mov  w20, w0               ; the event word, for w20
  *   401a0568  ldr  x16, 401a0570         ; x16 = 0x403AF54C
  *   401a056c  br   x16
- *   401a0570  .quad 0x403AF54C           ; the stock navigate
+ *   401a0570  .quad 0x403AF54C           ; the navigate's body entry
  *
  *   The data tail (+0x578..+0x610): the font profile (the Fenestra
  *   fx_z8_font_profile: lock 0x402E5550, unlock 0x402E5564, engine root
@@ -424,29 +436,43 @@
  *   [0xA02F2AC38] is the pool/blob directory global and [0xA02F2AC48]
  *   the language directory global.  Both are RAM globals beyond the
  *   boot data mirror; the stock firmware writes them through dedicated
- *   setter leaves (str x0,[0xA02F2AC38] at 0x4032E05C, str
- *   x0,[0xA02F2AC48] at 0x4032E08C) whose single call sites sit in the
- *   text subsystem initializer sequence at 0x403EE44C/0x403EE484, which
- *   installs the pair when the language text banks activate at boot
- *   (stock 3.11 values: pool 0x439DAF58, language 0x4327C5A0).  The
- *   stock resolver 0x4032E130 reads the same pair; the core's miss path
- *   reproduces its body instruction-for-instruction.  The core never
- *   writes either global.
+ *   setter leaves (the functions at 0x4032E05C and 0x4032E08C, whose
+ *   str x0 instructions sit at 0x4032E06C and 0x4032E09C).  Each leaf
+ *   has one call site, the bl at 0x403EE45C and the bl at 0x403EE484
+ *   (the four-word x0 loads ahead of them start at 0x403EE44C and
+ *   0x403EE474), both inside the initializer 0x403EDF3C, which installs
+ *   the pair (stock 3.11 values: pool 0x439DAF58, language 0x4327C5A0).
+ *   The call chain, as far as the static image shows: the initializer's
+ *   only call site is the bl at 0x403FE0F4; the caller 0x403FE0B8 first
+ *   tests the one-shot flag [0xA032CFB38] bit 0 (a tbnz skips the call
+ *   and the code after it sets the flag); 0x403FE0B8 itself has no
+ *   direct callers, only the function-pointer table entry at 0x44C989E8
+ *   references it.  That shape matches boot-time initialization, but
+ *   the image alone does not prove when the table runs.  The stock
+ *   resolver 0x4032E130 reads the same pair and computes the same
+ *   outputs through different code: its body 0x4032E130..0x4032E198 is
+ *   26 instructions on x8/x9/x10, the core's miss path (+0x68..+0xB4,
+ *   20 instructions) keeps its arguments in w21/w22/x19/x20 from the
+ *   prologue, so the results are equal, the code is not.  The core
+ *   never writes either global.
  * - [0xA0281CD5C], the boundary word the clamp compares the message id
  *   against, lives inside the boot data mirror (RAM 0xA02808000 mirrors
  *   the firmware image at package offset 0x4B13000) and carries the
- *   static image value 0xFFFF, "no limit".  A stock setter exists at
- *   0x4032DAD0 (str w1,[0xA0281CD5C], tail-shared with the 0x4032DAE4
- *   setter for 0xA0281CD58) but no branch in the 3.11 image reaches it,
- *   so the word keeps its boot-copied value in practice.  The core only
- *   reads it.  The design document's 0xA02FF2AC38/0xA02FF2AB70
- *   spellings are typos: the real struct is 0xA02F2AC38 (the 2026-12-03
+ *   static image value 0xFFFF, "no limit".  A stock setter exists with
+ *   function entry 0x4032DAC4: it branches on w0, so the arm at
+ *   0x4032DAD0 writes w1 to 0xA0281CD5C and the arm at 0x4032DAE4
+ *   writes w1 to 0xA0281CD58, both joining at the str w1,[x8] at
+ *   0x4032DAF4, and any other w0 returns without writing.  No bl or b
+ *   in the 3.11 image reaches the entry, so the word keeps its
+ *   boot-copied value in practice.  The core only reads it.  The design
+ *   document's 0xA02FF2AC38/0xA02FF2AB70 spellings are typos: the real
+ *   struct is 0xA02F2AC38 (the 2026-12-03
  *   overlay design has it right), and 0xA02F2AB70 is the menu system's
  *   current-title-row tracker (writer 0x4032DAFC via the tail branches
  *   at 0x403EE644/0x403F2C1C, getter 0x4032DB54), which the core never
  *   touches.  The core reads exactly three RAM words:
  *   [0xA0281CD5C], [0xA02F2AC38] and [0xA02F2AC38+0x10]; its only
- *   non-stack stores are the *x2/*x3 outputs.  The RAM tables are
+ *   non-stack stores are the x2 and x3 outputs.  The RAM tables are
  *   inputs, never outputs, of the core.
  *
  * The translation below is instruction-for-instruction: same register
@@ -459,8 +485,10 @@
  * and the movz produces the same register value (the unit's own page
  * base 0x401A0000) with the same instruction count, so the following
  * ldr still reads the pool words at +0x5E0/+0x5E8 and the observable
- * state is unchanged.  The differential proof in
- * tests/test_spaf_diff_core.py is the acceptance gate.
+ * state is unchanged.  The acceptance gates in
+ * tests/test_spaf_diff_core.py are the differential scenarios and the
+ * byte-identity check: the compiled unit must equal the oracle
+ * word-for-word, these two words alone excepted.
  */
 
 .text
@@ -885,7 +913,11 @@ spaf_font_line_metrics:
     mov   w0, w8                       // 401a0530
     ret                                // 401a0534
 
-/* +0x538: the system dispatch implementation. */
+/* +0x538: the system dispatch implementation: the stock dispatcher's
+ * prologue redone (byte-identical to the function entry 0x40D60EC8 the
+ * Task 10 hook words replace), then a jump to the body entry 0x40D60ED8.
+ * The stock function pops the 0x40 frame at 0x40D60FA0..0x40D60FAC, so
+ * the caller returns normally. */
 .Lsystem_impl:
     stp   x25, x24, [sp, #-0x40]!      // 401a0538
     stp   x23, x22, [sp, #0x10]        // 401a053c
@@ -894,9 +926,14 @@ spaf_font_line_metrics:
     ldr   x16, .Lspaf_system_target    // 401a0548 (was ldr 401a0550)
     br    x16                          // 401a054c
 .Lspaf_system_target:
-    .quad 0x40D60ED8                   // 401a0550: the stock dispatcher
+    .quad 0x40D60ED8                   // 401a0550: the body entry
 
-/* +0x558: the navigate implementation. */
+/* +0x558: the navigate implementation: the stock navigate's prologue
+ * redone (byte-identical to the function entry 0x403AF53C, including
+ * the w20 copy the stock body reads with its cmp w22, w20 at
+ * 0x403AF584), then a jump to the body entry 0x403AF54C.  The stock
+ * function pops the 0x30 frame at 0x403AF680..0x403AF68C, so the
+ * caller returns normally. */
 .Lnavigate_impl:
     str   x22, [sp, #-0x30]!           // 401a0558
     stp   x21, x20, [sp, #0x10]        // 401a055c
@@ -905,7 +942,7 @@ spaf_font_line_metrics:
     ldr   x16, .Lspaf_navigate_target  // 401a0568 (was ldr 401a0570)
     br    x16                          // 401a056c
 .Lspaf_navigate_target:
-    .quad 0x403AF54C                   // 401a0570: the stock navigate
+    .quad 0x403AF54C                   // 401a0570: the body entry
 
 /* +0x578: the font profile (the Fenestra fx_z8_font_profile). */
 .Lspaf_font_profile:
