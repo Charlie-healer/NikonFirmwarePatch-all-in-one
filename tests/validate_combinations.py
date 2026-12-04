@@ -159,9 +159,12 @@ def main():
             need(r.returncode!=0 and 'unrecognized arguments: --features' in r.stderr,'verify.py still takes --features')
             rows.append(dict(test='verify.py CLI detects the six groups; --features is gone',result='PASS'))
             invalid=temp/'wrong.bin';invalid.write_bytes(original[:-1]+bytes([original[-1]^1]))
-            r=subprocess.run([sys.executable,'-O',str(ROOT/'patch.py'),str(invalid),'--features','video-recording','--version','00.00',
-                              '--output',str(temp/'rejected')],capture_output=True,text=True)
-            need(r.returncode!=0 and not (temp/'rejected').exists(),'Optimized Python skipped input guard')
+            # The six groups and a valid tag leave the input gate as the only reason to fail, and
+            # the message names that gate. A subset would be refused by the guard on any input.
+            r=subprocess.run([sys.executable,'-O',str(ROOT/'patch.py'),str(invalid),'--features',*FEATURES,'--version','00.00',
+                              '--tag','t0','--output',str(temp/'rejected')],capture_output=True,text=True)
+            need(r.returncode!=0 and not (temp/'rejected').exists()
+                 and 'Input must match the official Nikon Z8 C 3.11 SHA-256' in r.stderr,'Optimized Python skipped input guard')
             rows.append(dict(test='input guard under python -O; no output',result='PASS'))
         # Source equivalence is scoped per unit: this fork ships reviewed upstream bytes for units
         # the local toolchain cannot reproduce. Units pinned with the local compiler must reproduce
