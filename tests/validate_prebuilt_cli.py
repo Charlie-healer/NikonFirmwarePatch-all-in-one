@@ -53,17 +53,16 @@ def main():
 
     try:
         with tempfile.TemporaryDirectory(prefix='nikon-prebuilt-cli-') as directory:
-            # The six groups are the one selection. patch.py keeps --features until the
-            # single-product CLI lands; verify.py detects the groups on its own.
+            # The six groups are the one selection. patch.py takes no --features; verify.py
+            # detects the groups on its own.
             features, label, version = list(FEATURES), 'all', args.all_version
-            check = json.loads(run(ROOT / 'patch.py', stock, '--features', *features, '--check'))
+            check = json.loads(run(ROOT / 'patch.py', stock, '--check'))
             if check['status'] != 'COMPATIBLE':
                 raise ValueError('Input compatibility check failed')
             if check['features'] != features:
                 raise ValueError('Compatibility check did not name the six feature groups')
             output = Path(directory) / label
-            run(ROOT / 'patch.py', stock, '--features', *features, '--version', version,
-                '--tag', 'p0', '--output', output)
+            run(ROOT / 'patch.py', stock, '--version', version, '--tag', 'p0', '--output', output)
             firmware = output / ('Z_8_' + version.replace('.', '') + '.bin')
             verified_text = run(ROOT / 'verify.py', stock, firmware,
                                 '--version', version, '--tag', 'p0')

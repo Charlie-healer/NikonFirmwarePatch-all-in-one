@@ -129,8 +129,8 @@ def main():
         with tempfile.TemporaryDirectory(prefix='nikon-combinations-') as folder:
             temp=Path(folder);out=temp/'cli';env=dict(os.environ,PATH='')
             python=[sys.executable,'-B',str(ROOT/'patch.py'),str(a.stock.resolve())]
-            # patch.py keeps --features until the single-product CLI lands: pass the six groups.
-            cmd=python+['--features',*FEATURES,'--version','00.00','--tag','t0','--output',str(out)]
+            # The CLI takes no selection: its one product is the six groups.
+            cmd=python+['--version','00.00','--tag','t0','--output',str(out)]
             r=subprocess.run(cmd,capture_output=True,text=True,env=env)
             need(r.returncode==0,r.stderr)
             got=(out/'Z_8_0000.bin').read_bytes();need(got==packet,'CLI output differs')
@@ -142,12 +142,16 @@ def main():
             r=subprocess.run(cmd,capture_output=True,text=True)
             need(r.returncode!=0 and (out/'Z_8_0000.bin').read_bytes()==got,'Existing output overwritten')
             rows.append(dict(test='CLI prebuilt with empty PATH; readback; exclusive output',result='PASS'))
-            # The CLI guard: a subset stops the build, names the only supported selection and writes nothing.
+            # The CLI has no --features: argparse refuses a subset before anything is read or
+            # written, and the help names the only supported selection.
             subset=temp/'subset'
             r=subprocess.run(python+['--features','video-recording','--version','00.00','--tag','t0','--output',str(subset)],
                              capture_output=True,text=True,env=env)
-            need(r.returncode!=0 and not subset.exists() and ONLY in r.stderr,'CLI accepted a subset or hides the supported selection')
-            rows.append(dict(test='CLI refuses a subset and names the only supported selection',result='REJECTED',message=r.stderr.strip()))
+            need(r.returncode!=0 and not subset.exists() and 'unrecognized arguments: --features video-recording' in r.stderr,
+                 'CLI still takes --features or wrote output for a subset')
+            r=subprocess.run(python+['--help'],capture_output=True,text=True,env=env)
+            need(r.returncode==0 and all(f in r.stdout for f in all_features),'CLI help does not name the six groups')
+            rows.append(dict(test='CLI refuses --features; its help names the only supported selection',result='PASS'))
             # verify.py on the command line detects the groups; --features is gone.
             verify=[sys.executable,'-B',str(ROOT/'verify.py'),str(a.stock.resolve()),str(out/'Z_8_0000.bin')]
             r=subprocess.run(verify+['--version','00.00','--tag','t0'],capture_output=True,text=True,env=env)
@@ -159,9 +163,9 @@ def main():
             need(r.returncode!=0 and 'unrecognized arguments: --features' in r.stderr,'verify.py still takes --features')
             rows.append(dict(test='verify.py CLI detects the six groups; --features is gone',result='PASS'))
             invalid=temp/'wrong.bin';invalid.write_bytes(original[:-1]+bytes([original[-1]^1]))
-            # The six groups and a valid tag leave the input gate as the only reason to fail, and
-            # the message names that gate. A subset would be refused by the guard on any input.
-            r=subprocess.run([sys.executable,'-O',str(ROOT/'patch.py'),str(invalid),'--features',*FEATURES,'--version','00.00',
+            # A valid identity and no selection option leave the input gate as the only reason to
+            # fail. The message names that gate, so an argparse exit cannot pass this control.
+            r=subprocess.run([sys.executable,'-O',str(ROOT/'patch.py'),str(invalid),'--version','00.00',
                               '--tag','t0','--output',str(temp/'rejected')],capture_output=True,text=True)
             need(r.returncode!=0 and not (temp/'rejected').exists()
                  and 'Input must match the official Nikon Z8 C 3.11 SHA-256' in r.stderr,'Optimized Python skipped input guard')

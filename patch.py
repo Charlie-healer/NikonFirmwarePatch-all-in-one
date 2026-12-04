@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Build selected experimental Nikon Z8 features from a user-supplied update package."""
+"""Build the six experimental Nikon Z8 feature groups, as one product, from a user-supplied update package.
+
+The build takes no choice of groups: it always carries all six."""
 import argparse
 import json
 import os
@@ -12,38 +14,61 @@ from z8prores.package import Package, PACKAGE_BYTES, RESOURCES, require, require
 from features import build, compatibility, FEATURES
 
 
+def keep_inputs(folder, payload, code_source, compiler):
+    """Write the three inputs of the shutter-sound emulation Lab into the new directory `folder`.
+
+    z8shuttersound/verify_integration.py reads them. payload.bin is module 2 of
+    the built firmware without its CRC16. symbols.txt is the symbol table of
+    the shutter-sound unit as nm -n lines: address, type, name. The type is `?`
+    because z8patch.compiled reports none. record-layouts.txt is the record
+    layout dump of the unit. The symbol table and the prebuilt dump come from
+    the reviewed recipe, resources/shuttersound.json. Source mode keeps the
+    dump of the compiler that builds the unit.
+    """
+    from z8shuttersound import builder
+    from z8shuttersound.patcher import RECIPE
+    recipe = json.loads(RECIPE.read_text(encoding='utf-8'))
+    layouts = builder.record_layouts(compiler) if code_source == 'source' else recipe['record_layouts']
+    # Exclusive creation, as for the output directory: an earlier directory is never replaced.
+    folder.mkdir(parents=True, exist_ok=False)
+    with (folder / 'payload.bin').open('xb') as f:
+        f.write(payload)
+    with (folder / 'symbols.txt').open('x', encoding='utf-8', newline='\n') as f:
+        f.write('\n'.join(recipe['symbols']) + '\n')
+    with (folder / 'record-layouts.txt').open('x', encoding='utf-8', newline='\n') as f:
+        f.write(layouts)
+
+
 def main():
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser(
+        description=__doc__,
+        epilog='Feature groups, always all %d: %s' % (len(FEATURES), ' + '.join(FEATURES)))
     ap.add_argument('firmware', type=Path, help='User-supplied complete Z8 firmware .bin')
     ap.add_argument('--check', action='store_true', help='Read-only input compatibility and integrity check')
-    ap.add_argument('--version', help='Output version NN.NN; choose a distinct identity for a different feature set')
+    ap.add_argument('--version', help='Output version NN.NN')
     ap.add_argument('--tag', default='p0', help='Internal revision suffix: lowercase letter plus digit; default p0')
-    group = ap.add_mutually_exclusive_group()
-    group.add_argument('--features', nargs='+', choices=FEATURES, help='Explicit nonempty selection of the five feature groups')
-    group.add_argument('--interactive', action='store_true', help='Choose one or more of the five features')
     ap.add_argument('--code-source', choices=['prebuilt', 'source'], default='prebuilt',
                     help='Native patch code: reviewed prebuilt Release bytes (default), or explicitly compile from source')
     ap.add_argument('--compiler', help='Clang executable; requires --code-source source; default clang')
     ap.add_argument('--output', type=Path, help='New output directory; must not already exist')
+    ap.add_argument('--keep', type=Path,
+                    help='Also write the shutter-sound test inputs payload.bin, symbols.txt and '
+                         'record-layouts.txt to this new directory')
     a = ap.parse_args()
     if a.compiler and a.code_source != 'source':
         ap.error('--compiler requires --code-source source')
     if not a.check and (not a.version or not a.output):
         ap.error('Building requires --version and --output; use --check for read-only inspection')
-    if a.check and (a.output or a.version or a.tag != 'p0' or a.interactive or a.compiler or a.code_source != 'prebuilt'):
+    if a.check and (a.output or a.version or a.tag != 'p0' or a.keep or a.compiler or a.code_source != 'prebuilt'):
         ap.error('--check cannot be combined with output options')
-    if a.interactive:
-        print('1: Video recording / 视频录制\n2: Log colour / Log 色彩\n3: Still photo tools / SDR HEIF＋照片裁切＋像素位移\n4: RAW pre-capture / RAW 预拍摄\n5: Video orientation / 视频方向自动旋转\n6: All / 全选')
-        choice=input('Select numbers separated by commas / 用逗号分隔 [1,2,3,4,5 or 6]: ').strip()
-        parts=[v.strip() for v in choice.split(',')]
-        require(parts and len(parts)==len(set(parts)) and (parts==['6'] or all(p in ('1','2','3','4','5') for p in parts)), 'Select 1,2,3,4,5 or 6 for all')
-        a.features=list(FEATURES) if parts==['6'] else [FEATURES[int(p)-1] for p in parts]
-    require(a.check or a.features, 'Choose --features or --interactive explicitly')
-    selected = a.features or list(FEATURES)
+    # The six groups are the one product. The command line carries no selection.
+    selected = list(FEATURES)
     require(a.firmware.is_file(), 'Input must be a regular firmware file')
     require(a.firmware.stat().st_size == PACKAGE_BYTES, 'Unsupported firmware length')
     if not a.check:
         require(not a.output.exists(), 'Output directory already exists; use a new directory')
+        if a.keep:
+            require(not a.keep.exists(), 'Keep directory already exists; use a new directory')
     data = a.firmware.read_bytes()
     require_official_input(data)
     package = Package(data)
@@ -91,6 +116,9 @@ def main():
                                         diagnostic_footer=False, budget_us=1500000, space_refusal_fallback='stock JPEG only', remaining_count='NEF-aware plus ordinary JPEG grade/star estimate for eligible FX/DX/L frames; release admission/overflow still use stock JPEG plan')
     # Create only after validation. Exclusive creation never replaces input or an earlier build.
     # On I/O failure the directory is kept, without a successful manifest, for inspection.
+    # The keep inputs go first, so a failure there leaves no output directory.
+    if a.keep:
+        keep_inputs(a.keep, eg[:-2], a.code_source, a.compiler or 'clang')
     a.output.mkdir(parents=True, exist_ok=False)
     with (a.output / name).open('xb') as f:
         f.write(packet)
@@ -110,5 +138,5 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except (ValueError, OSError, ImportError, EOFError) as e:
+    except (ValueError, OSError, ImportError) as e:
         raise SystemExit('ERROR: ' + str(e))
