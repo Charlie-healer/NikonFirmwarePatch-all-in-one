@@ -32,7 +32,6 @@ The patcher class also needs resources/shuttersound.bin, which ships with the
 Release toolkit, and skips without it. The store census needs capstone.
 """
 import hashlib
-import importlib.util
 import json
 import struct
 import sys
@@ -43,7 +42,9 @@ from unittest import mock
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import test_videoorientation  # noqa: E402
 from z8patch import compiled  # noqa: E402
 from z8prores.menu import Image  # noqa: E402
 from z8shuttersound import builder, patcher  # noqa: E402
@@ -123,11 +124,7 @@ class RecordingImage(Image):
 
 def reservation_census():
     """The CENSUS table of ReservationCensusTests in tests/test_videoorientation.py."""
-    spec = importlib.util.spec_from_file_location('test_videoorientation',
-                                                  ROOT / 'tests' / 'test_videoorientation.py')
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.ReservationCensusTests.CENSUS
+    return test_videoorientation.ReservationCensusTests.CENSUS
 
 
 class ShuttersoundRegistryTests(unittest.TestCase):

@@ -12,10 +12,6 @@ sys.dont_write_bytecode=True
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from z8patch.compiled import SPECS,compile_unit
-from z8shuttersound.builder import record_layouts
-
-# Units that also publish a record layout dump beside their candidate bytes: unit -> dump.
-RECORD_LAYOUTS={'shuttersound':record_layouts}
 
 
 def main():
@@ -23,6 +19,11 @@ def main():
     ap.add_argument('--output',type=Path,required=True)
     ap.add_argument('--compiler',default='clang')
     a=ap.parse_args()
+    # Units that also publish a record layout dump beside their candidate bytes: unit -> dump.
+    # The dump comes from the builder of that unit. The import stands here, in main(), so
+    # this generic tool does not depend on the builder of one unit at its own import.
+    from z8shuttersound.builder import record_layouts
+    RECORD_LAYOUTS={'shuttersound':record_layouts}
     if a.output.exists():raise ValueError('Output already exists')
     a.output.mkdir(parents=True)
     units={}

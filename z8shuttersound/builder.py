@@ -83,7 +83,7 @@ def symbol_lines(symbols):
     mark code and data inside a section and name nothing that a caller uses.
     z8patch.compiled reports no symbol type, so the type column holds `?`, the
     letter nm prints for a symbol type it cannot classify. The unicorn Lab
-    (verify_integration.py:8) reads the address and the name only.
+    (verify_integration.py:10) reads the address and the name only.
     """
     return ['%016x ? %s' % (int(sym['va'], 16), name)
             for name, sym in sorted(symbols.items(), key=lambda item: (int(item[1]['va'], 16), item[0]))

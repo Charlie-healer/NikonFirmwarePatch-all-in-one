@@ -363,7 +363,8 @@ MANIFEST='release-manifest.json'
 # Manifest schema 4 lists the shutter-sound unit in compiled_units like every other unit. Schema 3
 # carried it in a shuttersound_unit section of its own, and schema 2 had no such unit. build_release
 # writes 4 and check_release accepts 4 only: there is no compatibility layer, so an archive of an
-# older schema is checked with the toolchain of its own tag.
+# older schema is checked with the toolchain of its own tag. check_release reads the schema before
+# the member allowlist, and its rejection names the schema of the archive.
 MANIFEST_SCHEMA=4
 TAG=r'v[0-9]+\.[0-9]+\.[0-9]+(?:-(?:rc\.[1-9][0-9]*|r[1-9][0-9]*))?'
 def need(ok,message):
@@ -377,12 +378,17 @@ def check_release(path,expected_commit=None):
         need(names and len(names)==len(set(names)),'Duplicate or missing ZIP members')
         prefix=names[0].split('/')[0]
         need(re.fullmatch('NikonFirmwarePatch-'+TAG,prefix),'Unexpected toolkit folder')
+        # The schema comes before the member allowlist, so that an archive of another schema
+        # gets a rejection that names that schema. The schema is in the manifest, so an
+        # archive without the manifest fails here with the message of the allowlist.
+        need(prefix+'/'+MANIFEST in names,'Release member allowlist mismatch')
+        record=json.loads(archive.read(prefix+'/'+MANIFEST))
+        need(record['schema']==MANIFEST_SCHEMA,'Release manifest schema %s is not supported. This checker accepts schema %s only. Check the archive with the toolchain of its own tag'%(record['schema'],MANIFEST_SCHEMA))
         need(set(names)=={prefix+'/'+n for n in (*SOURCE_FILES,*CODE_FILES,MANIFEST)},'Release member allowlist mismatch')
         need(sum(e.file_size for e in entries)<=16*1024*1024,'Expanded toolkit exceeds size limit')
         need(all((e.external_attr>>16)&0o170000==0o100000 for e in entries),'Non-regular ZIP member')
         files={n:archive.read(prefix+'/'+n) for n in (*SOURCE_FILES,*CODE_FILES)}
-        record=json.loads(archive.read(prefix+'/'+MANIFEST))
-    need(record['schema']==MANIFEST_SCHEMA and record['tag']==prefix.removeprefix('NikonFirmwarePatch-'),'Release identity mismatch')
+    need(record['tag']==prefix.removeprefix('NikonFirmwarePatch-'),'Release identity mismatch')
     need(re.fullmatch('[0-9a-f]{40}',record['source_commit']),'Invalid source commit')
     need(expected_commit is None or record['source_commit']==expected_commit,'Unexpected source commit')
     need(set(record['files'])==set(files),'Manifest member mismatch')

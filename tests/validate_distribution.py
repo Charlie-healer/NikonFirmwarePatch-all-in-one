@@ -6,7 +6,7 @@ from unittest.mock import patch
 sys.dont_write_bytecode=True
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from z8patch.compiled import load
-from tools.check_release import CODE_FILES,MANIFEST,check_release
+from tools.check_release import CODE_FILES,MANIFEST,MANIFEST_SCHEMA,check_release
 
 def need(ok,message):
     if not ok:raise RuntimeError(message)
@@ -109,8 +109,9 @@ def main():
             reject('resealed shutter-sound unit against the units table',lambda:check_release(bad),'Compiler/source provenance mismatch')
             # check_release accepts schema 4 only. Each legacy record is rebuilt from the valid archive
             # in the shape of its schema and keeps the digests of that archive, so the refusal must come
-            # from the schema field: the expected message names that check. Schema 3 carried the
-            # shutter-sound unit outside compiled_units, in a section of its own. Schema 2 had none.
+            # from the schema check: the expected message names the schema of the record. check_release
+            # reads the schema before the member allowlist. Schema 3 carried the shutter-sound unit
+            # outside compiled_units, in a section of its own. Schema 2 had none.
             recipe=json.loads(next(raw for e,raw in members if e.filename==prefix+'/resources/shuttersound.json'))
             def legacy(schema):
                 def edit(e,raw):
@@ -121,7 +122,8 @@ def main():
                 return edit
             for schema in (2,3):
                 write([(e,legacy(schema)(e,raw)) for e,raw in members])
-                reject('legacy schema %d manifest'%schema,lambda:check_release(bad),'Release identity mismatch')
+                reject('legacy schema %d manifest'%schema,lambda:check_release(bad),
+                       'Release manifest schema %s is not supported. This checker accepts schema %s only'%(schema,MANIFEST_SCHEMA))
             reject('wrong source commit',lambda:check_release(a.archive,'0'*40))
     except Exception as e:
         failures.append(str(e));raise

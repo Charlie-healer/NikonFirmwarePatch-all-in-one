@@ -315,7 +315,7 @@ class ShuttersoundFreezeTests(unittest.TestCase):
         self.assertNotIn(str(ROOT), dump)
 
     def test_freeze_symbols_are_address_sorted_lines(self):
-        # verify_integration.py:8 splits each line of symbols.txt on whitespace
+        # verify_integration.py:10 splits each line of symbols.txt on whitespace
         # into address, type and name. Every unit symbol is one line, in address
         # order. The mapping symbols $x and $d stay out, as they do in nm -n output.
         rows = [line.split() for line in self.recipe['symbols']]
