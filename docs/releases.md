@@ -65,7 +65,7 @@ python tests/validate_prebuilt_cli.py --stock /path/to/Z_8_0311.bin --report /pa
 
 `validate_shuttersound.py` 和 `validate_spaf.py` 不带参数。前者先用 `patch.py --keep` 构建六组全选固件，再跑快门声单元的 unicorn 回归，需要 unicorn。后者构建 SP 产物并做独立核验和确定性检查，缺固件或 vendor 二进制时按仓库惯例 SKIP。
 
-命令块里的脚本需要三项依赖。capstone 是 `validate_combinations.py`、`validate_prebuilt_cli.py`、`validate_shuttersound.py`、`validate_spaf.py` 和五个单元套件需要的，这五个套件是 `test_shuttersound_ids.py`、`test_shuttersound_unit.py`、`test_shuttersound_patcher.py`、`test_patch_cli.py`、`test_videoorientation.py`。`validate_shuttersound.py` 另需 unicorn。`test_shuttersound_unit.py` 的编译类需要 clang，钉定版本是 19.1.7。
+命令块里的脚本需要三项依赖。capstone 是 `validate_combinations.py`、`validate_prebuilt_cli.py`、`validate_shuttersound.py`、`validate_spaf.py` 和五个单元套件需要的，这五个套件是 `test_shuttersound_ids.py`、`test_shuttersound_unit.py`、`test_shuttersound_patcher.py`、`test_patch_cli.py`、`test_videoorientation.py`。`validate_shuttersound.py` 另需 unicorn。`test_shuttersound_unit.py` 的编译类需要 clang，固定版本是 19.1.7。
 
 `validate_combinations.py` 只构建一个组合，就是六组全选。它用预编译模式构建，按请求和自动识别两种方式独立核验，再跑 `patch.py` 与 `verify.py` 的命令行端到端。负控分四类：全部真子集被守卫拒绝，仅选第六组被拒绝，三个旧组名轮换被拒绝，未知的名字被拒绝。另有输入、身份和字节改动的负控，每一处字节改动都带着有效的固件校验和，独立核验必须靠内容认出它。源码与预编译等价按单元限定：固定记录来自本机编译器的单元必须逐字节复现，其余单元编译结果相同就通过，不同就记为推迟。`--compiler` 默认取 PATH 上的 `clang`。
 

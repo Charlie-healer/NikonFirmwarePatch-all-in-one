@@ -31,7 +31,7 @@ ffmpeg（ffplay／ffprobe）、Adobe Premiere Pro、DaVinci Resolve、Final Cut 
 
 ### 验证状态
 
-**未发布版（基于上游 v0.5.1）。** 仓库内单元测试通过（`tests/test_videoorientation.py` 59 项），配方已冻结为六组全选的唯一档案，离线全量验证已于 2026-12-04 重跑通过。z8-qemu 全系统会话以六组全选 04.47.p0 到达拍摄就绪。“记录视频方向”这一行的菜单回归与实机复验尚未完成，结论待回填，见[验证记录](validation.md)。实机结论由用户补充，发布前更新。
+**未发布版（基于上游 v0.5.1）。** 仓库内单元测试通过（`tests/test_videoorientation.py` 59 项），配方已冻结为六组全选的唯一档案，离线全量验证已于 2026-12-04 重跑通过。z8-qemu 全系统会话以六组全选 04.47.p0 到达拍摄就绪。用户于 2026-12-04 完成菜单交互核验和实机验证。两份产物都通过，没有报告异常。实机清单的第 8 项含“记录视频方向”，见[验证记录](validation.md)。
 
 **v0.4.1 的历史证据（旧组名五组）。** 离线检查全部通过：全量单元测试；非空组合 31 种全部配方冻结（15 份无照片工具组合真实构建逐字节复验，16 份含照片工具组合经混合装配与结构审计冻结）；`verify.py` 对单选与“四视频组＋视频方向”产物独立核验通过。仿真全部通过：全系统引导零异常横幅，首次开页武装默认状态并具幂等性；行值以原厂布尔开关样式渲染，翻值即时生效且与存储字节同轨；菜单库切换时取值随库双向搬运。实机（菜单）全部通过：保存、菜单库切换、断电回默认开与菜单重设，与已发布的 H.265 档位功能完全一致。实机（录制）全部通过：相机录制的全部格式逐握持验证——H.265 10-bit 与 8-bit MOV、H.264 8-bit MP4/MOV、N-RAW（NEV 与同录代理 MP4）、ProRes RAW 10-bit 与 12-bit（含同录代理）；正拍不标记、倒置 180°、两向竖拍各得相反的 90°，全部文件在电脑上以 ffprobe 核验。
 
@@ -68,7 +68,7 @@ ffmpeg (ffplay/ffprobe), Adobe Premiere Pro, DaVinci Resolve, Final Cut Pro, VLC
 
 ### Validation status
 
-**Unreleased version (built on upstream v0.5.1).** The repository unit suites pass (`tests/test_videoorientation.py`, 59 tests), the recipe is frozen as the one profile of all six groups, and the full offline battery was rerun and passed on 2026-12-04. A z8-qemu full-system session took the six-group build 04.47.p0 to shooting-ready. The menu regression of the Record video orientation row and the on-camera retest are not finished. Their results are pending in the [validation record](validation.md). The on-camera conclusions come from user verification and will be updated before the release.
+**Unreleased version (built on upstream v0.5.1).** The repository unit suites pass (`tests/test_videoorientation.py`, 59 tests), the recipe is frozen as the one profile of all six groups, and the full offline battery was rerun and passed on 2026-12-04. A z8-qemu full-system session took the six-group build 04.47.p0 to shooting-ready. The user completed the menu-level interactive verification and the on-camera verification on 2026-12-04. Both products passed, and the user reported no anomaly. Item 8 of the on-camera checklist names the Record video orientation row. See the [validation record](validation.md).
 
 **Historical v0.4.1 evidence, on the old five-group names.** Offline checks pass: the full unit-test suite; all 31 recipes frozen (the 15 without photo-tools rebuilt byte-exactly; the 16 photo-tools combinations via hybrid assembly with a structural audit); `verify.py` independently passes the single-group and four-video-groups-plus-orientation outputs. Emulation passes: full-system boot with zero exception banners; the first menu open arms the default state and a second open changes nothing; the value renders in the stock On/Off switch style and toggles immediately in step with the stored byte; the value follows menu-bank switches in both directions. Camera (menu) passes: saving, menu-bank switching, the power-cycle default and the reset-menu behaviour all match the shipped H.265 tier feature exactly. Camera (recording) passes: every format the camera records is verified per grip -- H.265 10-bit and 8-bit MOV, H.264 8-bit MP4/MOV, N-RAW (the NEV file and its simultaneous proxy MP4) and ProRes RAW in both 10-bit and 12-bit with proxies; landscape stays unmarked, upside-down gets 180 degrees and the two portrait grips get opposite 90-degree marks, with every file checked on a computer through ffprobe.
 

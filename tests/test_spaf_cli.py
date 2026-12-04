@@ -10,6 +10,10 @@ a nonzero exit code. The fourth is the "unrecognized arguments" error of
 argparse.  Every rejection fires before anything is written.
 Zero firmware dependency: a sparse file of the exact package length stands in
 for the input, so the test runs anywhere with plain python3.
+
+Under python -O (or PYTHONOPTIMIZE in the environment) the script stops with
+one message and exit code 1. Its checks are assert statements, and -O removes
+them, so a PASS under -O would prove nothing.
 """
 import subprocess
 import sys
@@ -45,6 +49,13 @@ def reject_unknown(name, result, flag):
 
 
 def main():
+    # The checks of this script are assert statements. python -O, and
+    # PYTHONOPTIMIZE in the environment, remove them. The script then prints
+    # its PASS line with no check made. Refuse before anything runs.
+    if not __debug__:
+        raise SystemExit('ERROR: this script ran under python -O (or PYTHONOPTIMIZE). '
+                         'Its checks are assert statements, and -O removes them, '
+                         'so a PASS here proves nothing. Run it again without -O.')
     with tempfile.TemporaryDirectory() as directory:
         tmp = Path(directory)
         # A sparse file of the exact package length stands in for the firmware;

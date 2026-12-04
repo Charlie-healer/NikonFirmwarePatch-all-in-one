@@ -74,7 +74,7 @@
       },
       "test_patch_cli": {
         "status": "PASS",
-        "tests": 5
+        "tests": 8
       },
       "test_compiled_paths": {
         "status": "PASS",
@@ -99,7 +99,7 @@
       "test_shuttersound_ids": {
         "status": "PASS with capstone",
         "dependency_free_run_in_extracted_toolkit": "FAIL: ModuleNotFoundError, capstone. The import chain of the test needs capstone",
-        "host_checks_paths_job": "The paths job of .github/workflows/host-checks.yml runs this test without the dependencies. The same command was replayed locally on three exports, v0.4.1, 64e954d and 5174f4f, and each replay stopped with ModuleNotFoundError. That result is a local replay, not a CI run record. The fix is on this branch, in c938040: the job installs requirements.txt before the two tests, and that file pins capstone 5.0.7. Only local checks support the fix. One is a YAML parse of the workflow file. The other is a replay of the job steps in a fresh virtual environment. CI has no result for the fix. The host-checks workflow runs on a push to main, on a pull request and on a manual trigger. A push of this branch alone does not start it"
+        "host_checks_paths_job": "Before the fix, the paths job of .github/workflows/host-checks.yml ran this test without the dependencies. The same command was replayed locally on three exports, v0.4.1, 64e954d and 5174f4f, and each replay stopped with ModuleNotFoundError. That result is a local replay, not a CI run record. The fix is on this branch, in c938040: the job installs requirements.txt before the two tests, and that file pins capstone 5.0.7. Only local checks support the fix. One is a YAML parse of the workflow file. The other is a replay of the job steps in a fresh virtual environment. CI has no result for the fix. The host-checks workflow runs on a push to main, on a pull request and on a manual trigger. A push of this branch alone does not start it"
       },
       "test_spaf_cli": {
         "status": "PASS"
@@ -175,8 +175,8 @@
       "emulator_shooting_ready": "PASS",
       "emulator_runtime_checks": "210 of 210",
       "emulator_clean_shutdown": "PASS",
-      "menu_regression": "pending",
-      "on_camera": "pending"
+      "menu_regression": "PASS (user verification, 2026-12-04, interactive over the web control port)",
+      "on_camera": "PASS (user verification, 2026-12-04, the nine-item checklist of docs/validation.md)"
     },
     {
       "identity": "04.47.a1",
@@ -193,8 +193,8 @@
       "emulator_shooting_ready": "PASS",
       "emulator_runtime_checks": "210 of 210",
       "emulator_clean_shutdown": "PASS",
-      "menu_regression": "pending",
-      "on_camera": "pending"
+      "menu_regression": "PASS (user verification, 2026-12-04, interactive over the web control port)",
+      "on_camera": "PASS (user verification, 2026-12-04, the on-camera checklist of docs/sp-af.md)"
     }
   ],
   "release_chain": {
@@ -219,7 +219,8 @@
     "Offline byte equivalence, envelope and integrity checks only; no camera execution",
     "One product: the six feature groups together. The 31 five-group recipes and the stacked shutter sound product are retired",
     "Offline battery and reference hashes rerun 2026-12-04 on the six-group product; both products reached shooting-ready in z8-qemu with clean shutdowns",
-    "Menu-level interactive verification, the scripted capture and the on-camera rows are pending; the on-camera checklist is in docs/validation.md"
+    "The user verified both products by menu interaction in z8-qemu and on the camera on 2026-12-04. The scripted RAW capture and the Record/Stop movie smoke are pending",
+    "The on-camera checklist is in docs/validation.md"
   ],
   "emulator": {
     "date": "2026-12-04",
@@ -428,11 +429,30 @@
       ]
     },
     "pending": [
-      "menu-level interactive verification; the plan needs the user confirmation first",
       "scripted RAW capture per photo-capture.md",
       "Record/Stop movie smoke per movie-recording.md"
     ]
   },
-  "known_ci_issue": "Fixed on this branch, with no CI result yet. The paths job of .github/workflows/host-checks.yml runs tests/test_shuttersound_ids.py on a Python without the dependencies. The same command was replayed locally on three exports, v0.4.1, 64e954d and 5174f4f, and each replay stopped with ModuleNotFoundError. That result is a local replay, not a CI run record. The import chain of that test needs capstone. Commit c938040 adds one step to the job: python -m pip install -r requirements.txt. requirements.txt pins capstone 5.0.7. Two local checks support the fix. One is a YAML parse of the workflow file. The other is a replay of the job steps in a fresh virtual environment. CI has no result for the fix. The host-checks workflow runs on a push to main, on a pull request and on a manual trigger. A push of this branch alone does not start it.",
+  "user_verification": {
+    "date": "2026-12-04",
+    "run_by": "the user",
+    "source": "The report of the user on 2026-12-04. The item-level steps and observations are not recorded",
+    "anomalies_reported": false,
+    "products": [
+      {
+        "identity": "04.47.p0",
+        "package_sha256": "5988daa7e50d626d2c48eb6400c3cc11ba7973073678b7d7918fbbfedd969ad5",
+        "emulator_menu_interaction": "PASS (z8-qemu, the web control port, the user's own operation)",
+        "on_camera": "PASS (the nine-item checklist of docs/validation.md)"
+      },
+      {
+        "identity": "04.47.a1",
+        "package_sha256": "24a9326c2912d03e38c3317425964e011e2dadb059b33dc6b95c79fb52739eae",
+        "emulator_menu_interaction": "PASS (z8-qemu, the web control port, the user's own operation)",
+        "on_camera": "PASS (the on-camera checklist of docs/sp-af.md)"
+      }
+    ]
+  },
+  "known_ci_issue": "Fixed on this branch, with no CI result yet. Before the fix, the paths job of .github/workflows/host-checks.yml ran tests/test_shuttersound_ids.py on a Python without the dependencies. The same command was replayed locally on three exports, v0.4.1, 64e954d and 5174f4f, and each replay stopped with ModuleNotFoundError. That result is a local replay, not a CI run record. The import chain of that test needs capstone. Commit c938040 adds one step to the job: python -m pip install -r requirements.txt. requirements.txt pins capstone 5.0.7. Two local checks support the fix. One is a YAML parse of the workflow file. The other is a replay of the job steps in a fresh virtual environment. CI has no result for the fix. The host-checks workflow runs on a push to main, on a pull request and on a manual trigger. A push of this branch alone does not start it.",
   "superseded": "The record of the five-group build of 2026-12-02 and 12-03 (31 combinations, 04.07.p0 8120be17..., the stacked 04.07.w0) stays in the git history of this file and as a history section in docs/validation.md"
 }
