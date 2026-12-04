@@ -30,6 +30,7 @@ SPECS.update({
     'video-orientation':dict(source='z8videoorientation/src/hooks.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x40A08000,limit=0x40A10000,folder='z8videoorientation',asm_sources=('z8videoorientation/src/hooks.S',)),
     'shared':dict(source='z8patch/src/shared.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x40980000,limit=0x40980F00,folder='z8patch/src',asm_sources=('z8patch/src/shared.S',)),
     'framing-fixes':dict(source='z8opengate/fixes/hooks.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x40968000,limit=0x4096F000,folder='z8opengate/fixes',asm_sources=('z8opengate/fixes/hooks.S',)),
+    'spaf-arena':dict(source='z8spaf/src/arena.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x401E4000,limit=0x401E4500,folder='z8spaf',asm_sources=('z8spaf/src/arena.S',)),
     'spaf-dualbox':dict(source='z8spaf/src/dualbox.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x401E5D50,limit=0x401E5DB0,folder='z8spaf',asm_sources=('z8spaf/src/dualbox.S',)),
     'spaf-gate':dict(source='z8spaf/src/gate.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x401B2000,limit=0x401B4000,folder='z8spaf',asm_sources=('z8spaf/src/gate.S',)),
     'spaf-menu':dict(source='z8spaf/src/menu.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x401AA000,limit=0x401B2000,folder='z8spaf',asm_sources=('z8spaf/src/menu.S',)),
