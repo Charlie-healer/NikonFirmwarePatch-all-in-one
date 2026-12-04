@@ -115,7 +115,7 @@
       },
       "check_repository": {
         "status": "PASS",
-        "files": 340,
+        "files": 336,
         "issues": 0
       }
     },

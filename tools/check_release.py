@@ -265,8 +265,8 @@ SOURCE_FILES=(
     'z8videoorientation/translations.py',
 )
 # Tracked but kept out of the ZIP: repository configuration, figures and screenshots, colour-report data
-# and plotting, the F LUT, earlier validation pages, publisher-only tools and the design and plan documents
-# under docs/superpowers/. They remain in the repository and GitHub's source archive of the tag.
+# and plotting, the F LUT, earlier validation pages and publisher-only tools. They remain in the
+# repository and GitHub's source archive of the tag.
 REPOSITORY_FILES=(
     '.gitattributes',
     '.githooks/pre-commit',
@@ -332,10 +332,6 @@ REPOSITORY_FILES=(
     'docs/images/video-menu-values.png',
     'docs/log-colour-report.en.md',
     'docs/log-colour-report.md',
-    'docs/superpowers/plans/2026-12-03-native-shutter-sound.md',
-    'docs/superpowers/plans/2026-12-03-sp-af-overlay.md',
-    'docs/superpowers/specs/2026-12-03-native-shutter-sound-design.md',
-    'docs/superpowers/specs/2026-12-03-sp-af-overlay-design.md',
     'docs/validation-summary.json',
     'docs/validation-v0.2.0.md',
     'docs/validation-v0.3.1.json',
