@@ -46,7 +46,7 @@
 
 **Interfaces:**
 - Produces: `SPECS['shuttersound'] = dict(source='z8shuttersound/src/firmware.c', flags=FLAGS+['-fno-pic','-march=armv8-a','-mno-outline-atomics','-DM2_CONFIRM_IMPORT=1','-DM2_CONFIRM_RETRY=1','-DM2_STAGED_CONFIRM=1'], cave=0x40981000, limit=0x40986000, entry='m2_notice_slot')`。后续任务用 `z8patch.compiled.compile_unit('shuttersound', compiler)` 与 `load('shuttersound', ...)` 访问它。
-- Produces: 单元符号集须含 `m2_notice_slot`（入口转发桩）、`m2_notice_slot_impl`、`hook_api` 等十组 hook 与 `displaced_*`、`notice_slot_0..63`、`callback_slots`、`mark2_discovery_submit`、`mark2_sound_refresh`、`mark2_outer_type_text`、`mark2_discovery_label`，以及 verify_integration 按名取用的 12 个符号（m2_notice_slot、m2_notice_retired、m2_composite、m2_cxx_stop、m2_flags、m2_restore_for_audio、m2_bind_file、mark2_outer_type_text、mark2_picker_label、m2_native_import、m2_native_import_buffered、buffered_read，以 verify_integration.py:8 的 SYMS 为准）。
+- Produces: 单元符号集须含 `m2_notice_slot`（入口转发桩）、`m2_notice_slot_impl`、`hook_api` 等十组 hook 与 `displaced_*`、`notice_slot_0..63`、`callback_slots`、`mark2_discovery_submit`、`mark2_sound_refresh`、`mark2_outer_type_text`、`mark2_discovery_label`，以及 verify_integration 按名取用的 13 个符号（m2_notice_slot、m2_notice_retired、m2_composite、m2_cxx_stop、m2_flags、m2_restore_for_audio、m2_bind_file、m2_import、mark2_outer_type_text、mark2_picker_label、m2_native_import、m2_native_import_buffered、buffered_read，以 verify_integration.py 的 SYMS 与 import 事件键为准）。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -63,7 +63,7 @@ def test_displaced_slots_are_zero(self):
     # notice_sync_end/notice_async_end/label 十个符号处 4 字节全零
 
 def test_unicorn_symbols_present(self):
-    # verify_integration 依赖的 12 个符号名全部存在（防未来内联删除）
+    # verify_integration 依赖的 13 个符号名全部存在（防未来内联删除，含 import 事件键 m2_import）
 
 def test_source_has_no_org_and_pinned_label_constants(self):
     # firmware.c 源文本不含 .org；0xD00 与 0xD15 出现且与 spec 钉值一致
@@ -403,7 +403,7 @@ git commit -m "feat: the single-product patch cli without feature selection"
 - Test: 自身（即 Files 里的脚本）
 
 **Interfaces:**
-- Consumes: T7 的 `--keep` 三件产物；`z8shuttersound/verify_integration.py` 与 `verify_staged.py` 原样调用。注意 verify_integration.py:6 在导入时读 sys.argv[1]，脚本先设好 sys.argv 再导入（27 加 13 项是一次调用完成）。
+- Consumes: T7 的 `--keep` 三件产物；`z8shuttersound/verify_integration.py` 与 `verify_staged.py` 调用（verify_integration 的 import 事件键改为 m2_import 入口，两行键控级修正，依据 spec 2.7 的内联裁定）。注意 verify_integration.py:6 在导入时读 sys.argv[1]，脚本先设好 sys.argv 再导入（27 加 13 项是一次调用完成）。
 
 - [ ] **Step 1: 写验证脚本**
 

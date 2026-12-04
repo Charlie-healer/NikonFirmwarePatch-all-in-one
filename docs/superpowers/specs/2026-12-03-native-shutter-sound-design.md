@@ -25,7 +25,7 @@ shutter_sound.py 的 build_stacked 先用 features.build 造等长基底。z8shu
 - 单元 18,184 字节（0x4708）。两段合计 0x4704 字节（.text 族 0x431C 加 .rodata 族 0x3E8），加 4 字节对齐填充。全部段为只读 PROGBITS，无可写段，无 BSS。
 - 状态在绝对地址 RAM：P=0xA04B89000（struct state，sizeof 1512）、K=0xA04B89600（struct picker）、HOLDER=0xA028CB030。0x401680E8 处的原生启动 BSS 尺寸字从 0x208E000 改 0x2090000（加 8192 字节），覆盖这些地址。
 - 出现的重定位类型：JUMP26、CALL26、ABS64、ADR_PREL_PG_HI21、ADD_ABS_LO12_NC、CONDBR19。全部在 z8patch/linker.py link() 的白名单内（评审实测复核）。
-- 符号 m2_notice_slot 现在恰好是链接基址上的第一个符号。verify_integration 与 verify_staged 按名字取用的 12 个符号（含 static 的 buffered_read）在新编译形态下全部保留（评审实测）。
+- 符号 m2_notice_slot 现在恰好是链接基址上的第一个符号。verify_integration 与 verify_staged 按名字取用的 13 个符号（含 static 的 buffered_read 与 import 事件键 m2_import）在新编译形态下全部保留（评审实测，T8 判定后为 13 个）。
 - 持久化走卡上 M2SND0/1.CFG（profile.c 的 CRC 编解码），不走 DS 记录。本设计不改这一点。
 
 ### 2.3 钩子与零槽
@@ -95,7 +95,7 @@ DISPLACED 十项。原厂指令字只由 filled_sha256 传递性钉定，仓库�
 
 ### 2.7 验证装备
 
-verify_integration.py 的 Lab 对 0x44F6C000 零引用。单元地址全部来自构建目录的 symbols.txt 与已打补丁的字节。27 项 ARM 级测试执行真实装配的跳板与真实编译的 C。评审实测：新 unity 编译形态下 12 个按名取用的符号全部保留，Lab 预计零行修改成立。
+verify_integration.py 的 Lab 对 0x44F6C000 零引用。单元地址全部来自构建目录的 symbols.txt 与已打补丁的字节。27 项 ARM 级测试执行真实装配的跳板与真实编译的 C。评审实测：新 unity 编译形态下按名取用的符号全部保留。T8 判定（World A，经独立扫描复核）：unity 构建把 m2_native_import_buffered 内联进 import_confirmed，其入口不再执行，导入路径其余部分与叠层构建逐项相同；Lab 的 import 事件键改为 m2_import 入口，verify_integration.py 共两行键控级修改，40 项断言零改动。
 
 ### 2.8 git 基线
 
@@ -177,12 +177,12 @@ C（否决）compose 内部调用叠加器：调用方改变，产物形态不�
 ### 4.6 测试与验证
 
 - tests/validate_combinations.py：一只构建腿（六组全选，prebuilt 与 source 两态、构建后请求式与探测式验证）加四类负控（['video-recording'] 子集拒绝、['custom-shutter-sound'] 单选拒绝、旧组名 framing、video-quality、photo-tools 轮换拒绝、'not-a-feature' 未知名拒绝）。断言模块长度恒为 81,807,711。脚本的 --stock 与 --report 为必填参数，运行时显式传参。
-- tests/validate_shuttersound.py 的 32 选择叠加矩阵退役。unicorn verify_integration 27 项与 verify_staged 13 项保留。构建产物由 patch.py 的 --keep 落盘：payload.bin 为去 CRC 的模块载荷，symbols.txt 取钉定符号表并保持 nm -n 三列格式，record-layouts.txt 在 prebuilt 态取自 resources/shuttersound.json（source 态由构建期转储重生成）。三个产物保证 verify_integration 零行修改。注意 verify_integration.py 在导入时读 sys.argv[1]，验证脚本要先设好 sys.argv 再导入（27 加 13 是一次调用完成）。
+- tests/validate_shuttersound.py 的 32 选择叠加矩阵退役。unicorn verify_integration 27 项与 verify_staged 13 项保留。构建产物由 patch.py 的 --keep 落盘：payload.bin 为去 CRC 的模块载荷，symbols.txt 取钉定符号表并保持 nm -n 三列格式，record-layouts.txt 在 prebuilt 态取自 resources/shuttersound.json（source 态由构建期转储重生成）。三个产物保证 verify_integration 除 2.7 所述两行键控修正外零修改。注意 verify_integration.py 在导入时读 sys.argv[1]，验证脚本要先设好 sys.argv 再导入（27 加 13 是一次调用完成）。
 - tests/validate_prebuilt_cli.py 改六组全选。保留 --all-version 与 --all-sha256 参数，默认参考哈希随 T10 同步。
 - tests/test_compiled_paths.py：UNITS 与 FOLDERS 加 shuttersound。CODE_FILES 算术重写（shuttersound.bin 不进 git，算术按发布工具包口径）。
 - tests/test_videoorientation.py：CENSUS 加一行。九处用子集调 compose 的测试（:1201、:1232、:1311、:1401、:1851、:1870、:1910、:1928、:1944）全部改为对六组全选配方断言或子集拒绝负控，并改用 prebuilt 模式（source 模式无法复现 Apple clang 钉定的上游单元）。:1404 传给 verify_contract 的 features 同步。
 - tests/test_shuttersound_ids.py 保留。新增断言：firmware.c 的 0xD00 与 0xD15 常量与钉定区间一致，防止汇编常量与测试钉值失去同步。
-- tests/test_shuttersound_unit.py（新增）断言：入口在洞基址、零槽、64 thunk、verify_integration 依赖的 12 个符号名齐全（防止未来内联删除）、源无 .org、标签常量正确。
+- tests/test_shuttersound_unit.py（新增）断言：入口在洞基址、零槽、64 thunk、verify_integration 依赖的 13 个符号名齐全（防止未来内联删除，含 import 事件键 m2_import）、源无 .org、标签常量正确。
 - z8-qemu 冒烟：载荷回到 stock 长度。按主仓常规流程跑拍摄就绪会话，不再需要 experimental-grown-main。
 - 真机清单见 4.9。
 
