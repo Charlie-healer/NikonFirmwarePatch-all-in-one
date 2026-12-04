@@ -31,6 +31,7 @@ SPECS.update({
     'shared':dict(source='z8patch/src/shared.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x40980000,limit=0x40980F00,folder='z8patch/src',asm_sources=('z8patch/src/shared.S',)),
     'framing-fixes':dict(source='z8opengate/fixes/hooks.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x40968000,limit=0x4096F000,folder='z8opengate/fixes',asm_sources=('z8opengate/fixes/hooks.S',)),
     'spaf-dualbox':dict(source='z8spaf/src/dualbox.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x401E5D50,limit=0x401E5DB0,folder='z8spaf',asm_sources=('z8spaf/src/dualbox.S',)),
+    'spaf-gate':dict(source='z8spaf/src/gate.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x401B2000,limit=0x401B4000,folder='z8spaf',asm_sources=('z8spaf/src/gate.S',)),
     'spaf-text':dict(source='z8spaf/src/text.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x401A8000,limit=0x401AA000,folder='z8spaf',asm_sources=('z8spaf/src/text.S',)),
 })
 
