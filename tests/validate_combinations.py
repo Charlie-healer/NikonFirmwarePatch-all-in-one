@@ -21,7 +21,8 @@ from verify import verify_pair
 MODULE_BYTES=81807711            # module 2 of the official package; no product grows it
 PROFILE_ID='z8-c311-groups-v2-111111'
 LEGACY=('framing','video-quality','photo-tools')   # group names of the retired v0.4.x CLI
-ONLY='+'.join(FEATURES)          # the message of the guard names this selection
+ONLY='+'.join(FEATURES)          # the guard ends both of its messages with this list
+FULL='Only the full selection is supported: '+ONLY   # the guard's message for a known subset
 DAMAGED=[('unrelated data',0x2400000),('pre-capture code',0x890010),('shared strings',0x8F0010),
          ('shared bank',0x820000),('D10 hook',0x62E150),('PS11 callback',0x4BF1670),
          ('shutter-sound unit',0x40981010-0x40160000),('shutter-sound sound rows',0x40986000-0x40160000),
@@ -85,20 +86,25 @@ def main():
                          module_bytes=len(eg),payload_sha256=sha(eg),package_sha256=sha(packet)))
         print('+'.join(all_features)+': PASS',flush=True)
         # Negative-control class 1: every proper subset, through the guard and through each caller.
+        # The guard answers a known subset with its full-selection message, and the control
+        # requires that message in full: the unknown-name message ends with the same ONLY list,
+        # so ONLY alone cannot tell a subset rejection from an unknown-name rejection.
         for mask in range(1,(1<<len(FEATURES))-1):
             names=[f for i,f in enumerate(FEATURES) if mask>>i&1]
-            reject('subset '+'+'.join(names),lambda n=names:selected_features(n),ONLY)
+            reject('subset '+'+'.join(names),lambda n=names:selected_features(n),FULL)
         for caller,fn in (('compose',lambda n:compose(pkg.eg,n)),
                           ('build',lambda n:build(pkg.eg,'00.00','t0',n)),
                           ('compatibility',lambda n:compatibility(pkg.eg,n))):
-            reject('subset video-recording through '+caller,lambda:fn(['video-recording']),ONLY)
+            reject('subset video-recording through '+caller,lambda:fn(['video-recording']),FULL)
         reject('subset feature claim',lambda:verify_pair(original,packet,['video-recording']))
-        # Negative-control class 2: the sixth group alone.
-        reject('custom-shutter-sound alone through compose',lambda:compose(pkg.eg,['custom-shutter-sound']),ONLY)
+        # Negative-control class 2: the sixth group alone. It is a known subset, so the guard
+        # answers with the full-selection message, as in class 1.
+        reject('custom-shutter-sound alone through compose',lambda:compose(pkg.eg,['custom-shutter-sound']),FULL)
         reject('custom-shutter-sound feature claim',lambda:verify_pair(original,packet,['custom-shutter-sound']))
         # Negative-control class 3: the legacy group names, rotated. The guard
         # names each one as unknown. The subset message ends with the same ONLY
-        # text, so ONLY alone cannot tell an unknown name from a known subset.
+        # list, so the legacy-name controls require the unknown-name text, and
+        # the subset controls of classes 1 and 2 require the full-selection text.
         for stale in LEGACY:
             unknown='Unknown feature group: '+repr(stale)
             reject('legacy group name '+stale,lambda s=stale:selected_features([s]),unknown)

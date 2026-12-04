@@ -5,6 +5,10 @@ The overlay stage builds straight from load_vendor() output, so any drift in
 the vendored data (a missing or tampered file) must stop there with the
 expected digest and the refetch command, not surface later as a broken
 firmware image.  Runs anywhere; needs no firmware, network or unicorn.
+
+Under python -O (or PYTHONOPTIMIZE in the environment) the script stops with
+one message and exit code 1.  Its checks are assert statements, and -O
+removes them, so a PASS under -O would prove nothing.
 """
 import shutil
 import sys
@@ -40,6 +44,13 @@ def make_missing(tmp: Path) -> Path:
 
 
 def main():
+    # The checks of this script are assert statements. python -O, and
+    # PYTHONOPTIMIZE in the environment, remove them. The script then prints
+    # its PASS line with no check made. Refuse before anything runs.
+    if not __debug__:
+        raise SystemExit('ERROR: this script ran under python -O (or PYTHONOPTIMIZE). '
+                         'Its checks are assert statements, and -O removes them, '
+                         'so a PASS here proves nothing. Run it again without -O.')
     v = load_vendor(ROOT)
     assert len(v.spans) == 39 and len(v.hooks) == 33 and len(v.patches) == 26
     assert len(v.core) == 1552 and len(v.arena) == 7600

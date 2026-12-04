@@ -13,6 +13,10 @@ a missing or doubled return word, both bad hook shapes at the T extraction,
 and a vendor hook or patch whose VA leaves the payload.  The carried Task 2
 finding that a hook already carrying its after word is skipped is covered here
 too.  Runs with plain python3; needs no capstone or unicorn.
+
+Under python -O (or PYTHONOPTIMIZE in the environment) the script stops with
+one message and exit code 1.  Its checks are assert statements, and -O
+removes them, so a PASS under -O would prove nothing.
 """
 import json
 import struct
@@ -77,6 +81,13 @@ def hook_after(vendor, va: int) -> bytes:
 
 
 def main():
+    # The checks of this script are assert statements. python -O, and
+    # PYTHONOPTIMIZE in the environment, remove them. The script then prints
+    # its PASS line with no check made. Refuse before anything runs.
+    if not __debug__:
+        raise SystemExit('ERROR: this script ran under python -O (or PYTHONOPTIMIZE). '
+                         'Its checks are assert statements, and -O removes them, '
+                         'so a PASS here proves nothing. Run it again without -O.')
     v = load_vendor(ROOT)
     base, stock = build_synth(v)
     base = plant_return_word(base)

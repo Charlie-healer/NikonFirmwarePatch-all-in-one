@@ -10,9 +10,13 @@ BSS size word of the shutter sound unit state in the boot prefix, and the
 unit's back-jump at the chain entry.  The negative paths prove the overlay
 refuses a stale span preimage, refuses the identity double-write when the
 span discard list is bypassed, refuses a boot prefix byte changed outside the
-BSS size word (at three offsets), refuses another value in that word, and
+BSS size word (at five offsets), refuses another value in that word, and
 refuses a base without the unit's back-jump.  Runs anywhere with plain
 python3; needs no capstone or unicorn.
+
+Under python -O (or PYTHONOPTIMIZE in the environment) the script stops with
+one message and exit code 1.  Its checks are assert statements, and -O
+removes them, so a PASS under -O would prove nothing.
 """
 import struct
 import sys
@@ -49,9 +53,11 @@ CAVE_POINTER_VA = 0x40985724  # the word after the label hook's replay slot
 BSS_SIZE_OFF, BSS_SIZE = 0x80E8, 0x2090000
 # Negative path 3 changes one base byte at each of these file offsets. Each
 # one lies in the boot prefix [0, 0x40000) and outside the exempt BSS size
-# word. The three offsets are one byte before the word, one byte after it and
-# one byte far inside.
-BOOT_PREFIX_TAMPER = (BSS_SIZE_OFF - 8, BSS_SIZE_OFF + 8, 0x20000)
+# word [0x80E8, 0x80F0). The five offsets are 8 bytes before the word, the
+# last byte before it, the first byte after it, the last byte of the prefix
+# and one byte far inside.
+BOOT_PREFIX_TAMPER = (BSS_SIZE_OFF - 8, BSS_SIZE_OFF - 1, BSS_SIZE_OFF + 8,
+                      0x20000, 0x40000 - 1)
 
 
 def encode_b(src: int, dst: int) -> bytes:
@@ -111,6 +117,13 @@ def in_windows(j: int, windows) -> bool:
 
 
 def main():
+    # The checks of this script are assert statements. python -O, and
+    # PYTHONOPTIMIZE in the environment, remove them. The script then prints
+    # its PASS line with no check made. Refuse before anything runs.
+    if not __debug__:
+        raise SystemExit('ERROR: this script ran under python -O (or PYTHONOPTIMIZE). '
+                         'Its checks are assert statements, and -O removes them, '
+                         'so a PASS here proves nothing. Run it again without -O.')
     v = load_vendor(ROOT)
     base, stock = build_synth(v)
     # Plant the fake baked return word (b RET_VA) where the scan range looks

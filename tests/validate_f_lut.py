@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Independent CUBE layout, all-node and interpolation checks. No builder imports.
 Only stdlib; reads published numerical samples, no footage or firmware.
+Under python -O (or PYTHONOPTIMIZE in the environment) the script stops with one
+message and exit code 1: its checks are assert statements, and -O removes them.
 """
 import argparse,hashlib,itertools,json,math,random
 from pathlib import Path
@@ -59,6 +61,9 @@ def stats(v):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--lut',type=Path,default=ROOT/'luts/RWG_Log3G10_F_v1_65.cube');p.add_argument('--report',type=Path);a=p.parse_args()
+    # The checks of this script are assert statements. python -O, and PYTHONOPTIMIZE in the
+    # environment, remove them. The script then prints status PASS with no check made.
+    if not __debug__:raise SystemExit('ERROR: this script ran under python -O (or PYTHONOPTIMIZE). Its checks are assert statements, and -O removes them, so a PASS here proves nothing. Run it again without -O.')
     n,rows=read_cube(a.lut);manifest=json.loads(a.lut.with_suffix('.json').read_text())
     digest=hashlib.sha256(a.lut.read_bytes()).hexdigest();assert digest==manifest['sha256'] and a.lut.stat().st_size==manifest['bytes']
     worst=0
