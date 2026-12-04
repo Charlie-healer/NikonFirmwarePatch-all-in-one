@@ -26,6 +26,11 @@ v0.4.1 及更早的组名不能用于本版，当前 CLI 会拒绝，不会自�
 
 仓库内的单元测试与全部 31 种组合的配方冻结已完成；配方已在上游 v0.5.1 合并后再冻结（不含视频录制的 15 种组合与合并前逐字节一致），离线全量验证已于 2026-12-02 按新基线重跑通过。仿真冒烟与菜单回归、实机验证尚未完成，结论待回填，见[验证记录](docs/validation.md)。实机验证结论由用户补充，发布前更新。
 
+### 移除与发布工具
+
+- macOS 应用已移除。本 fork 不再提供 Z8 Patch Builder。`macos/` 下的应用源码、`docs/macos-app.md` 指南、八张应用截图、`resources/gui-catalog.json` 与 `tests/validate_gui_catalog.py` 一并删除。上游 v0.5.1 的 Mac app 仍由上游发布，本 fork 不再维护自己的应用。
+- 发布工具包的 manifest 升到 schema 4。快门声单元和其它单元一样记在 `resources/compiled.json` 里，manifest 不再有单独的 `shuttersound_unit` 段。`tools/build_release.py` 取消 `--shutter-unit` 参数，改为用 `--compiler` 选定的编译器从源码编译这个单元，再把每个字段与 `resources/compiled.json` 里记录的值比对。记录的编译器是 LLVM 19.1.7。新的 `tools/check_release.py` 只接受 schema 4，会拒绝 schema 3 及更早的归档。核对旧归档时，使用对应旧标签的工具链。
+
 ### English
 
 The release date and version are pending and will be set at release time following the upstream version sequence. This is the second release of this fork (GoldJohnKing/NikonFirmwarePatch), built on upstream [XinmiaoZhao/NikonFirmwarePatch](https://github.com/XinmiaoZhao/NikonFirmwarePatch) v0.5.1 (release commit 25fefa1, released 2026-11-23). The upstream v0.5.0 and v0.5.1 feature changes and fixes (N-RAW 4.1K 3:2, SDR HEIF, the still crop ratios, the four N-RAW 3:2 fixes and the rest) are described in the sections below and carry over in full. The fork's fifth group `video-orientation` and the custom shutter sound overlay move onto the regrouped names, and the five groups keep 31 nonempty combinations. The toolkit grows from eleven to twenty-two precompiled units: eighteen reuse the bytes of the upstream v0.5.1 release toolkit, each checked against its pinned recipe at packaging, and four (the merged extension of the upstream common unit `shared`, the `video-orientation` unit, the `shuttersound` unit and the open-gate fixes unit new in upstream v0.5.1) are compiled and pinned in this fork with LLVM 19.1.7. The open-gate fixes unit rewrites upstream's `.org` layout as byte-equivalent `.space` fixed-offset padding to satisfy this repository's address-coupling iron rule; its assembled bytes are identical to the unit in the upstream v0.5.1 toolkit. The upstream v0.5.1 fixes touch only the video recording group, and this release refreezes the 31 combination recipes with its fix_sites. Because `shared` is extended, a selection of only the four upstream groups still builds firmware bytes that differ from upstream v0.5.1, as at v0.4.1.
@@ -49,6 +54,11 @@ Names from v0.4.1 and earlier are rejected by the current CLI rather than substi
 **Validation status**
 
 The offline unit suites and the refrozen recipes for all 31 combinations are complete; the recipes were refrozen after the upstream v0.5.1 merge (the 15 selections without video recording are byte-identical to before), and the full offline battery was rerun on the new basis and passed on 2026-12-02. The emulator smoke run with the menu regression and the on-camera verification are not finished; their results are pending in the [validation record](docs/validation.md). The on-camera conclusions come from user verification and will be updated before the release.
+
+**Removal and release tooling**
+
+- The macOS app is removed. This fork no longer provides Z8 Patch Builder. The app source in `macos/`, the guide `docs/macos-app.md`, the eight app screenshots, `resources/gui-catalog.json` and `tests/validate_gui_catalog.py` are deleted. Upstream v0.5.1 still publishes its own Mac app. This fork does not maintain an app of its own.
+- The release toolkit manifest moves to schema 4. `resources/compiled.json` now pins the shutter sound unit like each other unit, and the manifest no longer has a separate `shuttersound_unit` section. `tools/build_release.py` drops the `--shutter-unit` option. The tool compiles the unit from source with the compiler that `--compiler` selects and compares each field with the pin. The pinned compiler is LLVM 19.1.7. The new `tools/check_release.py` accepts schema 4 only and rejects schema 3 and older archives. Use the toolchain of the matching old tag to check an old archive.
 
 ## [v0.5.1](https://github.com/XinmiaoZhao/NikonFirmwarePatch/releases/tag/v0.5.1) — N-RAW 3:2 修复 / N-RAW 3:2 fixes
 

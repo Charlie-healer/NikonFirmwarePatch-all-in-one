@@ -46,8 +46,6 @@ SCREENSHOTS.update({'z8log/icons/slog3_fill.png', 'z8quality/icons/fill_0a5e.png
 
 
 SCREENSHOTS.update({'docs/images/log-slog3-errors.png', 'docs/images/log-slog3-chromaticity.png', 'docs/images/log-slog3-errors-zh.png', 'docs/images/log-rwg-conditions-zh.png', 'docs/images/log-rwg-conditions.png', 'docs/images/log-colour-spaces-zh.png', 'docs/images/log-rwg-prediction.png', 'docs/images/log-colour-spaces.png', 'docs/images/log-slog3-chromaticity-zh.png', 'docs/images/log-rwg-prediction-zh.png'})
-# Mac app window captures in docs/macos-app.md (release build, light appearance).
-SCREENSHOTS.update({'docs/images/macos-app-main-zh.png', 'docs/images/macos-app-main-en.png', 'docs/images/macos-app-risk-zh.png', 'docs/images/macos-app-risk-en.png', 'docs/images/macos-app-result-zh.png', 'docs/images/macos-app-result-en.png', 'docs/images/macos-app-settings-zh.png', 'docs/images/macos-app-settings-en.png'})
 
 SCREENSHOTS.update({'docs/images/log-measured-conditions.png', 'docs/images/log-slog3-revised-codes-zh.png', 'docs/images/log-measured-distribution.png', 'docs/images/log-measured-conditions-zh.png', 'docs/images/log-measured-chromaticity-zh.png', 'docs/images/log-measured-chromaticity.png', 'docs/images/log-slog3-revised-codes.png', 'docs/images/log-measured-distribution-zh.png'})
 
