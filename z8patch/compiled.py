@@ -35,6 +35,7 @@ SPECS.update({
     'spaf-gate':dict(source='z8spaf/src/gate.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x401B2000,limit=0x401B4000,folder='z8spaf',asm_sources=('z8spaf/src/gate.S',)),
     'spaf-menu':dict(source='z8spaf/src/menu.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x401AA000,limit=0x401B2000,folder='z8spaf',asm_sources=('z8spaf/src/menu.S',)),
     'spaf-text':dict(source='z8spaf/src/text.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x401A8000,limit=0x401AA000,folder='z8spaf',asm_sources=('z8spaf/src/text.S',)),
+    'spaf-core':dict(source='z8spaf/src/core.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x401A0000,limit=0x401A8000,folder='z8spaf',asm_sources=('z8spaf/src/core.S',)),
 })
 
 
