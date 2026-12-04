@@ -103,8 +103,10 @@ def main():
             unknown='Unknown feature group: '+repr(stale)
             reject('legacy group name '+stale,lambda s=stale:selected_features([s]),unknown)
             reject('legacy group name '+stale+' through compatibility',lambda s=stale:compatibility(pkg.eg,[s]),unknown)
-        # Negative-control class 4: an unknown name.
-        reject('unknown selection not-a-feature',lambda:selected_features(['not-a-feature']),ONLY)
+        # Negative-control class 4: an unknown name. It requires the unknown-name
+        # message of the guard, for the reason of class 3.
+        reject('unknown selection not-a-feature',lambda:selected_features(['not-a-feature']),
+               'Unknown feature group: '+repr('not-a-feature'))
         reject('empty selection',lambda:selected_features([]))
         reject('duplicate selection',lambda:selected_features(['raw-precapture','raw-precapture']))
         reject('patched input',lambda:compatibility(eg,all_features))
