@@ -26,7 +26,14 @@ register and expects the comparison assertion to fire.  The fourth test
 pins the mock path the later differential comparisons rely on: a
 hand-assembled caller BLs a mocked helper, the mock records its name with
 the x0..x7 arguments and returns its value in x0, and the caller returns
-to the sentinel.
+to the sentinel.  That caller's only memory write spills x30 onto the Lab
+stack, so the test also expects an empty stores list: stack writes are
+build details, not writes into a mapped data region.  The fifth test BLs
+two mocks placed four bytes apart and expects each mock to record exactly
+its own call with the caller's arguments.  It pins the mock hook range:
+unicorn bounds a hook with a closed address interval, so a range ending
+one byte past the `ret` word would fire the first mock on the second
+mock's entry word and rewrite x0 under it.
 
 Needs unicorn (requirements-test.txt pins unicorn==2.1.4).  On a host
 without a system unicorn, run through:
@@ -62,15 +69,16 @@ BOX_PAGE_VA = 0xA03227000
 BOX_CMD_VA = 0xA03227884
 BOX_DATA_VA = 0xA0322788C
 
-# Hand-assembled caller for the mock test: str x30,[sp,#-0x10]!;
+# Hand-assembled caller words for the mock tests: str x30,[sp,#-0x10]!;
 # mov x0,#7; mov x1,#8; bl HELPER; ldr x30,[sp],#0x10; ret.  The spill
-# keeps the BL from clobbering the outer return address, and ARM64 fixed
+# keeps each BL from clobbering the outer return address, and ARM64 fixed
 # 4-byte words keep the encodings exact.
 CALLER_VA = 0x401E8000
 HELPER_VA = 0x40390000
 STR_X30 = 0xF81F0FFE
 MOV_X0_7 = 0xD28000E0
 MOV_X1_8 = 0xD2800101
+MOV_X0_9 = 0xD2800120
 LDR_X30 = 0xF84107FE
 RET_WORD = 0xD65F03C0
 
@@ -130,6 +138,35 @@ class SpafDiffLabTests(unittest.TestCase):
         self.assertIsNone(result.branch_target)
         self.assertEqual(result.calls, [('helper', [7, 8, 0, 0, 0, 0, 0, 0])])
         self.assertEqual(result.regs['x0'], 0xBEEF)
+        # The caller's only memory write spills x30 onto the Lab stack,
+        # and stack writes are build details, so stores stays empty.
+        self.assertEqual(result.stores, [])
+
+    def test_lab_adjacent_mocks_record_their_own_calls(self):
+        # unicorn bounds a hook with a closed [begin, end] address
+        # interval, so a mock hook that ends at fn_va + 4 also fires on
+        # an instruction at fn_va + 4, which is the neighboring mock's
+        # entry word.  Each mock must record exactly its own call, and
+        # the second call must see the caller's x0, not a value the
+        # first mock's handler wrote into it.
+        lab = Lab()
+        caller = [STR_X30, MOV_X0_7, MOV_X1_8,
+                  bl(CALLER_VA + 12, HELPER_VA),
+                  MOV_X0_9,
+                  bl(CALLER_VA + 20, HELPER_VA + 4),
+                  LDR_X30, RET_WORD]
+        lab.map(CALLER_VA,
+                b''.join(struct.pack('<I', word) for word in caller))
+        lab.mock(HELPER_VA, 'first', ret=0x11)
+        lab.mock(HELPER_VA + 4, 'second', ret=0x22)
+        result = lab.call(CALLER_VA)
+        self.assertEqual(result.exit, 'return')
+        self.assertIsNone(result.branch_target)
+        self.assertEqual(result.calls,
+                         [('first', [7, 8, 0, 0, 0, 0, 0, 0]),
+                          ('second', [9, 8, 0, 0, 0, 0, 0, 0])])
+        self.assertEqual(result.regs['x0'], 0x22)
+        self.assertEqual(result.stores, [])
 
 
 if __name__ == '__main__':

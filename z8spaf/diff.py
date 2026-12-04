@@ -32,10 +32,12 @@ Mapping a page twice, or mocking into a page map already owns, raises
 ValueError rather than silently clobbering loaded bytes.
 
 The store hook records every write that lands in Lab-mapped memory as
-(va, width, value); writes outside mapped memory are faults, not stores.
-The mock hook records (name, [x0..x7]) at the mock entry, writes the mock
-return value into x0 and lets the real `ret` word planted at the mock
-address return to the caller, so BL/BLR calling conventions stay intact.
+(va, width, value), except writes to the Lab's own stack page: spill
+addresses and the spilled x30 are build details the way x19..x29 are.
+Writes outside mapped memory are faults, not stores.  The mock hook
+records (name, [x0..x7]) at the mock entry, writes the mock return value
+into x0 and lets the real `ret` word planted at the mock address return
+to the caller, so BL/BLR calling conventions stay intact.
 
 Runs against unicorn (requirements-test.txt pins unicorn==2.1.4).
 """
@@ -93,7 +95,8 @@ class RunResult:
     'branch', 'return' or 'fault' as classified by call.  branch_target is
     the unmapped target of the leaving branch, else None.  calls lists
     (mock name, [x0..x7 at entry]) in call order.  stores lists (va, width,
-    value) for every write that landed in Lab-mapped memory, in order.
+    value) for every write that landed in Lab-mapped memory outside the
+    Lab's own stack page, in order.
     """
 
     def __init__(self, regs, exit, branch_target, calls, stores):
@@ -175,8 +178,13 @@ class Lab:
                              % page)
         self._mocks[fn_va] = (name, ret)
         self._uc.mem_write(fn_va, _RET_WORD.to_bytes(4, 'little'))
+        # unicorn bounds a hook with a closed [begin, end] address
+        # interval, so the range must stop at the last byte of the
+        # planted word: an end of fn_va + 4 would also fire this mock
+        # on an instruction placed at fn_va + 4, e.g. a mock whose
+        # entry sits four bytes away.
         self._uc.hook_add(UC_HOOK_CODE, self._mock_handler(name, ret),
-                          begin=fn_va, end=fn_va + 4)
+                          begin=fn_va, end=fn_va + 3)
 
     def call(self, va, **regs):
         """Run the mapped code at va and return what the run did.
@@ -237,6 +245,12 @@ class Lab:
         self._pages.add(page)
 
     def _on_store(self, uc, access, address, size, value, user_data):
+        # The Lab's own stack page is not a mapped data region: spill
+        # addresses depend on frame layout, and the spilled x30 is a
+        # code address, so two builds differ there the way they differ
+        # in x19..x29.  Keep such writes out of the compared stores.
+        if (address & -PAGE) == _STACK_VA:
+            return
         self._stores.append((address, size, value))
 
     def _mock_handler(self, name, ret):
