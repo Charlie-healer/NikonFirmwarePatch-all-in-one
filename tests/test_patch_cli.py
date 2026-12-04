@@ -15,7 +15,9 @@ shutter sound design), so the CLI takes no choice of groups:
   shutter-sound unit as nm -n lines (address, type, name), and
   record-layouts.txt is the record layout dump of the unit. Prebuilt mode
   keeps the dump of the reviewed recipe, source mode the dump of the compiler
-  that builds the unit.
+  that builds the unit. The keep directory must lie outside the output
+  directory: patch.py refuses a nested one before it reads the input, because
+  it creates the keep directory first and the output directory then.
 
 The type column of symbols.txt is `?`: z8patch.compiled reports no symbol
 type, so the pinned table carries the letter nm prints for a type it cannot
@@ -43,7 +45,7 @@ sys.path.insert(0, str(ROOT))
 
 import patch  # noqa: E402
 from features import FEATURES  # noqa: E402
-from z8prores.package import Package, sha  # noqa: E402
+from z8prores.package import Package, PACKAGE_BYTES, sha  # noqa: E402
 from z8shuttersound import builder  # noqa: E402
 
 CLI = ROOT / 'patch.py'
@@ -115,6 +117,34 @@ class PatchCliArgumentsTests(unittest.TestCase):
                         # Prebuilt mode runs no compiler: the reviewed dump is the one to keep.
                         layouts.assert_not_called()
                         self.assertEqual(kept, recipe['record_layouts'])
+
+    def test_keep_inside_output_is_refused_before_the_build(self):
+        with tempfile.TemporaryDirectory(prefix='nikon-patch-cli-') as folder:
+            tmp = Path(folder)
+            # A sparse file of the firmware length. It is not the official firmware: a run
+            # that reaches the input check stops there with another message. So the refusal
+            # of the keep directory proves that it comes before the input check, and so
+            # before the build.
+            fake = tmp / 'firmware.bin'
+            with fake.open('wb') as f:
+                f.truncate(PACKAGE_BYTES)
+            out = tmp / 'out'
+            # Three nestings: a child of the output directory, the output directory
+            # itself, and that child again behind `..`.
+            nested = (out / 'keep', out, tmp / 'decoy' / '..' / 'out' / 'keep')
+            for keep in nested:
+                with self.subTest(keep=str(keep.relative_to(tmp))):
+                    result = run(fake, '--version', VERSION, '--tag', TAG,
+                                 '--output', out, '--keep', keep)
+                    self.assertNotEqual(result.returncode, 0,
+                                        'patch.py accepted a keep directory inside '
+                                        'the output directory')
+                    self.assertIn('Keep directory must not lie inside the output directory',
+                                  result.stderr)
+                    self.assertFalse(out.exists(), 'the refused run created the output directory')
+                    self.assertFalse((tmp / 'decoy').exists(),
+                                     'the refused run created a parent of the keep directory')
+            self.assertEqual([p.name for p in tmp.iterdir()], ['firmware.bin'])
 
 
 @unittest.skipUnless(FIRMWARE.is_file() and PREBUILT,

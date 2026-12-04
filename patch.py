@@ -53,7 +53,7 @@ def main():
     ap.add_argument('--output', type=Path, help='New output directory; must not already exist')
     ap.add_argument('--keep', type=Path,
                     help='Also write the shutter-sound test inputs payload.bin, symbols.txt and '
-                         'record-layouts.txt to this new directory')
+                         'record-layouts.txt to this new directory, outside the output directory')
     a = ap.parse_args()
     if a.compiler and a.code_source != 'source':
         ap.error('--compiler requires --code-source source')
@@ -69,6 +69,14 @@ def main():
         require(not a.output.exists(), 'Output directory already exists; use a new directory')
         if a.keep:
             require(not a.keep.exists(), 'Keep directory already exists; use a new directory')
+            # keep_inputs creates the keep directory first, with its parents. A keep
+            # directory inside the output directory would create the output directory
+            # that way. The output creation would then fail after a full build, and
+            # the payload would stay behind.
+            # The paths are resolved, so `..` and links cannot hide the nesting.
+            require(not a.keep.resolve().is_relative_to(a.output.resolve()),
+                    'Keep directory must not lie inside the output directory (keep %s, output %s)'
+                    % (a.keep, a.output))
     data = a.firmware.read_bytes()
     require_official_input(data)
     package = Package(data)
