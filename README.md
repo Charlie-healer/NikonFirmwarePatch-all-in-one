@@ -83,10 +83,14 @@ python patch.py Z_8_0311.bin --check
 ```sh
 # 构建全部七组，版本号用于标识本次输出。
 python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all
+# 构建减 video-orientation 的形态（fenestra 整合基底，普通用户不需要）：
+python patch.py Z_8_0311.bin --without-video-orientation --version 04.47 --tag p0 --output build/base
 # 七组全选的构建哈希记录见 docs/validation.md（原生门禁构建 04.47.n1）；回归参考
 # 默认值仍是六组时代的 04.47.p0，发布裁定后随七组参考更新。本 fork 扩展了 shared 单元，
 # 产出字节与上游 v0.5.1 公布的参考值不同。
 ```
+
+`--without-video-orientation` 是命令行上唯一的形态选择，构建减 `video-orientation` 的形态：其余各组照常安装，模块 2 保持原厂长度，共享菜单、字符串表和 loader 相应不再带该组，配方另有一份冻结档案。公开产品的主形态仍是七组全选，这个选择不恢复任何其他子集构建，也不是公开产品的第二种组合；它是 fenestra 整合的基底形态，日常构建不需要它，详见[七组说明](docs/feature-groups.md)。
 
 `patch.py` 没有 `--features` 和 `--interactive` 参数，传入时命令报错退出。自定义快门声是七组之一，随同一次构建安装，WAV 要求与行为见[自定义快门声指南](docs/custom-shutter-sound.md)。
 
@@ -191,12 +195,17 @@ The commands below use the toolkit’s default prebuilt mode. When building dire
 ```sh
 # Build all seven groups; the version identifies the output.
 python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all
+# Build the form without video-orientation (the fenestra integration base;
+# an ordinary user does not need it):
+python patch.py Z_8_0311.bin --without-video-orientation --version 04.47 --tag p0 --output build/base
 # The build hash of the seven-group firmware is recorded in docs/validation.md
 # (the native gate build 04.47.n1); the pinned regression reference is still
 # the six-group-era 04.47.p0, to follow the seven-group reference after the
 # release decision. This fork extends the shared unit, so the output bytes
 # differ from the reference values that upstream v0.5.1 published.
 ```
+
+`--without-video-orientation` is the only form choice on the command line, and it builds the form without that one group: every other group installs as usual, module 2 keeps its stock length, and the shared menu, the string tables and the loader no longer carry the group; its recipe is a second frozen profile. The public product stays the all-seven form. The choice brings back no other subset build and is not a second public combination; it is the base form of the fenestra integration, an ordinary build does not need it, and the [group guide](docs/feature-groups.md#english) has the details.
 
 `patch.py` has no `--features` or `--interactive` option, and it stops with an error when you pass one. The custom shutter sound is one of the seven groups and is installed by the same build. See the [custom shutter sound guide](docs/custom-shutter-sound.md) for the WAV requirements and the behaviour.
 
