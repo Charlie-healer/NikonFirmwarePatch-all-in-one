@@ -6,7 +6,7 @@
 
 ### 功能
 
-`raw-precapture` 组让 C15／C30 的预拍历史帧和正式帧按普通“画质”设置输出 RAW／RAW+JPEG／JPEG，使用“RAW 记录”选择 HE／HE★，随六组全选固件一起安装，构建命令不带功能组参数（`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`）。QUAL／f2、i 菜单和取景画质标识使用相同的普通画质设置。预拍不支持无损压缩：C15／C30 中无损选项禁用，普通拍照保存的无损按高效率★记录。在 C15／C30 中按分配了“图像品质/尺寸”的按键时，尺寸固定为 L，M／S 灰显。
+`raw-precapture` 组让 C15／C30 的预拍历史帧和正式帧按普通“画质”设置输出 RAW／RAW+JPEG／JPEG，使用“RAW 记录”选择 HE／HE★，随七组全选固件一起安装，构建命令不带功能组参数（`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`）。QUAL／f2、i 菜单和取景画质标识使用相同的普通画质设置。预拍不支持无损压缩：C15／C30 中无损选项禁用，普通拍照保存的无损按高效率★记录。在 C15／C30 中按分配了“图像品质/尺寸”的按键时，尺寸固定为 L，M／S 灰显。
 
 ### 支持范围
 
@@ -50,7 +50,7 @@ NEF 使用原厂照片数据库与写入器，写完可直接回放，FX 输出�
 
 ### Overview
 
-The `raw-precapture` group makes C15/C30 history and post-release frames follow ordinary Image quality: RAW/RAW+JPEG/JPEG. RAW recording selects HE/HE★. It ships in the one firmware that carries all six groups, and the build command takes no feature group argument (`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`). QUAL/f2, the i menu and shooting-screen indicators use the same ordinary quality setting. Pre-capture has no lossless compression: C15/C30 disable the lossless option and record a lossless setting saved for ordinary shooting as HE★. At C15/C30 the button assigned to Image quality/size fixes the size at L and greys out M/S.
+The `raw-precapture` group makes C15/C30 history and post-release frames follow ordinary Image quality: RAW/RAW+JPEG/JPEG. RAW recording selects HE/HE★. It ships in the one firmware that carries all seven groups, and the build command takes no feature group argument (`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`). QUAL/f2, the i menu and shooting-screen indicators use the same ordinary quality setting. Pre-capture has no lossless compression: C15/C30 disable the lossless option and record a lossless setting saved for ordinary shooting as HE★. At C15/C30 the button assigned to Image quality/size fixes the size at L and greys out M/S.
 
 ### Supported modes
 

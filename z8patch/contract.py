@@ -3,7 +3,8 @@
 No composer, assembler, linker or resource-generator imports; the only
 inputs are the two images, the feature list and, for the unit facts, the
 frozen reviewed recipes resources/compiled.json (the video-orientation unit
-bound, the custom-shutter-sound unit length and symbols) and
+bound, the custom-shutter-sound unit length and symbols, and the
+shuttersound entry symbols the sp-af chain facts name) and
 resources/shuttersound.json (the hash of the custom-shutter-sound unit
 with its ten replay slots filled).
 
@@ -19,6 +20,93 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 STRING_TABLES = 0x40A7C000   # shared language offset tables (E2: moved up from 0x40A70000)
 
+# One table entry per byte value: 1 when some PC-relative branch-family
+# recognizer could accept a word carrying that byte in its most significant
+# position (the little-endian word's byte 3), else 0.  Filtering on those
+# bytes first, via one strided slice and one translate pass, keeps the
+# whole-image chain census at bytes speed; only candidate words pay the
+# bit-math decode.  The technique is the retired z8spaf overlay's
+# chain-safety scan, kept here as the contract's own census.
+_BRANCH_TOP_BYTES = bytes(
+    1 if (b & 0x7C) == 0x14 or b == 0x54 or (b & 0x7E) in (0x34, 0x36) else 0
+    for b in range(256))
+
+
+def _sext(value, bits):
+    """Sign-extend the low `bits` bits of value."""
+    return value - (1 << bits) if value & (1 << (bits - 1)) else value
+
+
+def _branch_family_target(word, at):
+    """The target of one PC-relative branch-family word at VA at; None otherwise.
+
+    Covers b and bl (imm26), b.cond, cbz and cbnz (imm19), tbz and tbnz
+    (imm14) -- every family a word could use to reach a fixed target.  This
+    decodes rather than pattern-matches: a word that merely looks
+    branch-like still has to compute the exact target before it counts.
+    """
+    if (word & 0x7C000000) == 0x14000000:      # b / bl
+        return at + _sext(word & 0x03FFFFFF, 26) * 4
+    if (word & 0xFF000010) == 0x54000000:      # b.cond
+        return at + _sext(word >> 5 & 0x7FFFF, 19) * 4
+    if (word & 0x7E000000) == 0x34000000:      # cbz / cbnz
+        return at + _sext(word >> 5 & 0x7FFFF, 19) * 4
+    if (word & 0x7E000000) == 0x36000000:      # tbz / tbnz
+        return at + _sext(word >> 5 & 0x3FFF, 14) * 4
+    return None
+
+
+def _branches_to(image, target, base=0x40160000):
+    """(va, word) of every aligned word of the image branching to target."""
+    top = image[3::4]
+    marked = top.translate(_BRANCH_TOP_BYTES)
+    hits = []
+    pos = marked.find(1)
+    while pos != -1:
+        off = pos * 4
+        word = struct.unpack_from('<I', image, off)[0]
+        if _branch_family_target(word, base + off) == target:
+            hits.append((base + off, word))
+        pos = marked.find(1, pos + 1)
+    return hits
+
+
+# The sp-af fact tables (design spec 4.5).  The contract takes images, not
+# edit rows or module trees, so these are its own pins: the 32 core hook
+# sites (the emitter ledger minus its 33rd vendored site 0x4032E130, which
+# the custom-shutter-sound group owns) and the nine pinned spaf-core entry
+# addresses those words must name.  Each hook site pins three columns --
+# (site, link bit, pinned entry): a word pointing at the wrong pinned
+# entry or carrying the wrong branch kind must fail, not just a word
+# outside the entry set.  tests/test_spaf_contract.py keeps both tables
+# in step with z8spaf/patcher.py.
+SPAF_HOOK_SITES = (
+    (0x403db694, False, 0x401A0000), (0x40d60ec8, False, 0x401A00CC),
+    (0x403af53c, False, 0x401A00C8), (0x403fe284, True, 0x401A00DC),
+    (0x403fe2dc, True, 0x401A00D0), (0x40401264, True, 0x401A00DC),
+    (0x404012b0, True, 0x401A00D0), (0x40507274, True, 0x401A00DC),
+    (0x405072b8, True, 0x401A00D0), (0x40616888, True, 0x401A00DC),
+    (0x4061694c, True, 0x401A00D0), (0x40618b84, True, 0x401A00DC),
+    (0x40618be0, True, 0x401A00D0), (0x402ede28, True, 0x401A00E8),
+    (0x402ede44, True, 0x401A0100), (0x402ee174, True, 0x401A00E8),
+    (0x402ee190, True, 0x401A0100), (0x402ee28c, True, 0x401A00E8),
+    (0x402ee2a8, True, 0x401A0100), (0x402ef13c, True, 0x401A00E8),
+    (0x402ef158, True, 0x401A0100), (0x402ef284, True, 0x401A00E8),
+    (0x402ef2a0, True, 0x401A0100), (0x402ef3e0, True, 0x401A00E8),
+    (0x402ef3fc, True, 0x401A0100), (0x402ef598, True, 0x401A00E8),
+    (0x402ef5b4, True, 0x401A0100), (0x402ef7e4, True, 0x401A00E8),
+    (0x402ef800, True, 0x401A0100), (0x402ef8a0, True, 0x401A00E8),
+    (0x402ef8bc, True, 0x401A0100), (0x402eeb38, True, 0x401A0110),
+)
+# The nine pinned spaf-core entries (spec 4.2 fixed offsets from 0x401A0000:
+# the 32 hook words and the chain patch name these addresses).
+SPAF_CORE_ENTRIES = (0x401A0000, 0x401A0040, 0x401A00C8, 0x401A00CC, 0x401A00D0,
+                     0x401A00DC, 0x401A00E8, 0x401A0100, 0x401A0110)
+# The sha256 of z8spaf/data/z9-slice.bin (the same digest
+# tests/test_spaf_data.py pins): the Z9 5.30 producer slice rides the image
+# at 0x401E4500..0x401E5D50 as carried bytes.
+SPAF_Z9_SLICE_SHA256 = 'a03999b3c6b309d36040c12f1d2027437454c665b2b365b4da005054ec1bbd58'
+
 
 def verify_contract(old,new,features):
     def need(ok,message):
@@ -28,6 +116,7 @@ def verify_contract(old,new,features):
     framing = quality = 'video-recording' in features
     log, photo, raw = (s in features for s in ('log-colour','still-photo-tools','raw-precapture'))
     orient = 'video-orientation' in features
+    spaf = 'sp-af' in features
     video=framing or quality or log or orient
     if video:
         rows,events,count=read(new,'<QQH',0x4BCC2C0)
@@ -266,6 +355,134 @@ def verify_contract(old,new,features):
                             tables=dict(rp=[hex(rp_at),hex(rp_at+264)],ep=[hex(ep_at),hex(ep_at+208)],
                                         cp=[hex(cp_at),hex(cp_at+0xC69)]),
                             detection='0x40e3133c',bss_size='0x2090000')
+    spaf_result=None
+    if spaf:
+        # Fixed facts of the sp-af group (design spec 4.5).  The group joins
+        # as the seventh all-on member, so these facts describe the
+        # seven-group product: the AF dispatcher and its 1448-entry jump
+        # table keep their stock bytes (the recompression and retargeting
+        # of the vendored overlay retired), the chain hands the text stub
+        # its entry through the shutter-sound unit's back-jump, the 32 core
+        # hook words and the two arena entry words decode onto their pinned
+        # targets, the Z9 producer slice rides as carried bytes and the
+        # gate unit carries its seeding literal and constants.
+        # The stock jump table holds 1,448 eight-byte entries (11,584 B): the
+        # stock image carries 1,448 consecutive qwords inside the dispatcher
+        # span from 0x44EC94B0, and the vendored overlay span covered the same
+        # 11,584 B.  The purity fact covers every entry.
+        dispatch_lo,dispatch_hi=0x40F3911C,0x40F433EC   # the restored AF dispatcher
+        jump_lo,jump_hi=0x44EC94B0,0x44ECC1F0           # the restored jump table
+        q3=0x40F3E78C                                     # the base opengate Q3 hook word
+        def decode(site,word):
+            # The b/bl target of one word; the caller owns the opcode check.
+            delta=word&0x3FFFFFF
+            if delta&0x2000000:delta-=0x4000000
+            return site+delta*4
+        # Dispatcher purity: word for word stock, the sole exemption being
+        # the base's own Q3 hook, which must decode as an unconditional
+        # branch into the opengate unit window.
+        changed=[va for va in range(dispatch_lo,dispatch_hi,4)
+                 if new[va-base:va-base+4]!=old[va-base:va-base+4]]
+        need(set(changed)<={q3},'sp-af dispatcher purity: the restored AF dispatcher '
+             '0x40f3911c-0x40f433ec changed at %s; only the base opengate Q3 hook '
+             'word 0x40f3e78c may differ'%(', '.join(hex(v) for v in sorted(changed))))
+        q3_word=read(new,'<I',q3-base)[0]
+        need(q3_word>>26==0x05,'sp-af Q3 hook word: the exemption at 0x40f3e78c is '
+             'not an unconditional branch')
+        q3_target=decode(q3,q3_word)
+        need(0x40950000<=q3_target<0x40A00000,'sp-af Q3 hook word: the exemption '
+             'branch leaves the opengate unit window 0x40950000-0x40a00000')
+        # Jump-table purity: the whole span the dispatcher reads through its
+        # five mask lanes is stock again (no template-item seeding edit).
+        need(new[jump_lo-base:jump_hi-base]==old[jump_lo-base:jump_hi-base],
+             'sp-af jump table purity: the restored jump table 0x44ec94b0-0x44ecc1f0 '
+             'differs from stock')
+        # The chain: the label site stays the base shutter-sound branch (the
+        # 33rd vendored hook site, dropped from the native ledger), the
+        # chain patch word is the text stub's entry, and the shutter-sound
+        # unit's back-jump -- the word after its label replay slot -- is the
+        # one branch into the chain entry the whole image carries.
+        pins=json.loads((Path(__file__).resolve().parents[1]/'resources/compiled.json').read_text())['units']['shuttersound']
+        label_entry=int(pins['symbols']['mark2_discovery_label']['va'],16)
+        back_jump=int(pins['symbols']['displaced_label']['va'],16)+4
+        label_word=read(new,'<I',0x4032E130-base)[0]
+        need(label_word>>26==0x05,'sp-af chain: the label word at 0x4032e130 is not '
+             'an unconditional branch')
+        need(decode(0x4032E130,label_word)==label_entry,'sp-af chain: the label site '
+             '0x4032e130 must stay the base shutter-sound label branch %s'%hex(label_entry))
+        patch_word=read(new,'<I',0x4032E134-base)[0]
+        need(patch_word>>26==0x05,'sp-af chain patch: the word at 0x4032e134 is not '
+             'an unconditional branch')
+        need(decode(0x4032E134,patch_word)==0x401A0040,'sp-af chain patch: 0x4032e134 '
+             'must be b 0x401a0040')
+        hits=_branches_to(new,0x4032E134)
+        need(len(hits)==1 and hits[0][0]==back_jump and hits[0][1]&0xFC000000==0x14000000,
+             'sp-af chain: %d words branch to the chain entry 0x4032e134 (%s); expected '
+             'exactly the shutter-sound back-jump %s'%(len(hits),
+             ', '.join(hex(v) for v,_ in hits) or 'none',hex(back_jump)))
+        # The 32 core hook words: each site's word is exactly the pinned
+        # branch kind (b or bl) and reaches exactly its pinned spaf-core
+        # entry -- a membership-only check would accept a word pointing
+        # at the wrong pinned entry or carrying the wrong link bit.
+        for va, link, target in SPAF_HOOK_SITES:
+            word=read(new,'<I',va-base)[0]
+            need(word>>26==(0x25 if link else 0x05),'sp-af core hook: the word '
+                 'at %#x is not the %s its pin froze'%(va,'bl' if link else 'b'))
+            need(decode(va,word)==target,'sp-af core hook: the word at %#x '
+                 'does not reach its pinned entry %#x'%(va,target))
+        # The two arena entry words: the producer request hook is a bl into
+        # the shim base, the dual-box hook a b into its stub base.
+        word=read(new,'<I',0x40DFF688-base)[0]
+        need(word>>26==0x25 and decode(0x40DFF688,word)==0x401E4000,'sp-af arena entry: '
+             'the word at 0x40dff688 must be bl 0x401e4000')
+        word=read(new,'<I',0x403852C4-base)[0]
+        need(word>>26==0x05 and decode(0x403852C4,word)==0x401E5D50,'sp-af arena entry: '
+             'the word at 0x403852c4 must be b 0x401e5d50')
+        # The Z9 producer slice: 6,224 carried bytes, hash-pinned against
+        # the z9-slice.bin digest of tests/test_spaf_data.py.
+        need(hashlib.sha256(new[0x401E4500-base:0x401E5D50-base]).hexdigest()==SPAF_Z9_SLICE_SHA256,
+             'sp-af Z9 slice: the region 0x401e4500-0x401e5d50 differs from the '
+             'carried z9-slice.bin')
+        # The gate unit's fixed window (spec 4.2); the reservation tail past
+        # the placed unit ships stock zero, so the byte search covers
+        # exactly the placed bytes.  The magic rides the 8-byte pool form
+        # 0x000000003146415a at the unit tail.
+        need(struct.pack('<I',0x3146415A) in new[0x401B2000-base:0x401B4000-base],
+             'sp-af gate magic: the literal 0x3146415a is absent from the spaf-gate '
+             'unit window 0x401b2000-0x401b4000 -- the in-gate mask seeding is gone')
+        # The two seeding constants of spec 4.4 (the photo default 0x5F0 and
+        # the video default 0x6F0): they ride MOVZ immediates in the placed
+        # gate code, not pool literals, so the fact decodes the words
+        # instead of byte-searching.  The mask pins the hw shift bits too
+        # (the shape style of the movie-output fact): a `movz w,#imm,lsl #16`
+        # carries the same immediate field but loads a different value.
+        gate_words=struct.unpack_from(f'<{(0x401B4000-0x401B2000)//4}I',new,0x401B2000-base)
+        gate_seeds={}
+        for name,immediate in (('photo',0x5F0),('video',0x6F0)):
+            sites=[0x401B2000+4*i for i,w in enumerate(gate_words)
+                   if (w&0xFFE00000)==0x52800000 and (w>>5)&0xFFFF==immediate]
+            need(sites,'sp-af gate seed: no MOVZ word in the spaf-gate unit window '
+                 'carries the %s seeding constant %#x'%(name,immediate))
+            gate_seeds[name]='movz %#x at %s'%(immediate,hex(sites[0]))
+        # The language-35 directory pointer (0x4327C6B8, the directory entry
+        # the vendored overlay repointed at its own tables): the native
+        # build never writes it, so it keeps the base NFP redirection -- the
+        # shared language-table fact above pins the same byte from its side.
+        need(read(new,'<Q',0x311C6B8)[0]==STRING_TABLES+35*entries*4,
+             'sp-af language-35 directory: the pointer must keep the base NFP string '
+             'redirection')
+        spaf_result=dict(
+            dispatcher='0x40f3911c-0x40f433ec stock-pure; exemption 0x40f3e78c -> %s'%hex(q3_target),
+            jump_table='0x44ec94b0-0x44ecc1f0 stock-pure',
+            chain=dict(label='0x4032e130 -> 0x%08x'%label_entry,
+                       patch='0x4032e134 -> 0x401a0040',
+                       back_jump='0x%08x -> 0x4032e134'%back_jump),
+            core_hooks=len(SPAF_HOOK_SITES),
+            arena=dict(producer='0x40dff688 -> 0x401e4000',dualbox='0x403852c4 -> 0x401e5d50'),
+            z9_slice_sha256=SPAF_Z9_SLICE_SHA256,
+            gate_magic='0x3146415a',
+            gate_seeds=gate_seeds,
+            language35='base NFP redirection kept')
     # v0.5.1, video recording only: the local movie output slot holds one 1280x848 NV12 frame, and both 4.1K 3:2
     # AF geometry calls enter the fix unit in the open-gate code tail. Without the group both stay stock.
     lo,hi=read(new,'<I',0x40CF4620-base)[0],read(new,'<I',0x40CF4630-base)[0]
@@ -278,7 +495,7 @@ def verify_contract(old,new,features):
              '4.1K 3:2 AF geometry entry')
     return dict(status='PASS',video_menu=video,language_tables=36 if photo or video else 0,offsets_per_language=entries if photo or video else 3137,
                 exact_group_visibility=True,zero_state=True,loader_end=hex(end),**{"video-orientation":orient_result},
-                **{"custom-shutter-sound":shutter_result})
+                **{"custom-shutter-sound":shutter_result},**{"sp-af":spaf_result})
 
 
 # ---- Build-time address-coupling guards ----

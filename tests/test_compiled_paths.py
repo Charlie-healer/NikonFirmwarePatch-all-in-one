@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Exercise the released loader with native and Windows-style paths; no firmware or compiler.
 
-Also guards the one exemption of tools/check_repository.py: the vendored SP
-snapshot is released by hash lock only, so each negative control builds a
-throwaway git repository around the checker.
+Also guards the one exemption of tools/check_repository.py: the carried SP AF
+data and oracle bytes are released by hash pin only, so each negative control
+builds a throwaway git repository around the checker.
 
 ShutterSoundPinTests reads the installed pin of the native shutter sound unit:
 the compiled.json entry, the shuttersound.json recipe and the reviewed bytes.
@@ -30,18 +30,19 @@ from tools.check_release import CODE_FILES, TAG
 from z8shuttersound.builder import DISPLACED
 
 GIT = shutil.which('git')
-# The six vendor files that are committed; the two *.bin files of the lock follow the *.bin ignore rule.
-VENDOR_LOCK = 'vendor/SP-z8-spd-v36lite.lock.json'
-COMMITTED_VENDOR = (
-    VENDOR_LOCK,
-    'vendor/SP-z8-spd-v36lite/LICENSE',
-    'vendor/SP-z8-spd-v36lite/NOTICE',
-    'vendor/SP-z8-spd-v36lite/data/af0447-spans-lite.json',
-    'vendor/SP-z8-spd-v36lite/data/core-lite-hooks.json',
-    'vendor/SP-z8-spd-v36lite/data/patches-lite.json',
+# The seven carried SP AF data and oracle files that are committed (the *.bin ignore rule is
+# lifted for exactly these paths, and tools/check_repository.py releases them by hash pin).
+COMMITTED_SP_DATA = (
+    'z8spaf/data/events96.bin',
+    'z8spaf/data/page-data.bin',
+    'z8spaf/data/rows96.bin',
+    'z8spaf/data/z9-slice.bin',
+    'z8spaf/data/oracle/arena-v35.bin',
+    'z8spaf/data/oracle/core-lite.bin',
+    'z8spaf/data/oracle/tail-region.bin',
 )
-UNITS = ('precapture','pixelshift','pixelshift-af','shuttersound','opengate','anamorphic','h265','log','quality','shared','precapture-menu','heif-icc','heif-format','heif-capture','heif-drive','area-thumbnail','area-quick','heif-srgb','area-sizes','area-formula','video-orientation','framing-fixes')
-FOLDERS = {'precapture':'z8precapture/', 'pixelshift':'z8pixelshift/src/', 'pixelshift-af':'z8pixelshift/src/', 'shuttersound':'z8shuttersound/', 'opengate':'z8opengate/src/', 'anamorphic':'z8anamorphic/', 'h265':'z8h265/', 'log':'z8log/', 'quality':'z8quality/', 'shared':'z8patch/src/','precapture-menu':'z8precapture/menu/','heif-icc':'z8heif/icc/','heif-format':'z8heif/format/','heif-capture':'z8heif/capture/','heif-drive':'z8heif/drive/','area-thumbnail':'z8area/thumbnail/','area-quick':'z8area/quick/','heif-srgb':'z8heif/srgb/','area-sizes':'z8area/sizes/','area-formula':'z8area/formula/','video-orientation':'z8videoorientation/','framing-fixes':'z8opengate/fixes/'}
+UNITS = ('precapture','pixelshift','pixelshift-af','shuttersound','opengate','anamorphic','h265','log','quality','shared','precapture-menu','heif-icc','heif-format','heif-capture','heif-drive','area-thumbnail','area-quick','heif-srgb','area-sizes','area-formula','video-orientation','framing-fixes','spaf-arena','spaf-dualbox','spaf-gate','spaf-menu','spaf-text','spaf-core')
+FOLDERS = {'precapture':'z8precapture/', 'pixelshift':'z8pixelshift/src/', 'pixelshift-af':'z8pixelshift/src/', 'shuttersound':'z8shuttersound/', 'opengate':'z8opengate/src/', 'anamorphic':'z8anamorphic/', 'h265':'z8h265/', 'log':'z8log/', 'quality':'z8quality/', 'shared':'z8patch/src/','precapture-menu':'z8precapture/menu/','heif-icc':'z8heif/icc/','heif-format':'z8heif/format/','heif-capture':'z8heif/capture/','heif-drive':'z8heif/drive/','area-thumbnail':'z8area/thumbnail/','area-quick':'z8area/quick/','heif-srgb':'z8heif/srgb/','area-sizes':'z8area/sizes/','area-formula':'z8area/formula/','video-orientation':'z8videoorientation/','framing-fixes':'z8opengate/fixes/','spaf-arena':'z8spaf/src/','spaf-dualbox':'z8spaf/src/','spaf-gate':'z8spaf/src/','spaf-menu':'z8spaf/src/','spaf-text':'z8spaf/src/','spaf-core':'z8spaf/src/'}
 # The native shutter sound unit: cave base and SPECS limit (the first read-only
 # table window), and its reviewed bytes, a local artifact of the Release toolkit.
 SHUTTER_CAVE, SHUTTER_LIMIT = 0x40981000, 0x40986000
@@ -101,6 +102,15 @@ class CompiledPathTests(unittest.TestCase):
             'z8shuttersound/firmware/adapter.c': b'/* vendored mark2 fixture */\n',
             'z8videoorientation/src/hooks.S': b'/* orientation fixture */\n',
             'z8videoorientation/patcher.py': b'# orientation patcher fixture\n',
+            # The six spaf unit sources: each unit's source fingerprint
+            # covers the whole z8spaf/src folder (SPECS 'folder' key),
+            # so all six fixtures join every spaf profile below.
+            'z8spaf/src/arena.S': b'/* arena fixture */\n',
+            'z8spaf/src/core.S': b'/* core fixture */\n',
+            'z8spaf/src/dualbox.S': b'/* dualbox fixture */\n',
+            'z8spaf/src/gate.S': b'/* gate fixture */\n',
+            'z8spaf/src/menu.S': b'/* menu fixture */\n',
+            'z8spaf/src/text.S': b'/* text fixture */\n',
         }
         for name in ('precapture-menu', 'heif-icc', 'heif-format', 'heif-capture', 'heif-drive', 'area-thumbnail', 'area-quick', 'heif-srgb', 'area-sizes', 'area-formula', 'framing-fixes'):
             self.sources[FOLDERS[name]+'hooks.S'] = b'/* assembly fixture */\n'
@@ -294,15 +304,16 @@ class ShutterSoundPinTests(unittest.TestCase):
             self.assertEqual(raw[at:at + 4], bytes(4), name)
 
 
-@unittest.skipUnless(GIT and (ROOT / VENDOR_LOCK).is_file(), 'needs git and the vendored SP snapshot')
-class RepositoryVendorExemptionTests(unittest.TestCase):
-    """The vendor/ exemption of tools/check_repository.py is a hash lock, not a blanket allow.
+@unittest.skipUnless(GIT and (ROOT / 'z8spaf' / 'data' / 'rows96.bin').is_file(),
+                     'needs git and the carried SP AF data')
+class RepositorySpaDataExemptionTests(unittest.TestCase):
+    """The z8spaf/data/ exemption of tools/check_repository.py is a hash pin, not a blanket allow.
 
     The checker runs in CI on every host with plain python3, as this file does,
-    so its negative controls live here. Each test writes the checker and the six
-    committed vendor files, exactly as the index of this checkout holds them,
-    into throwaway git repositories under one temporary directory. The real
-    index is never touched.
+    so its negative controls live here. Each test writes the checker and the
+    seven committed data and oracle files, exactly as the index of this
+    checkout holds them, into throwaway git repositories under one temporary
+    directory. The real index is never touched.
     """
 
     def setUp(self):
@@ -312,14 +323,14 @@ class RepositoryVendorExemptionTests(unittest.TestCase):
         self.env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
         try:
             raw = self.git(ROOT, 'cat-file', '--batch',
-                           data=b''.join(b':' + name.encode() + b'\n' for name in COMMITTED_VENDOR)).stdout
+                           data=b''.join(b':' + name.encode() + b'\n' for name in COMMITTED_SP_DATA)).stdout
         except (OSError, subprocess.CalledProcessError):
             self.skipTest('this checkout is not a git repository')
         self.committed = {}
-        for name in COMMITTED_VENDOR:
+        for name in COMMITTED_SP_DATA:
             header, _, raw = raw.partition(b'\n')
             if header.endswith(b' missing'):
-                self.skipTest('the vendored SP snapshot is not in the index of this checkout')
+                self.skipTest('the carried SP AF data is not in the index of this checkout')
             size = int(header.rsplit(b' ', 1)[1])
             self.committed[name], raw = raw[:size], raw[size + 1:]
 
@@ -345,54 +356,38 @@ class RepositoryVendorExemptionTests(unittest.TestCase):
                                 cwd=repo, env=self.env, capture_output=True, text=True)
         return result.returncode, result.stdout, result.stderr.splitlines()
 
-    def test_committed_vendor_files_pass(self):
+    def test_committed_data_files_pass(self):
         code, out, issues = self.check(self.stage(dict(self.committed)), '--all')
         self.assertEqual((code, issues), (0, []), out)
         self.assertIn('issues: 0.', out)
 
-    def test_tampered_vendor_file_is_rejected(self):
-        # Each committed vendor file in turn, with its last byte replaced.
+    def test_tampered_data_file_is_rejected(self):
+        # Each committed data file in turn, with its last byte replaced.
         for name, raw in self.committed.items():
             with self.subTest(path=name):
                 code, out, issues = self.check(self.stage({**self.committed, name: raw[:-1] + b'X'}), '--all')
-                self.assertEqual(code, 1, out)
-                if name == VENDOR_LOCK:
-                    # A changed lock fails its pin, and an untrusted lock releases
-                    # nothing: the other five files are refused as well.
-                    self.assertIn(VENDOR_LOCK + ': vendor lock differs from the reviewed pin', issues)
-                    self.assertEqual(len(issues), len(COMMITTED_VENDOR), issues)
-                else:
-                    self.assertEqual(issues, [name + ': vendor file differs from the lock'], out)
+                self.assertEqual((code, issues), (1, [name + ': carried data differs from the reviewed pin']), out)
 
-    def test_rewritten_lock_does_not_release_a_tampered_file(self):
-        # The lock and one file change so that they agree with each other. The
-        # pin on the lock itself must still refuse the whole vendor directory.
-        name = 'vendor/SP-z8-spd-v36lite/NOTICE'
-        tampered = self.committed[name][:-1] + b'X'
-        lock = json.loads(self.committed[VENDOR_LOCK])
-        lock['files']['NOTICE'] = dict(sha256=hashlib.sha256(tampered).hexdigest(), bytes=len(tampered))
-        files = {**self.committed, VENDOR_LOCK: json.dumps(lock, indent=2).encode(), name: tampered}
-        code, out, issues = self.check(self.stage(files), '--all')
-        self.assertEqual(code, 1, out)
-        self.assertIn(VENDOR_LOCK + ': vendor lock differs from the reviewed pin', issues)
-        self.assertIn(name + ': no reviewed vendor lock, so no vendor file is released', issues)
-
-    def test_unlisted_vendor_file_stays_rejected(self):
-        extra = 'vendor/SP-z8-spd-v36lite/data/extra.json'
+    def test_unlisted_bin_under_data_stays_rejected(self):
+        # The pin lists seven paths exactly; any other .bin under z8spaf/data/
+        # stays subject to the blocked-suffix rule (text content keeps the
+        # issue list to that one finding).
+        extra = 'z8spaf/data/oracle/extra.bin'
         code, out, issues = self.check(self.stage({**self.committed, extra: b'{}\n'}), '--all')
-        self.assertEqual((code, issues), (1, [extra + ': vendor file is not in the lock']), out)
+        self.assertEqual((code, issues), (1, [extra + ': excluded input, private record, or runtime path']), out)
 
-    def test_staged_vendor_file_is_judged_against_the_unchanged_lock(self):
-        # The pre-commit path: only the vendor file is staged, so the lock is not
-        # among the checked names. The checker must still read it from the index.
+    def test_staged_data_file_is_judged_by_the_checker_pin(self):
+        # The pre-commit path: only the tampered data file is staged. The pin
+        # lives in the checker source itself, so the staged diff is judged
+        # against it with no extra state.
         repo = self.stage(dict(self.committed))
         self.git(repo, '-c', 'user.name=test', '-c', 'user.email=test@example.invalid',
                  '-c', 'commit.gpgsign=false', 'commit', '-q', '--no-verify', '-m', 'base')
-        name = 'vendor/SP-z8-spd-v36lite/NOTICE'
+        name = 'z8spaf/data/rows96.bin'
         (repo / name).write_bytes(self.committed[name][:-1] + b'X')
         self.git(repo, 'add', '-A')
         code, out, issues = self.check(repo, '--staged')
-        self.assertEqual((code, issues), (1, [name + ': vendor file differs from the lock']), out)
+        self.assertEqual((code, issues), (1, [name + ': carried data differs from the reviewed pin']), out)
 
 
 if __name__ == '__main__':

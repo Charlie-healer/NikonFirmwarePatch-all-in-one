@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The six-group all-on build and its negative controls, using an external stock fixture.
+"""The seven-group all-on build and its negative controls, using an external stock fixture.
 
-One build leg: the only supported selection, all six groups, built in prebuilt mode and
+One build leg: the only supported selection, all seven groups, built in prebuilt mode and
 verified by request and by detection, then the two CLIs.  Source equivalence stays scoped per
 unit: a unit pinned with the local compiler must reproduce exactly, and the full source-mode
 build runs only when no unit defers.  Four negative-control classes prove the all-on guard of
@@ -19,7 +19,7 @@ from z8prores.package import Package,require_official_input,sha
 from verify import verify_pair
 
 MODULE_BYTES=81807711            # module 2 of the official package; no product grows it
-PROFILE_ID='z8-c311-groups-v2-111111'
+PROFILE_ID='z8-c311-groups-v2-1111111'
 LEGACY=('framing','video-quality','photo-tools')   # group names of the retired v0.4.x CLI
 ONLY='+'.join(FEATURES)          # the guard ends both of its messages with this list
 FULL='Only the full selection is supported: '+ONLY   # the guard's message for a known subset
@@ -27,7 +27,8 @@ DAMAGED=[('unrelated data',0x2400000),('pre-capture code',0x890010),('shared str
          ('shared bank',0x820000),('D10 hook',0x62E150),('PS11 callback',0x4BF1670),
          ('shutter-sound unit',0x40981010-0x40160000),('shutter-sound sound rows',0x40986000-0x40160000),
          ('shutter-sound api hook',0x40E3133C-0x40160000),('shutter-sound sound page',0x4B13000+0xA028CB050-0xA02808000),
-         ('shutter-sound BSS size',0x80E8)]
+         ('shutter-sound BSS size',0x80E8),
+         ('sp-af core unit',0x401A0000-0x40160000+0x10)]
 # The custom-shutter-sound facts of z8patch.contract.verify_contract: (name, EG offset,
 # replacement, the fact that must refuse it). The replacement is 'flip' for one changed
 # byte, ('b' or 'bl', target VA) for a branch word at the site, ('^', mask) for the word at
@@ -59,7 +60,7 @@ def main():
     a=ap.parse_args()
     need(not a.report.exists(),'Report exists')
     need(shutil.which(a.compiler),'Compiler not found: '+a.compiler+'. Pass --compiler or put clang on PATH')
-    need(len(FEATURES)==6 and FEATURES[-1]=='custom-shutter-sound','Six feature groups with custom-shutter-sound last')
+    need(len(FEATURES)==7 and FEATURES[-1]=='sp-af','Seven feature groups with sp-af last')
     original=a.stock.read_bytes();require_official_input(original);pkg=Package(original)
     all_features=list(FEATURES)
     rows=[];failures=[]
@@ -70,7 +71,7 @@ def main():
             rows.append(dict(test=name,result='REJECTED',message=str(exc)))
         else:raise RuntimeError('Accepted negative control: '+name)
     try:
-        # The one build leg: the six groups, prebuilt mode, then verification by request and by detection.
+        # The one build leg: the seven groups, prebuilt mode, then verification by request and by detection.
         eg,meta=build(pkg.eg,'00.00','t0',all_features)
         need(len(eg)==MODULE_BYTES,'Module 2 is not at its stock length')
         need(meta['features']==all_features and meta['profiles']=={'composition':PROFILE_ID},'Selection or profile mismatch')
@@ -142,7 +143,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix='nikon-combinations-') as folder:
             temp=Path(folder);out=temp/'cli';env=dict(os.environ,PATH='')
             python=[sys.executable,'-B',str(ROOT/'patch.py'),str(a.stock.resolve())]
-            # The CLI takes no selection: its one product is the six groups.
+            # The CLI takes no selection: its one product is the seven groups.
             cmd=python+['--version','00.00','--tag','t0','--output',str(out)]
             r=subprocess.run(cmd,capture_output=True,text=True,env=env)
             need(r.returncode==0,r.stderr)
@@ -166,7 +167,7 @@ def main():
             # argparse wraps the epilog to the width of the COLUMNS variable, and a narrow
             # width breaks a group name at one of its hyphens. Rejoin those names first.
             listed=re.sub(r'-\n\s*','-',r.stdout)
-            need(r.returncode==0 and all(f in listed for f in all_features),'CLI help does not name the six groups')
+            need(r.returncode==0 and all(f in listed for f in all_features),'CLI help does not name the seven groups')
             rows.append(dict(test='CLI refuses --features; its help names the only supported selection',result='PASS'))
             # verify.py on the command line detects the groups; --features is gone.
             verify=[sys.executable,'-B',str(ROOT/'verify.py'),str(a.stock.resolve()),str(out/'Z_8_0000.bin')]
@@ -177,7 +178,7 @@ def main():
                  'verify.py detection')
             r=subprocess.run(verify+['--features',*FEATURES],capture_output=True,text=True,env=env)
             need(r.returncode!=0 and 'unrecognized arguments: --features' in r.stderr,'verify.py still takes --features')
-            rows.append(dict(test='verify.py CLI detects the six groups; --features is gone',result='PASS'))
+            rows.append(dict(test='verify.py CLI detects the seven groups; --features is gone',result='PASS'))
             invalid=temp/'wrong.bin';invalid.write_bytes(original[:-1]+bytes([original[-1]^1]))
             # A valid identity and no selection option leave the input gate as the only reason to
             # fail. The message names that gate, so an argparse exit cannot pass this control.
@@ -189,7 +190,7 @@ def main():
         # Source equivalence is scoped per unit: this fork ships reviewed upstream bytes for units
         # the local toolchain cannot reproduce. Units pinned with the local compiler must reproduce
         # exactly; byte-identical others verify; the rest defer with their pinned compiler. The full
-        # source-mode build of the six groups runs only when nothing defers.
+        # source-mode build of the seven groups runs only when nothing defers.
         units=json.loads((ROOT/'resources/compiled.json').read_text())['units']
         version=subprocess.check_output([a.compiler,'--version'],text=True).splitlines()[0]
         verified={};deferred={}
@@ -213,6 +214,6 @@ def main():
     except Exception as exc:
         failures.append(str(exc));raise
     finally:
-        a.report.write_text(json.dumps(dict(status='FAIL' if failures else 'PASS',scope='One six-group offline build with envelope checks and explicit negative controls; no camera or CPU execution',tests=rows,failures=failures,checker_sha256=sha(Path(__file__).read_bytes()),input_sha256=sha(original)),indent=2)+'\n')
+        a.report.write_text(json.dumps(dict(status='FAIL' if failures else 'PASS',scope='One seven-group offline build with envelope checks and explicit negative controls; no camera or CPU execution',tests=rows,failures=failures,checker_sha256=sha(Path(__file__).read_bytes()),input_sha256=sha(original)),indent=2)+'\n')
 
 if __name__=='__main__':main()

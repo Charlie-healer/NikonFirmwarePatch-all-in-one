@@ -5,9 +5,10 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 # Reviewed explicit allowlists. Original firmware, media, runtimes and arbitrary files have no entry.
 # SOURCE_FILES ship in the toolkit ZIP: what builds and verifies firmware (runtime, patch source, recipes,
-# tests and checkers) plus the license and text guides. The SP overlay (sp_af.py, z8spaf, its guide, its
-# tests and the locked vendor snapshot) ships the same way. The two vendor binaries stay out of git and
-# out of the ZIP, and tools/prepare_sp_af_vendor.py fetches them against the committed lock.
+# tests and checkers) plus the license and text guides. The native SP AF group ships the same way: the
+# sp-af branch of patch.py, the six unit sources, the group's patcher and diff harness, the NOTICE and
+# the committed data and oracle bytes under z8spaf/data/ (hash-pinned by tests/test_spaf_data.py and
+# tools/check_repository.py, so no vendor fetch exists), and the spaf test suites.
 SOURCE_FILES=(
     'CHANGELOG.md',
     'LICENSE',
@@ -32,7 +33,6 @@ SOURCE_FILES=(
     'docs/video-orientation.md',
     'features.py',
     'patch.py',
-    'sp_af.py',
     'requirements.txt',
     'requirements-test.txt',
     'resources/combinations.json',
@@ -48,27 +48,29 @@ SOURCE_FILES=(
     'tests/test_shuttersound_unit.py',
     'tests/validate.py',
     'tests/test_videoorientation.py',
-    'tests/test_spaf_cli.py',
-    'tests/test_spaf_overlay.py',
-    'tests/test_spaf_repoint.py',
-    'tests/test_spaf_vendor.py',
+    'tests/test_spaf_compose.py',
+    'tests/test_spaf_contract.py',
+    'tests/test_spaf_data.py',
+    'tests/test_spaf_diff_core.py',
+    'tests/test_spaf_diff_dualbox.py',
+    'tests/test_spaf_diff_gate.py',
+    'tests/test_spaf_diff_lab.py',
+    'tests/test_spaf_diff_menu_page.py',
+    'tests/test_spaf_diff_menu_toggle.py',
+    'tests/test_spaf_diff_shim.py',
+    'tests/test_spaf_diff_text.py',
+    'tests/test_spaf_freeze.py',
+    'tests/test_spaf_patcher.py',
+    'tests/test_spaf_toggle_unmocked.py',
     'tests/validate_combinations.py',
     'tests/validate_distribution.py',
     'tests/validate_features.py',
     'tests/validate_prebuilt_cli.py',
     'tests/validate_shuttersound.py',
-    'tests/validate_spaf.py',
     'tools/check_release.py',
     'tools/compile_units.py',
-    'tools/prepare_sp_af_vendor.py',
     'tools/review_recipes.py',
     'verify.py',
-    'vendor/SP-z8-spd-v36lite.lock.json',
-    'vendor/SP-z8-spd-v36lite/LICENSE',
-    'vendor/SP-z8-spd-v36lite/NOTICE',
-    'vendor/SP-z8-spd-v36lite/data/af0447-spans-lite.json',
-    'vendor/SP-z8-spd-v36lite/data/core-lite-hooks.json',
-    'vendor/SP-z8-spd-v36lite/data/patches-lite.json',
     'z8anamorphic/__init__.py',
     'z8anamorphic/patcher.py',
     'z8anamorphic/src/hooks.S',
@@ -256,8 +258,22 @@ SOURCE_FILES=(
     'z8shuttersound/verify_integration.py',
     'z8shuttersound/verify_staged.py',
     'z8spaf/__init__.py',
-    'z8spaf/overlay.py',
-    'z8spaf/vendor.py',
+    'z8spaf/NOTICE',
+    'z8spaf/data/events96.bin',
+    'z8spaf/data/oracle/arena-v35.bin',
+    'z8spaf/data/oracle/core-lite.bin',
+    'z8spaf/data/oracle/tail-region.bin',
+    'z8spaf/data/page-data.bin',
+    'z8spaf/data/rows96.bin',
+    'z8spaf/data/z9-slice.bin',
+    'z8spaf/diff.py',
+    'z8spaf/patcher.py',
+    'z8spaf/src/arena.S',
+    'z8spaf/src/core.S',
+    'z8spaf/src/dualbox.S',
+    'z8spaf/src/gate.S',
+    'z8spaf/src/menu.S',
+    'z8spaf/src/text.S',
     'z8videoorientation/__init__.py',
     'z8videoorientation/matrices.py',
     'z8videoorientation/patcher.py',
@@ -354,7 +370,7 @@ REPOSITORY_FILES=(
 
 # The code allowlist is the resource set of the compiled.json units, the native shutter-sound unit
 # included. check_release and tests/test_compiled_paths.py keep the two equal.
-CODE_FILES=('resources/precapture.bin', 'resources/pixelshift.bin', 'resources/pixelshift-af.bin', 'resources/shuttersound.bin', 'resources/opengate.bin', 'resources/anamorphic.bin', 'resources/h265.bin', 'resources/log.bin', 'resources/quality.bin', 'resources/shared.bin', 'resources/precapture-menu.bin', 'resources/heif-icc.bin', 'resources/heif-format.bin', 'resources/heif-capture.bin', 'resources/heif-drive.bin', 'resources/area-thumbnail.bin', 'resources/area-quick.bin', 'resources/heif-srgb.bin', 'resources/area-sizes.bin', 'resources/area-formula.bin', 'resources/video-orientation.bin', 'resources/framing-fixes.bin')
+CODE_FILES=('resources/precapture.bin', 'resources/pixelshift.bin', 'resources/pixelshift-af.bin', 'resources/shuttersound.bin', 'resources/opengate.bin', 'resources/anamorphic.bin', 'resources/h265.bin', 'resources/log.bin', 'resources/quality.bin', 'resources/shared.bin', 'resources/precapture-menu.bin', 'resources/heif-icc.bin', 'resources/heif-format.bin', 'resources/heif-capture.bin', 'resources/heif-drive.bin', 'resources/area-thumbnail.bin', 'resources/area-quick.bin', 'resources/heif-srgb.bin', 'resources/area-sizes.bin', 'resources/area-formula.bin', 'resources/video-orientation.bin', 'resources/framing-fixes.bin', 'resources/spaf-arena.bin', 'resources/spaf-dualbox.bin', 'resources/spaf-gate.bin', 'resources/spaf-menu.bin', 'resources/spaf-text.bin', 'resources/spaf-core.bin')
 MANIFEST='release-manifest.json'
 # Manifest schema 4 lists the shutter-sound unit in compiled_units like every other unit. Schema 3
 # carried it in a shuttersound_unit section of its own, and schema 2 had no such unit. build_release

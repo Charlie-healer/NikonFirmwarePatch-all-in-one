@@ -74,9 +74,9 @@ ORIENT_EVENTS_AT, ORIENT_EVENTS_SIZE = 0x40A09000, 44 * 32
 ORIENT_EVENTS_END = ORIENT_EVENTS_AT + ORIENT_EVENTS_SIZE
 
 
-# The SPECS-declared unit assembly sources after the upstream v0.5.1 merge
-# (29 files across 18 folders; pinned independently of SPECS so a registry
-# edit cannot silently reshape the .org scan list).
+# The SPECS-declared unit assembly sources (35 files across 19 folders;
+# pinned independently of SPECS so a registry edit cannot silently
+# reshape the .org scan list).
 UNIT_ASM_SOURCE_LIST = [
     'z8anamorphic/src/hooks.S',
     'z8area/formula/hooks.S',
@@ -106,6 +106,12 @@ UNIT_ASM_SOURCE_LIST = [
     'z8patch/src/shared.S',
     'z8precapture/menu/hooks.S',
     'z8quality/src/hooks.S',
+    'z8spaf/src/arena.S',
+    'z8spaf/src/core.S',
+    'z8spaf/src/dualbox.S',
+    'z8spaf/src/gate.S',
+    'z8spaf/src/menu.S',
+    'z8spaf/src/text.S',
     'z8videoorientation/src/hooks.S',
 ]
 
@@ -133,9 +139,9 @@ def stock_eg():
 
 
 def compose_all(check_recipe):
-    """Compose the six feature groups of the stock fixture in prebuilt mode.
+    """Compose the seven feature groups of the stock fixture in prebuilt mode.
 
-    features.py accepts the six groups together only, so the tests that used to
+    features.py accepts the seven groups together only, so the tests that used to
     compose video-orientation alone read the full composition. The units are
     the reviewed prebuilt bytes: the local clang cannot reproduce the upstream
     units pinned with Apple clang. One composition is built per recipe mode and
@@ -1230,12 +1236,12 @@ class EventsWindowTests(unittest.TestCase):
         self.assertEqual(_struct.unpack_from('<Q', img.new, at)[0], ORIENT_EVENTS_AT)
 
 
-class SixGroupRecipeTests(unittest.TestCase):
-    """The six feature groups build together and match the single frozen recipe.
+class SevenGroupRecipeTests(unittest.TestCase):
+    """The seven feature groups build together and match the single frozen recipe.
 
     The selections that load the Apple-clang-reviewed C units (raw-precapture's
     precapture, still-photo-tools' pixelshift pair) do not reproduce under
-    LLVM 19.1.7, so this suite reads the reviewed prebuilt bytes. The six groups
+    LLVM 19.1.7, so this suite reads the reviewed prebuilt bytes. The seven groups
     are one product: features.selected_features refuses every other selection,
     the regrouped combinations this class used to freeze included.
     """
@@ -1247,7 +1253,7 @@ class SixGroupRecipeTests(unittest.TestCase):
         """compose, build and compatibility refuse a subset before they read the image."""
         import re
         import features
-        self.assertEqual(len(features.FEATURES), 6)
+        self.assertEqual(len(features.FEATURES), 7)
         message = re.escape('Only the full selection is supported: ' + '+'.join(features.FEATURES))
         selections = list(self.REFUSED_SELECTIONS) + [list(features.FEATURES[:-1]), [features.FEATURES[-1]]]
         for names in selections:
@@ -1261,7 +1267,7 @@ class SixGroupRecipeTests(unittest.TestCase):
                         entry()
 
     def test_full_composition_matches_frozen_recipe(self):
-        """The six-group composition equals the one frozen recipe, video orientation in it."""
+        """The seven-group composition equals the one frozen recipe, video orientation in it."""
         _, _, detail, rows = compose_all(check_recipe=True)
         self.assertGreater(len(rows), 0)
         self.assertIn('custom-shutter-sound', detail)
@@ -1324,10 +1330,10 @@ class ReservationCensusTests(unittest.TestCase):
 
 
 class IntegrationTests(unittest.TestCase):
-    """End-to-end composition of the six feature groups, read for video orientation.
+    """End-to-end composition of the seven feature groups, read for video orientation.
 
-    Full features.compose of the six groups in prebuilt mode (the one selection
-    features.py accepts): the six-group FEATURES tuple, the shared five-slot
+    Full features.compose of the seven groups in prebuilt mode (the one selection
+    features.py accepts): the seven-group FEATURES tuple, the shared five-slot
     CONFIG with mask 15, the 0x315B row inserted immediately before the
     image-area row, the state window bytes (constants, zero latch/sentinel,
     0xA5 magic) in the boot-copied data mirror segment, and the loader boundary
@@ -1339,7 +1345,7 @@ class IntegrationTests(unittest.TestCase):
         import struct
         from z8videoorientation import patcher
         img, detail, rows = compose_all(check_recipe=False)[1:]
-        # The composition is the six-group one: the custom shutter sound facts
+        # The composition is the seven-group one: the custom shutter sound facts
         # exist only when the sixth group is in.
         self.assertIn('custom-shutter-sound', detail)
         self.assertEqual(detail['menu']['mask'], 15)
@@ -1402,7 +1408,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertTrue(any('movie add-track entry' in p for p in purposes))
 
     def test_orientation_recipe_frozen(self):
-        """The six-group composition with video orientation matches the frozen recipe."""
+        """The seven-group composition with video orientation matches the frozen recipe."""
         rows = compose_all(check_recipe=True)[3]
         self.assertGreater(len(rows), 0)
 
@@ -1413,7 +1419,7 @@ class ContractPinTests(unittest.TestCase):
     The unfrozen shared unit runs an unconditional five-slot callback ring
     reading CONFIG+0x28 (0x40980F28); in the former subset builds the fifth
     slot kept its stock bytes, and a nonzero stock byte there would be blr'd
-    as a callback.  The six-group build fills the slot, and the contract still
+    as a callback.  The seven-group build fills the slot, and the contract still
     pins the stock fact at build time instead of leaving it to manual
     verification.
     """
@@ -1775,7 +1781,7 @@ class BuildTimeGuardTests(unittest.TestCase):
                     compiled.SPECS = real_specs
 
     def test_repo_assembly_sources_are_org_free(self):
-        """The SPECS-driven scan list is exactly the 29 shipped unit
+        """The SPECS-driven scan list is exactly the 35 shipped unit
         sources (pinned above as transcribed evidence, independent of
         SPECS) and the real tree passes the .org scan on all of them."""
         from z8patch import compiled
@@ -1783,8 +1789,8 @@ class BuildTimeGuardTests(unittest.TestCase):
         sources = compiled.unit_asm_sources()
         self.assertEqual([p.relative_to(ROOT).as_posix() for p in sources],
                          UNIT_ASM_SOURCE_LIST)
-        self.assertEqual(len(UNIT_ASM_SOURCE_LIST), 29)
-        self.assertEqual(assert_no_org_directives(sources), 29)
+        self.assertEqual(len(UNIT_ASM_SOURCE_LIST), 35)
+        self.assertEqual(assert_no_org_directives(sources), 35)
 
     def test_cross_region_pointer_rejects_non_entry_target(self):
         """The pointer sweep: an emit-region qword inside a unit span that does not name a

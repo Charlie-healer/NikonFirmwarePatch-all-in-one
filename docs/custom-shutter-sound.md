@@ -4,7 +4,7 @@
 
 ## 功能
 
-**自定义快门声**是六个功能组之一，组名 `custom-shutter-sound`。它和视频录制、Log 色彩、照片工具、RAW 预拍、记录视频方向一起组成唯一的产品，`patch.py` 一条命令全部安装。保留原厂 A–E 快门声音。在设定菜单 → 照相机声音 → 快门音类型中出现 **Load WAV from card** 行，选中后外层类型显示 **CUS**，选择保存在卡内 `M2SND0.CFG` / `M2SND1.CFG`。
+**自定义快门声**是七个功能组之一，组名 `custom-shutter-sound`。它和视频录制、Log 色彩、照片工具、RAW 预拍、记录视频方向、SP 单点 AF 拍摄对象侦测一起组成唯一的产品，`patch.py` 一条命令全部安装。保留原厂 A–E 快门声音。在设定菜单 → 照相机声音 → 快门音类型中出现 **Load WAV from card** 行，选中后外层类型显示 **CUS**，选择保存在卡内 `M2SND0.CFG` / `M2SND1.CFG`。
 
 移植自 [PIPA12344/z8-card-wav](https://github.com/PIPA12344/z8-card-wav)（GPL-3.0-or-later，Z9 祖先 s3lemming/z9-firmware-patch，出处见 `z8shuttersound/NOTICE`、根 `NOTICE.md` 与 `z8shuttersound/source-provenance.json`）。选择器标签 ID 使用 **0xD00–0xD14**，与功能组的字符串表 3137–3250 不相交（`tests/test_shuttersound_ids.py` 守护）；双次读取确认、有限重试与暂存 IO 始终启用。
 
@@ -15,7 +15,7 @@
 ```sh
 python3 -m venv .venv && source .venv/bin/activate
 python -m pip install -r requirements.txt
-# 六组全选，含自定义快门声。命令没有选择功能组的参数。
+# 七组全选，含自定义快门声。命令没有选择功能组的参数。
 python patch.py "/path/to/Z_8_0311.bin" --version 04.47 --tag p0 --output build/all
 ```
 
@@ -59,7 +59,7 @@ uv run --with capstone==5.0.7 --with unicorn==2.1.4 python3 -B tests/validate_sh
 
 ## English
 
-The **custom shutter sound** is one of the six feature groups, `custom-shutter-sound`. It forms the one product together with video recording, Log colour, still-photo tools, RAW pre-capture and video orientation, and `patch.py` installs all of them with one command. Stock A–E sounds remain; *Load WAV from card* appears under Setup menu → Camera sounds → Type, a custom selection shows **CUS**, and choices persist in `M2SND0.CFG`/`M2SND1.CFG` on the card.
+The **custom shutter sound** is one of the seven feature groups, `custom-shutter-sound`. It forms the one product together with video recording, Log colour, still-photo tools, RAW pre-capture, video orientation and SP single-point AF subject detection, and `patch.py` installs all of them with one command. Stock A–E sounds remain; *Load WAV from card* appears under Setup menu → Camera sounds → Type, a custom selection shows **CUS**, and choices persist in `M2SND0.CFG`/`M2SND1.CFG` on the card.
 
 Ported from [PIPA12344/z8-card-wav](https://github.com/PIPA12344/z8-card-wav) (GPL-3.0-or-later; Z9 ancestor s3lemming/z9-firmware-patch). Picker label IDs occupy **0xD00–0xD14**, disjoint from the feature string IDs 3137–3250 (guarded by `tests/test_shuttersound_ids.py`); confirmation, retry and staged IO are unconditional.
 

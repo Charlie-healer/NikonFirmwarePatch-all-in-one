@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the maintainer candidate recipe; independently validate before release.
 
-The six feature groups are one product, so the catalog holds that one profile."""
+The seven feature groups are one product, so the catalog holds that one profile."""
 import argparse
 import re
 import json
@@ -28,7 +28,7 @@ def main():
     ap.add_argument('--output',type=Path,required=True)
     a=ap.parse_args()
     raw=a.stock.read_bytes();require_official_input(raw);package=Package(raw)
-    # The six groups build together or not at all (features.selected_features), so the
+    # The seven groups build together or not at all (features.selected_features), so the
     # catalog is the edit list of that one composition and the profile indexes it.
     names=list(FEATURES);key='+'.join(names)
     _,_,rows=compose(package.eg,names,check_recipe=False)

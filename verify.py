@@ -10,6 +10,21 @@ import struct
 
 HERE = Path(__file__).resolve().parent
 
+# The one product: all seven groups, in the order their recipe key joins them.
+FEATURE_ORDER = ('video-recording','log-colour','still-photo-tools','raw-precapture','video-orientation',
+                 'custom-shutter-sound','sp-af')
+# One 4-byte hook word per group, as EG offsets: the word differs between the
+# original and the candidate exactly when its group is present. The sp-af point
+# is the chain word at 0x4032E134 (EG 0x1CE134), the word after the custom
+# shutter sound's label hook 0x4032E130 whose replay returns there: the
+# six-group build keeps the stock word (a movz immediate load), the sp-af build
+# rewrites it to the branch that hands the SP text stub its entry, and no other
+# group touches it -- a single-writer detection word like the six above it.
+DETECTION_SITES = (('video-recording',0x62E150),('log-colour',0xFBA508),
+                   ('still-photo-tools',0x40EC8D24-0x40160000),('raw-precapture',0xE0FE90),
+                   ('video-orientation',0xB8FD60),('custom-shutter-sound',0x40E3133C-0x40160000),
+                   ('sp-af',0x1CE134))
+
 
 def need(ok, message):
     if not ok:
@@ -75,19 +90,18 @@ def verify_pair(original, candidate, features=None, *, expected_version=None, ex
     need(a[:112] == b[:112] and a[128:581844] == b[128:581844] and
          a[82389555:-16] == b[82389555:-16], 'Non-EG module or header changed')
     old, new = a[581844:82389555], b[581844:82389555]
-    order=('video-recording','log-colour','still-photo-tools','raw-precapture','video-orientation',
-           'custom-shutter-sound')
+    order=FEATURE_ORDER
     recipes=json.loads((HERE/'resources/combinations.json').read_text())
     need(recipes['schema']==2,'Unsupported recipe schema')
     profiles=recipes['profiles']
     if features is None:
         features=[]
-        for name,offset in [('video-recording',0x62E150),('log-colour',0xFBA508),('still-photo-tools',0x40EC8D24-0x40160000),('raw-precapture',0xE0FE90),('video-orientation',0xB8FD60),('custom-shutter-sound',0x40E3133C-0x40160000)]:
+        for name,offset in DETECTION_SITES:
             if old[offset:offset+4]!=new[offset:offset+4]:features.append(name)
     need(features and len(features)==len(set(features)) and set(features)<=set(order),'Invalid feature selection')
     features=[f for f in order if f in features]
-    # The six groups are one product and the catalog holds that one profile.
-    need('+'.join(features) in profiles,'Selection is not the reviewed combination of all six groups: '+'+'.join(features))
+    # The seven groups are one product and the catalog holds that one profile.
+    need('+'.join(features) in profiles,'Selection is not the reviewed combination of all seven groups: '+'+'.join(features))
     profile=profiles['+'.join(features)]
     identity=new[0x14EAA90:0x14EAA98]
     old_identity=old[0x14EAA90:0x14EAA98]
