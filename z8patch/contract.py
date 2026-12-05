@@ -352,7 +352,7 @@ def verify_contract(old,new,features):
         # its entry through the shutter-sound unit's back-jump, the 32 core
         # hook words and the two arena entry words decode onto their pinned
         # targets, the Z9 producer slice rides as carried bytes and the
-        # gate unit carries its seeding literal.
+        # gate unit carries its seeding literal and constants.
         dispatch_lo,dispatch_hi=0x40F3911C,0x40F433EC   # the restored AF dispatcher
         jump_lo,jump_hi=0x44EC94B0,0x44ECBFF0           # the restored jump table
         q3=0x40F3E78C                                     # the base opengate Q3 hook word
@@ -430,6 +430,18 @@ def verify_contract(old,new,features):
         need(struct.pack('<I',0x3146415A) in new[0x401B2000-base:0x401B4000-base],
              'sp-af gate magic: the literal 0x3146415a is absent from the spaf-gate '
              'unit window 0x401b2000-0x401b4000 -- the in-gate mask seeding is gone')
+        # The two seeding constants of spec 4.4 (the photo default 0x5F0 and
+        # the video default 0x6F0): they ride MOVZ immediates in the placed
+        # gate code, not pool literals, so the fact decodes the words
+        # instead of byte-searching.
+        gate_words=struct.unpack_from(f'<{(0x401B4000-0x401B2000)//4}I',new,0x401B2000-base)
+        gate_seeds={}
+        for name,immediate in (('photo',0x5F0),('video',0x6F0)):
+            sites=[0x401B2000+4*i for i,w in enumerate(gate_words)
+                   if (w&0xFF800000)==0x52800000 and (w>>5)&0xFFFF==immediate]
+            need(sites,'sp-af gate seed: no MOVZ word in the spaf-gate unit window '
+                 'carries the %s seeding constant %#x'%(name,immediate))
+            gate_seeds[name]='movz %#x at %s'%(immediate,hex(sites[0]))
         # The language-35 directory pointer (0x4327C6B8, the directory entry
         # the vendored overlay repointed at its own tables): the native
         # build never writes it, so it keeps the base NFP redirection -- the
@@ -447,6 +459,7 @@ def verify_contract(old,new,features):
             arena=dict(producer='0x40dff688 -> 0x401e4000',dualbox='0x403852c4 -> 0x401e5d50'),
             z9_slice_sha256=SPAF_Z9_SLICE_SHA256,
             gate_magic='0x3146415a',
+            gate_seeds=gate_seeds,
             language35='base NFP redirection kept')
     # v0.5.1, video recording only: the local movie output slot holds one 1280x848 NV12 frame, and both 4.1K 3:2
     # AF geometry calls enter the fix unit in the open-gate code tail. Without the group both stay stock.

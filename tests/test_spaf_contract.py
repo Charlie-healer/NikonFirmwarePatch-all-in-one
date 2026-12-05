@@ -20,9 +20,12 @@ group block (the seven-group compose is all-on fixed):
 * the two arena entry words decode as bl 0x401E4000 and b 0x401E5D50, and
   the Z9 slice region 0x401E4500..0x401E5D50 hashes to the pinned digest
   of z8spaf/data/z9-slice.bin;
-* the spaf-gate unit window carries the 0x3146415A seeding literal, and
-  the language-35 directory pointer keeps the base NFP redirection (the
-  vendored overlay repointed it at its own tables).
+* the spaf-gate unit window carries the 0x3146415A seeding literal and
+  the two seeding constants as MOVZ immediates (0x5F0 photo default,
+  0x6F0 video default -- they ride instruction words, not pool
+  literals, so the fact decodes the words), and the language-35
+  directory pointer keeps the base NFP redirection (the vendored
+  overlay repointed it at its own tables).
 
 Two test groups:
 
@@ -34,7 +37,7 @@ Two test groups:
   once in setUpClass through test_spaf_compose's path (the prepin shim
   feeds the six unpinned units through the real load; the class skips
   without the stock fixture or the maintainer clang).  The positive tests
-  walk every fact, the six negative controls tamper one byte range each
+  walk every fact, the eight negative controls tamper one byte range each
   and demand the matching fact refuse the image.
 
 Runs through:
@@ -135,10 +138,21 @@ class ContractFactTests(unittest.TestCase):
         self.assertEqual(result['z9_slice_sha256'],
                          test_spaf_data.PINNED['z9-slice.bin'][1])
         self.assertEqual(result['gate_magic'], '0x3146415a')
+        self.assertEqual(result['gate_seeds'], dict(
+            photo='movz 0x5f0 at 0x401b2018', video='movz 0x6f0 at 0x401b2020'))
 
     def test_the_gate_window_carries_the_magic_literal(self):
         window = self.out[GATE_WINDOW[0] - BASE:GATE_WINDOW[1] - BASE]
         self.assertIn(struct.pack('<I', 0x3146415A), window)
+
+    def _gate_movz(self, immediate):
+        """(va, word) of the MOVZ word carrying one seeding immediate."""
+        window = self.out[GATE_WINDOW[0] - BASE:GATE_WINDOW[1] - BASE]
+        for at in range(0, len(window) - 3, 4):
+            word = struct.unpack_from('<I', window, at)[0]
+            if (word & 0xFF800000) == 0x52800000 and (word >> 5) & 0xFFFF == immediate:
+                return GATE_WINDOW[0] + at, word
+        self.fail('the product carries no MOVZ word with immediate %#x' % immediate)
 
     def test_the_slice_region_equals_the_carried_bytes(self):
         at = SLICE_VA - BASE
@@ -202,6 +216,27 @@ class ContractFactTests(unittest.TestCase):
         # One flipped byte inside the Z9 producer slice.
         doctored = self._flip(SLICE_VA + 0x1001)
         with self.assertRaisesRegex(ValueError, 'Z9 slice'):
+            self._verify(doctored)
+
+    # ---- negative 7 and 8: the two gate seeding constants ----
+
+    def _retarget_gate_movz(self, immediate, other):
+        """Rewrite one seeding MOVZ immediate, keeping the word a MOVZ."""
+        va, word = self._gate_movz(immediate)
+        return self._tamper(va, struct.pack('<I', (word & ~0x1FFFE0) | (other << 5)))
+
+    def test_negative_gate_photo_seed_immediate(self):
+        # The photo default 0x5F0 moves off its MOVZ word (to 0x5E0, an
+        # immediate the gate code never loads): the seeding constant is
+        # gone from the placed unit.
+        doctored = self._retarget_gate_movz(0x5F0, 0x5E0)
+        with self.assertRaisesRegex(ValueError, 'gate seed'):
+            self._verify(doctored)
+
+    def test_negative_gate_video_seed_immediate(self):
+        # The video default 0x6F0 moves off its MOVZ word (to 0x6E0).
+        doctored = self._retarget_gate_movz(0x6F0, 0x6E0)
+        with self.assertRaisesRegex(ValueError, 'gate seed'):
             self._verify(doctored)
 
     # ---- negative 6: the language-35 directory pointer ----
