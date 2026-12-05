@@ -33,11 +33,16 @@ to the oracle run.
 
 Two test groups.  The equivalence group (test_gate_magic_present_*)
 maps the marker word as present in both Labs, so the oracle and the
-rewrite see identical memory, and runs a 35-scenario matrix: w0 at, above
+rewrite see identical memory, and runs a 39-scenario matrix: w0 at, above
 and below the 0xD boundary plus unmatched values, every constant leg
 with hit and miss masks and the w24 gates, the full dynamic-leg
-selector including the clamp and the wraparound of the -1, and the
-all-off zero masks.  Each scenario runs the oracle island and the
+selector including the clamp and the wraparound of the -1, the
+all-off zero masks, and four edge inputs -- w24 = 2 with state bits
+set (the mask selection must still read the whole word), w24 with
+only the top bit set (one-bit and signed readings see the same input
+as 0), the mode word 0x80000001 (the clamp compares unsigned), and
+x10 with a non-zero upper half (the hit copy is a 32-bit csel, so
+x11 keeps only the low word).  Each scenario runs the oracle island and the
 compiled entry in twin Labs (the full tail region at 0x40F41028 for the
 oracle, the compiled unit bytes at the unit base for the rewrite) with
 identical synthetic state pages, then assert_same compares exit, branch
@@ -101,20 +106,28 @@ X26_WORD_OFF = 0xD8
 CALLER_FRAME_VA = 0x7E001000
 FRAME_WORD_OFF = 0xA4
 
-# The pass-through value: the gate copies w10 to w11 on a mask hit, and
-# w10 itself survives every path.  Canaries prove pass-through rather
-# than zeroing for registers no gate path writes.
+# The pass-through value: the gate copies w10 to w11 on a mask hit (a
+# 32-bit csel in the oracle, so x11 keeps only the low word), and w10
+# itself survives every path.  Canaries prove pass-through rather than
+# zeroing for registers no gate path writes.
 W10_PASS = 0x99AABBCC
+# A full-width pass value: the upper half must not leak into x11 (a
+# 64-bit copy mutant would keep it) and must survive in x10 whole.
+W10_WIDE = 0xAAAA000099AABBCC
 X1_CANARY = 0x11112222
 X2_CANARY = 0x22224444
 
 
 def _sc(w0, w24, photo=0, video=0, frame_word=0, mode=0, x26_word=0,
-        x20_alt=0):
-    """One gate scenario: the register inputs plus the memory words."""
+        x20_alt=0, x10=W10_PASS):
+    """One gate scenario: the register inputs plus the memory words.
+
+    x10 carries the full 64-bit pass-through value (W10_WIDE seeds the
+    non-zero upper half of the edge-input scenarios).
+    """
     return dict(w0=w0, w24=w24, photo=photo, video=video,
                 frame_word=frame_word, mode=mode, x26_word=x26_word,
-                x20_alt=x20_alt)
+                x20_alt=x20_alt, x10=x10)
 
 
 def gate_bits(sc):
@@ -223,6 +236,23 @@ DYNAMIC_SCENARIOS = [
     ('w2_sp3_keeps_mode', _sc(2, 0, 0x2, 0, frame_word=3, mode=0)),
 ]
 
+EDGE_SCENARIOS = [
+    # Four inputs the matrix above never presented, one per surviving
+    # mutant class: every leg the w24 gates do not own fires with
+    # w24 == 2 (a mask-selection mutant reading one bit of w24, or
+    # blocking such legs on w24, diverges only here); the top bit of
+    # w24 alone must still select the video mask (a one-bit or signed
+    # reading of w24 sees the same inputs as 0); the mode word
+    # 0x80000001 is unsigned above 2 (a signed clamp compare reads it
+    # as negative and lets it through); and x10 with a non-zero upper
+    # half pins the hit copy at 32 bits (a 64-bit csel keeps the upper
+    # half) and the pass-through at 64 bits.
+    ('state_1_w24_2', _sc(1, 2, 0, 0x1)),
+    ('w24_top_bit', _sc(0xd, 0x80000000, 0, 0x80)),
+    ('w2_mode_80000001', _sc(2, 0, 0xF, 0, frame_word=0, mode=0x80000001)),
+    ('x10_nonzero_upper_half', _sc(1, 0, 0x1, 0, x10=W10_WIDE)),
+]
+
 
 def _clang():
     """Locate the maintainer clang for the aarch64 unit build, or None."""
@@ -279,7 +309,7 @@ class SpafGateDiffTests(unittest.TestCase):
     def call_regs(self, sc):
         """The register set every run starts from."""
         return dict(w0=sc['w0'], w24=sc['w24'], x20=X20_VA, x26=X26_VA,
-                    w10=W10_PASS, x1=X1_CANARY, x2=X2_CANARY)
+                    x10=sc['x10'], x1=X1_CANARY, x2=X2_CANARY)
 
     def twin_labs(self, sc):
         """Two Labs sharing one scenario state: tail oracle and unit.
@@ -312,7 +342,8 @@ class SpafGateDiffTests(unittest.TestCase):
 
         mask_pair is the effective (photo, video) pair the run read --
         the scenario masks for the equivalence runs, the seeded defaults
-        for the seeding runs.
+        for the seeding runs.  The hit copies w10 to w11, a 32-bit word
+        in the oracle, so x11 keeps only the low half of the pass value.
         """
         self.assertEqual(result.exit, 'branch')
         self.assertEqual(result.branch_target, EXIT_VA)
@@ -320,11 +351,11 @@ class SpafGateDiffTests(unittest.TestCase):
         self.assertEqual(result.regs['x8'], bits)
         mask = mask_pair[0] if sc['w24'] == 0 else mask_pair[1]
         self.assertEqual(result.regs['x11'],
-                         W10_PASS if bits & mask else 0)
+                         (sc['x10'] & 0xFFFFFFFF) if bits & mask else 0)
 
-    def assert_passthrough(self, result):
-        """w10, the canaries, the context pointers and no calls/stores."""
-        self.assertEqual(result.regs['x10'], W10_PASS)
+    def assert_passthrough(self, result, sc):
+        """x10, the canaries, the context pointers and no calls/stores."""
+        self.assertEqual(result.regs['x10'], sc['x10'])
         self.assertEqual(result.regs['x1'], X1_CANARY)
         self.assertEqual(result.regs['x2'], X2_CANARY)
         self.assertEqual(result.regs['x20'], X20_VA)
@@ -353,7 +384,7 @@ class SpafGateDiffTests(unittest.TestCase):
                 for result in (oracle, native):
                     self.assert_gate_verdict(
                         result, sc, (sc['photo'], sc['video']))
-                    self.assert_passthrough(result)
+                    self.assert_passthrough(result, sc)
                     self.assertEqual(result.stores, [])
                 assert_same(oracle, native)
 
@@ -364,7 +395,7 @@ class SpafGateDiffTests(unittest.TestCase):
                 for result in (oracle, native):
                     self.assert_gate_verdict(
                         result, sc, (sc['photo'], sc['video']))
-                    self.assert_passthrough(result)
+                    self.assert_passthrough(result, sc)
                     self.assertEqual(result.stores, [])
                 assert_same(oracle, native)
 
@@ -375,7 +406,21 @@ class SpafGateDiffTests(unittest.TestCase):
                 for result in (oracle, native):
                     self.assert_gate_verdict(
                         result, sc, (sc['photo'], sc['video']))
-                    self.assert_passthrough(result)
+                    self.assert_passthrough(result, sc)
+                    self.assertEqual(result.stores, [])
+                assert_same(oracle, native)
+
+    def test_gate_magic_present_edge_inputs(self):
+        # The four inputs the boundary/constant/dynamic lists never
+        # presented; see EDGE_SCENARIOS for the mutant class each one
+        # kills.
+        for name, sc in EDGE_SCENARIOS:
+            with self.subTest(name):
+                oracle, native = self.run_pair(sc)
+                for result in (oracle, native):
+                    self.assert_gate_verdict(
+                        result, sc, (sc['photo'], sc['video']))
+                    self.assert_passthrough(result, sc)
                     self.assertEqual(result.stores, [])
                 assert_same(oracle, native)
 
@@ -401,7 +446,7 @@ class SpafGateDiffTests(unittest.TestCase):
                 ])
                 self.assert_gate_verdict(
                     first, sc, (PHOTO_DEFAULT, VIDEO_DEFAULT))
-                self.assert_passthrough(first)
+                self.assert_passthrough(first, sc)
                 # The marker now sits in the Lab memory: a second entry
                 # with the same state stores nothing.
                 second = lab.call(self.entry, **self.call_regs(sc))
@@ -443,7 +488,7 @@ class SpafGateDiffTests(unittest.TestCase):
                 result = lab.call(self.entry, **self.call_regs(sc))
                 self.assertEqual(result.stores, [])
                 self.assert_gate_verdict(result, sc, (0, 0))
-                self.assert_passthrough(result)
+                self.assert_passthrough(result, sc)
 
 
 if __name__ == '__main__':

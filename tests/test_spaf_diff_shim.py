@@ -526,14 +526,20 @@ class SpafShimDiffTests(unittest.TestCase):
         updates.
 
         The two byte-copy tails return the pattern bytes (the slice
-        does not touch them), so their records pin fully.  The four
-        word records sit at engine+0x24..0x30 with width 4, but their
-        values are the slice's engine updates read back from the
-        scratch: those carry the None wildcard here, and assert_same
-        compares them between the two Labs.
+        does not touch them), so their records pin fully.  Of the four
+        word records at engine+0x24..0x30 the slice updates only the
+        middle two (engine+0x28 and engine+0x2C): the outer two
+        (engine+0x24 and engine+0x30) return the page pattern, so they
+        pin fully too.  The middle pair's values are the slice's
+        output read back from the scratch: those carry the None
+        wildcard here, and assert_same compares them between the two
+        Labs.
         """
         stores = [(ENGINE_VA + i, 1, engine_byte(i)) for i in range(0x24)]
-        stores += [(ENGINE_VA + 0x24 + 4 * k, 4, None) for k in range(4)]
+        stores += [(ENGINE_VA + 0x24, 4, engine_word(0x24)),
+                   (ENGINE_VA + 0x28, 4, None),
+                   (ENGINE_VA + 0x2C, 4, None),
+                   (ENGINE_VA + 0x30, 4, engine_word(0x30))]
         stores += [(ENGINE_VA + 0x38 + i, 1, engine_byte(0x38 + i))
                    for i in range(0x20)]
         return stores
@@ -612,9 +618,10 @@ class SpafShimDiffTests(unittest.TestCase):
         self.assert_store_records(
             self.stores_between(result, ENGINE_VA, ENGINE_VA + 0x58),
             self.expected_engine_restore(), 'the engine restore')
-        # The spill canaries survive the round trip.
-        self.assertEqual(result.regs['x19'], X19_CANARY)
-        self.assertEqual(result.regs['x26'], X26_CANARY)
+        # The spill canaries survive the round trip: all eight frame
+        # registers, not a sample of two.
+        for reg, canary in FRAME_CANARIES.items():
+            self.assertEqual(result.regs[reg], canary)
 
     def test_shim_success_path(self):
         # The success shapes: the request is built, the real slice

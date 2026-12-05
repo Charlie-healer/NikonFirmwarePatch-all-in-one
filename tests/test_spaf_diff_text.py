@@ -26,7 +26,10 @@ to 0x4032DB70.  Nothing writes memory and nothing is called: the stock
 targets are outside mapped memory, so every run ends as a 'branch' exit.
 
 The matrix covers all nine stubs: a hit case (w1=0xC41 for stubs 2 to 9,
-[x0]=0xC41 for stub 1) and a miss case (w1=0x100, [x0]=0x200) each.  The
+[x0]=0xC41 for stub 1), a miss case (w1=0x100, [x0]=0x200) each, and
+the crossed stub-1 case (w1=0xC41 with [x0]=0x200) that pins stub 1's
+gate on the group word alone -- a mutant testing w1 or [x0] takes the
+early return there.  The
 two Lab runs map the full tail region at its original VA (every island
 then sits where the firmware put it) and the compiled unit at the unit
 base, with an identical synthetic argument page, then assert_same
@@ -206,6 +209,24 @@ class SpafTextDiffTests(unittest.TestCase):
             self.assertEqual(result.regs['x8'], X0_MISS)
             self.assertEqual(result.regs['x9'], REPLAY_IMM)
             self.assertEqual(result.regs['x1'], W1_CANARY)
+            self.assertEqual(result.regs['x0'], DATA_VA)
+            self.assertEqual(result.regs['x2'], X2_CANARY)
+            self.assertEqual(result.stores, [])
+            self.assertEqual(result.calls, [])
+        assert_same(oracle, native)
+
+    def test_stub1_w1_hit_with_x0_miss_still_replays(self):
+        # The crossed case: w1 carries the title message number but the
+        # group word [x0] does not.  Stub 1 gates on [x0] alone, so this
+        # is the miss path -- the replay runs and w1 passes through
+        # untouched.  A mutant testing w1 OR [x0] would take the early
+        # return here and fail this test.
+        oracle, native = self.run_pair(1, X0_MISS, W1_HIT)
+        for result in (oracle, native):
+            self.assert_branch_exit(result, TRAMPOLINE_SITES[1] + 4)
+            self.assertEqual(result.regs['x8'], X0_MISS)
+            self.assertEqual(result.regs['x9'], REPLAY_IMM)
+            self.assertEqual(result.regs['x1'], W1_HIT)
             self.assertEqual(result.regs['x0'], DATA_VA)
             self.assertEqual(result.regs['x2'], X2_CANARY)
             self.assertEqual(result.stores, [])

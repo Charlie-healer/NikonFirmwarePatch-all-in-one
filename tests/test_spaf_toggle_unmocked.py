@@ -29,8 +29,9 @@ every pending (id, value) pair into the subscribed bank records, and
 bank handler (a recorder).  The toggle test pins three facts per
 carrier: the SP mask word is written with the expected new value; the
 two carrier storage words 0xA03D702F4 and 0xA03D481C8 receive zero
-writes over the whole pipeline; and the handler's message carries the
-(carrier id, new mask) pair.  The message is also the proof that the
+writes over the whole pipeline; and the handler call arrives with the
+dispatch's fixed x0 (0x4370000) and its message carrying the (carrier
+id, new mask) pair.  The message is also the proof that the
 genuine transaction ran: with acquire, record and push unmocked, only
 their real work puts the pair into the message.
 
@@ -80,6 +81,10 @@ REGISTER = 0x41013DF0      # veneer of 0x41013CA0 (w0 class, x1 handler, x2 ids,
 # function is 0x41013F58), and dispatch copies one bank queue into the
 # message buffer and calls the bank handler.
 PROCESS, DISPATCH = 0x41014198, 0x41014218
+# The stock dispatch tail hands the bank handler a fixed first argument
+# (movz w0, #0x437, lsl #16 at 0x41014348, ahead of mov x1, x20 / blr
+# x24); the registered class rides the message itself, not x0.
+HANDLER_ARG0 = 0x4370000
 SET_API = 0x410130E0       # the stock set API (w0 id, w1 value, w2 flags)
 LOCK, UNLOCK, SLEEP = 0x40D2C674, 0x40D2C660, 0x40D2D654
 KICK_A, KICK_B = 0x41012B7C, 0x41012B94
@@ -322,12 +327,14 @@ class UnmockedTransactionTests(unittest.TestCase):
                 self.assertIn((target, 4, new), phases[0].stores)
                 self.assertEqual(read_words(lab, target, 1), (new,))
                 # The pair reaches the bank handler: exactly one handler
-                # call during dispatch, x1 carrying the message buffer,
-                # and the message holding the class, the count and the
+                # call during dispatch, x0 carrying the dispatch's fixed
+                # argument, x1 carrying the message buffer, and the
+                # message holding the class, the count and the
                 # (carrier id, new mask) entry.
                 handlers = [args for callee, args in phases[2].calls
                             if callee == 'bank_handler']
                 self.assertEqual(len(handlers), 1)
+                self.assertEqual(handlers[0][0], HANDLER_ARG0)
                 self.assertEqual(handlers[0][1], HANDLER_MSG)
                 self.assertEqual(read_words(lab, HANDLER_MSG, 4),
                                  (BANK_CLASS, 1, carrier, new))

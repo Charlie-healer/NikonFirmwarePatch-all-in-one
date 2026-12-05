@@ -21,7 +21,10 @@ the oracle island and the compiled unit in twin Labs -- the full arena
 mapped at 0x401E4000 for the oracle, the compiled unit bytes at the
 unit base for the rewrite -- with an identical synthetic descriptor
 page and mailbox page, then assert_same compares exit, branch target,
-x0..x18, x30, sp, calls and stores field by field.
+x0..x18, x30, sp, calls and stores field by field.  Canary registers
+seed x0 (never loaded) and x9/x10/x11 (saved and restored), so the
+pass-through proof is real: with only zero inputs a rewrite that
+zeroed any of them would match the oracle's zeros.
 
 The unit has no resources pin yet (Task 13 freezes the recipe), so the
 compile goes through the maintainer primitive compiled.compile_unit
@@ -72,6 +75,17 @@ BOX_DATA_VA = 0xA0322788C
 W8_COMBINED = 6
 W8_SINGLE_A = 0x11
 W8_SINGLE_B = 0x13
+
+# Canary registers: x0 the stub never loads, x9/x10/x11 the frame saves
+# and restores.  Distinctive entry values make the pass-through visible
+# per run (a zeroing rewrite leaves 0 and fails the per-run assertion)
+# and between the twin runs (the oracle keeps the canary, so
+# assert_same fires as well).
+X0_CANARY = 0x0A0B0C0D
+X9_CANARY = 0x19190001
+X10_CANARY = 0x1A1A0002
+X11_CANARY = 0x1B1B0003
+FRAME_CANARIES = dict(x9=X9_CANARY, x10=X10_CANARY, x11=X11_CANARY)
 
 
 def _clang():
@@ -131,13 +145,20 @@ class SpafDualboxDiffTests(unittest.TestCase):
     def run_pair(self, w8, active):
         """Run oracle and rewrite with identical inputs; return both."""
         (oracle_lab, oracle_va), (unit_lab, unit_va) = self.twin_labs(active)
-        return (oracle_lab.call(oracle_va, w8=w8, x23=DESC_VA),
-                unit_lab.call(unit_va, w8=w8, x23=DESC_VA))
+        regs = dict(w8=w8, x23=DESC_VA, x0=X0_CANARY, **FRAME_CANARIES)
+        return (oracle_lab.call(oracle_va, **regs),
+                unit_lab.call(unit_va, **regs))
 
     def assert_branch_exit(self, result):
         """Every path of the stub ends in the stock branch."""
         self.assertEqual(result.exit, 'branch')
         self.assertEqual(result.branch_target, STOCK_RETURN_VA)
+
+    def assert_passthrough(self, result):
+        """x0 and the three frame registers leave with their entry values."""
+        self.assertEqual(result.regs['x0'], X0_CANARY)
+        for reg, canary in FRAME_CANARIES.items():
+            self.assertEqual(result.regs[reg], canary)
 
     def test_unit_sits_at_the_island_base(self):
         # Task 10 emits the fixed entry branch 0x403852C4 -> 0x401E5D50,
@@ -151,8 +172,9 @@ class SpafDualboxDiffTests(unittest.TestCase):
         for result in (oracle, native):
             self.assert_branch_exit(result)
             self.assertEqual(result.regs['x8'], W8_COMBINED)
-            # The rectangle fields go to the mailbox, never to x0.
-            self.assertEqual(result.regs['x0'], 0)
+            # The rectangle fields go to the mailbox, never to x0; the
+            # frame registers round-trip their canaries.
+            self.assert_passthrough(result)
             self.assertEqual(result.stores,
                              [(BOX_CMD_VA, 4, DESC_BOX_CMD),
                               (BOX_DATA_VA, 4, DESC_BOX_DATA)])
@@ -164,7 +186,7 @@ class SpafDualboxDiffTests(unittest.TestCase):
         for result in (oracle, native):
             self.assert_branch_exit(result)
             self.assertEqual(result.regs['x8'], W8_COMBINED)
-            self.assertEqual(result.regs['x0'], 0)
+            self.assert_passthrough(result)
             self.assertEqual(result.stores,
                              [(BOX_CMD_VA, 4, DESC_BOX_CMD),
                               (BOX_DATA_VA, 4, DESC_BOX_DATA)])
@@ -177,6 +199,7 @@ class SpafDualboxDiffTests(unittest.TestCase):
         for result in (oracle, native):
             self.assert_branch_exit(result)
             self.assertEqual(result.regs['x8'], W8_SINGLE_B)
+            self.assert_passthrough(result)
             self.assertEqual(result.stores, [])
         assert_same(oracle, native)
 
@@ -187,6 +210,7 @@ class SpafDualboxDiffTests(unittest.TestCase):
         for result in (oracle, native):
             self.assert_branch_exit(result)
             self.assertEqual(result.regs['x8'], W8_COMBINED)
+            self.assert_passthrough(result)
             self.assertEqual(result.stores, [])
         assert_same(oracle, native)
 
