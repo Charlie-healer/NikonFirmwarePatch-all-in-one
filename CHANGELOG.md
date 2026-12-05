@@ -15,7 +15,7 @@
 | `photo-tools` | 拆为 `still-photo-tools`（SDR HEIF、照片裁切、像素位移合成）与 `raw-precapture`（RAW 预拍） |
 | `video-orientation`（仅本 fork v0.4.1） | `video-orientation`（不变） |
 | 自定义快门声（`shutter_sound.py` 叠加，不是构建组） | 第六组 `custom-shutter-sound` |
-| SP 单点 AF 拍摄对象侦测（`sp_af.py` 叠加，不是构建组） | 第七组 `sp-af` |
+| 无旧名：v0.4.1 不含 SP，只有未发布的叠加构建用 `sp_af.py` 叠加过它 | 第七组 `sp-af`（本版新增） |
 
 v0.4.1 及更早的组名不能用于本版。当前 CLI 不接受任何组名，`--features` 与 `--interactive` 两个参数已经删除。复现旧包时使用对应版本的源码或工具包。
 
@@ -64,7 +64,7 @@ The release date and version are pending and will be set at release time followi
 | `photo-tools` | split into `still-photo-tools` (SDR HEIF, still crops, pixel-shift merge) and `raw-precapture` (RAW pre-capture) |
 | `video-orientation` (this fork's v0.4.1 only) | `video-orientation` (unchanged) |
 | The custom shutter sound (stacked by `shutter_sound.py`, not a build group) | The sixth group `custom-shutter-sound` |
-| SP single-point AF subject detection (stacked by `sp_af.py`, not a build group) | The seventh group `sp-af` |
+| No old name: v0.4.1 did not contain SP, and only unreleased overlay builds stacked it with `sp_af.py` | The seventh group `sp-af` (new in this release) |
 
 Names from v0.4.1 and earlier cannot be used with this release. The current CLI accepts no group name, and the `--features` and `--interactive` options are removed. To reproduce an older package, use that release's source or toolkit.
 

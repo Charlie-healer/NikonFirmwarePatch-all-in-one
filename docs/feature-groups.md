@@ -37,7 +37,7 @@ python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all
 | `photo-tools` | 拆为 `still-photo-tools`（像素位移合成，另含 SDR HEIF 与照片裁切）和 `raw-precapture`（预拍） |
 | `video-orientation`（仅本 fork v0.4.1） | `video-orientation`（不变） |
 | 自定义快门声（不是构建组，由 `shutter_sound.py` 叠加） | 第六组 `custom-shutter-sound` |
-| SP 单点 AF 拍摄对象侦测（不是构建组，由 `sp_af.py` 叠加） | 第七组 `sp-af` |
+| 无旧名：v0.4.1 不含 SP，只有未发布的叠加构建用 `sp_af.py` 叠加过它 | 第七组 `sp-af`（本版新增） |
 
 更早的 `prores / precapture / pixelshift / opengate-nraw` 同样是旧名字。当前 CLI 不接受任何组名，也不会自动把旧名换成新组。复现旧包时使用对应版本的源码或工具包，那些版本的 CLI 才带 `--features`。
 
@@ -90,7 +90,7 @@ This fork's v0.4.1 and upstream v0.4.0 used the old names:
 | `photo-tools` | split into `still-photo-tools` (pixel-shift merge plus SDR HEIF and the still crops) and `raw-precapture` (pre-capture) |
 | `video-orientation` (this fork's v0.4.1 only) | `video-orientation` (unchanged) |
 | The custom shutter sound (not a build group; `shutter_sound.py` stacked it) | The sixth group `custom-shutter-sound` |
-| SP single-point AF subject detection (not a build group; `sp_af.py` stacked it) | The seventh group `sp-af` |
+| No old name: v0.4.1 did not contain SP, and only unreleased overlay builds stacked it with `sp_af.py` | The seventh group `sp-af` (new in this release) |
 
 The earlier names `prores / precapture / pixelshift / opengate-nraw` are old names as well. The current CLI accepts no group name and does not substitute new groups for old ones. Use the matching release's source or toolkit to reproduce an older package. The CLIs of those releases are the ones that take `--features`.
 
