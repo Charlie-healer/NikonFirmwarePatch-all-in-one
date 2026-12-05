@@ -4,104 +4,184 @@
 
 ## 功能
 
-一条命令把官方 Z_8_0311.bin 构建成**全功能固件**：基底是六个功能组全选（视频录制、Log 色彩、照片工具、RAW 预拍、记录视频方向、自定义快门声），上面再叠 **SP 单点 AF 拍摄对象侦测**。产物形态唯一：不提供功能子集，也不提供不含快门声的变体。`patch.py` 产出不含 SP 的六组固件，`sp_af.py` 产出含 SP 的六组固件，两个产物互不消费。
+`patch.py` 一条命令把官方 Z_8_0311.bin 构建成**全功能固件**：七个功能组全选，第六组之后是第七组 **SP 单点 AF 拍摄对象侦测**（`sp-af`）。产物形态唯一：不提供功能子集，也没有不含 SP 的变体。SP 与另外六组一起安装，模块 2 保持原厂长度 81,807,711 字节。构建命令与参数见[功能组指南](feature-groups.md)。
 
-SP 层带来：照片拍摄菜单 A（photo A）a16 行之后新增一组复选框菜单，逐项控制各拍摄对象类型的侦测掩码；单点 AF 时出现拍摄对象检测框，与原厂 AF 框共存；勾选立即生效并持久保存，干净关机重启后保持。持久化走 SP 原有的设置事务记录（group 0x12），与功能组自己的 DS 记录族（0xA03D5Cxxx）互不重叠。
+SP 带来三样东西。第一，照片拍摄菜单 A（photo A）a16 行之后新增一组复选框菜单，每个拍摄对象类型一行，逐项控制该类型的侦测掩码。第二，单点 AF 取景时出现拍摄对象检测框，与原厂 AF 框共存。第三，勾选立即生效：掩码字当场翻转，基址 0xA03D49D04，+4 是照片字、+8 是视频字；持久化走 SP 原有的设置事务（acquire、record、push），记录位属设置块 group 0x12，干净关机重启后保持，叠加版已真机验证。这族地址与功能组自己的 DS 记录族（0xA03D5Cxxx）互不重叠。
 
-数据来自 [South-Bridge/z8-single-point-subject-detection](https://github.com/South-Bridge/z8-single-point-subject-detection) 的 **v36-lite** 标签（GPL-3.0-only），vendor 快照方式引入 `vendor/SP-z8-spd-v36lite/`，`vendor/SP-z8-spd-v36lite.lock.json` 以实算 sha256 锁定快照全部文件。快照内两个二进制（`data/core_lite.bin`、`data/arena_v35.bin`）按本仓库 `*.bin` 惯例不进 git，用 `python3 tools/prepare_sp_af_vendor.py` 从上游钉定标签逐文件下载、校验哈希后落盘（`--verify` 离线核对，不联网）。派生字节与来源说明见 `vendor/SP-z8-spd-v36lite/NOTICE`。
+数据与出处：四个构建输入直接提交在 `z8spaf/data/` 下，`tests/test_spaf_data.py` 钉住每个文件的字节数与 sha256，`tools/check_repository.py` 的钉表再对 git 索引核一遍。`page-data.bin`（5,564 B）、`rows96.bin`（4,224 B）、`events96.bin`（768 B）是冻结的菜单记录，`z9-slice.bin`（6,224 B）是 Z9 5.30 的 producer 切片。出处记录在 `z8spaf/NOTICE`：菜单记录提取自 [South-Bridge/z8-single-point-subject-detection](https://github.com/South-Bridge/z8-single-point-subject-detection) 的 **v36-lite** 标签（commit f1f6ac97，GPL-3.0-only），producer 切片提取自该快照里的 Z9 5.30 派生段。差分测试的三个对照文件（`oracle/core-lite.bin`、`oracle/arena-v35.bin`、`oracle/tail-region.bin`）同样提交并钉哈希，所以裸 checkout 上差分层可跑。没有 vendor 下载步骤，构建不联网。
 
-实现路线是叠加层：先建六组全选基底，再把 SP 快照叠上去。基底里的自定义快门声是原生功能组，单元放在固件里一段原厂不用的代码空间里，起始地址 0x40981000。两边的写入由三样东西协调。第一样是丢弃清单，它挡下会与六组基底写入相撞的 SP 写入：三个身份字段、语言 35 的目录指针，以及 0x4032E130 的快门声钩子位点（span 与 hook 都丢弃），这个位点归快门声单元。第二样是 Q3 钩子重定点。第三样是一条链补丁：叠加层在下一条指令 0x4032E134 写一条分支，给 SP 的文本查找桩一个入口，全镜像指向这个入口的分支必须恰好两处，一处是 SP 大 span 的尾调，一处是快门声单元里标签钩子的回跳。boot 前缀逐字节等于官方，唯一豁免是文件偏移 0x80E8（VA 0x401680E8）的 8 字节，那是基底为快门声单元状态改写的 BSS 尺寸字，值必须是 0x2090000。`z8spaf/overlay.py` 读 `resources/combinations.json` 里六组全选的单档案。`z8shuttersound/firmware/` 的九个 vendored 文件零改动。原设计文档是 `2026-12-03-sp-af-overlay-design.md`，存放在主仓 `Nikon_Z8_RE` 的 `docs/superpowers/specs/` 下，不在本仓库里。它描述的是五组加叠加快门声的旧形态。两种形态的共处以同一目录下 `2026-12-03-native-shutter-sound-design.md` 的第 4.10 节为准。
+实现路线是原生化：**数据保真、代码重写、入口原位**。v36-lite 快照里 SP 的改写分两类处理。大 span 0x40F3911C..0x40F433EC（stock AF 缓存分发器，10,420 字）与 1,448 项跳表 0x44EC94B0..0x44ECBFF0 整体还原为原厂字节，原样执行。叠加时代在这两区的全部改写（压缩分发器、表基址链、跳表重定向）随叠加层退役；Q3 钩子重定点机制整体退役，0x40F3E78C 上只剩基底 opengate 自己的那笔既有编辑。尾区新代码、core 与 arena 提为六个原生汇编单元，放在原厂全零区 0x40195408..0x40200000 内，构建期断言前像为零：
+
+| 单元 | 窗口 | 内容 |
+|---|---|---|
+| `spaf-core` | 0x401A0000..0x401A8000 | 菜单观察者核心（1,552 B），九个入口按原偏移固定 |
+| `spaf-text` | 0x401A8000..0x401AA000 | 九个标题查找跳板 |
+| `spaf-menu` | 0x401AA000..0x401B2000 | 勾选页入口、行填充、切换与保存流程、刷新包装器 |
+| `spaf-gate` | 0x401B2000..0x401B4000 | 引擎门（原 65 条指令）加门内播种 |
+| `spaf-arena` | 0x401E4000..0x401E4500 | producer 前端 shim（924 B） |
+| `spaf-dualbox` | 0x401E5D50..0x401E5DB0 | 双框存根（96 B） |
+
+Z9 切片 6,224 B 按数据编辑放置 0x401E4500..0x401E5D50，同样断言前像为零、sha256 固定。切片是可执行字节，但按编辑放置，不进单元。
+
+外部接线走两类编辑。逐字节保留类（与叠加版相同的地址与字节）：32 个 core 钩子字，目标为九个原偏移入口；链补丁 0x4032E134 写 `b 0x401A0040`，全镜像指向这个地址的分支恰一处，即快门声单元在 0x40985724 的回跳；两条 arena 入口补丁 0x40DFF688（`bl 0x401E4000`）与 0x403852C4（`b 0x401E5D50`）；10 条 AF 模式掩码立即数补丁；3 条小补丁；18 条小数据 span；96 行表（0x43A99DD8，4,224 B）；事件指针表（0x43A9AE58，768 B）。重编码类（地址不变，字节按新目标生成，全部带 stock 前像断言）：引擎门位点 0x40F18DDC 改指 spaf-gate 入口；九个标题位点（0x4032DB6C、0x4032E19C、0x4032E258、0x4032E2A0、0x4032E364、0x4032E458、0x4032E4B0、0x4032E554、0x4032E618）改指 spaf-text 的九个入口；页数据 span 0x43279498（5,564 B）里 12 个代码指针字段改指 spaf-menu 入口；页记录槽 0x44D54FE8 改指刷新包装器。切换流程（原切换函数、保存存根、返回点、有效类型刷新）整体搬进 spaf-menu，调用与返回全部单元内闭环。0x4032E130 归快门声单元，SP 不触碰。叠加版还写过的两处掩码字面量（0x40F41208、0x40F414F8，值 0xA03D49D04 移入单元字面量池）、四条 carrier 遗留字、孤儿代码 0x40F41254..0x40F41294 与切换流程的镜像补丁点 0x40F414DC 都不再写。身份字段继续由 features.build 唯一写入。完整台账（每条编辑的前像与用途）是 `z8spaf/patcher.py` 的常量表，由测试固定。
 
 ## 构建与核验
 
 ```sh
-python3 tools/prepare_sp_af_vendor.py   # 一次性：拉齐两个不进 git 的 vendor 二进制
-python sp_af.py "/path/to/Z_8_0311.bin" --version 04.47 --tag a1 --output build/spaf
+python patch.py Z_8_0311.bin --version 04.47 --tag n1 --output build/spaf
 ```
 
-- 版本 `NN.NN` 与标签（一位小写字母加一位数字，默认 p0）由用户自选，示例 04.47 / a1；基底与最终固件共享同一身份。
-- 依赖：`capstone` 为构建必需（`features` 模块载入即导入）；`unicorn` 仅为部分核验所需。本机没有环境时可用 uv 直接运行：`uv run --with capstone==5.0.7 --with unicorn==2.1.4 python sp_af.py …`（同参数）。
-- 基底始终使用评审过的预编译单元。`sp_af.py` 没有源码模式，`--code-source`、`--llvm-bin`、`--keep` 三个参数已经删除。
-- `--check` 只读检查输入兼容性与 vendor 状态，不产任何文件。
-- 输出：`Z_8_<NNNN>.bin`、`manifest.json`、`SHA256SUMS.txt`；manifest 状态 `BUILT_AND_LOCALLY_VERIFIED`，记录基底哈希、SP 叠加层的窗口、丢弃清单、重定点值与产物哈希。
+版本 `NN.NN` 与标签（一位小写字母加一位数字，默认 p0）由用户自选。示例用 04.47 / n1；叠加版参考产物用的是 a1，两种身份对应不同字节。依赖与全部参数见[功能组指南](feature-groups.md)：构建必需 capstone，差分套件另需 unicorn。输出 `Z_8_<NNNN>.bin`、`manifest.json`、`SHA256SUMS.txt`，manifest 状态 `BUILT_AND_LOCALLY_VERIFIED`。
 
 核验分三层：
 
-- 构建期断言（进程内，任何一条失败即构建失败）：SP 各层逐条前像断言（span 前像须等于 stock，唯一例外是 NFP 钩子占据的 0x40F3E78C 四字节，按形状断言为指向 opengate 单元区的无条件分支）。core 与 arena 放置区全零。SP 层窗口审计要求 SP 声明的窗口之外每个字节等于六组基底。身份字段只能由基底写入。Q3 钩子重定点有五步断言。链补丁位点在基底里等于官方字节。指向链入口 0x4032E134 的分支全镜像恰两处，两处的字分别等于 SP span 的字节和基底的字。boot 前缀除 0x80E8 的 8 字节外逐字节等于官方，这 8 字节等于 0x2090000。
-- 独立核验（每次构建后自动执行）：容器回读、从官方输入完整独立重建并逐字节对拍、基底窗口与 SP 窗口与身份字段合并后的窗口审计（窗口之外每个字节等于官方）、身份字段、EG CRC。
+- 构建期断言（进程内，任何一条失败即构建失败）：台账逐条前像断言，字与 span 编辑钉 stock 前像，三个大数据 span（页数据、96 行表、事件表）钉 stock 区的 sha256，单元与切片放置断言前像为零；每条编辑先过禁写区守卫，分发器与跳表两区不得出现任何 SP 编辑；存储普查要求单元的数据写入目标落在自己的只读窗口之外，0xA03D49D04 族等白名单逐条带书面证据；spaf-core 九入口与 arena、dualbox 的基址入口按偏移钉定；spaf-gate 必须含 magic 字面量；页数据的代码指针字段必须指向登记过的单元入口，跨区指针普查强制这一点。
+- 独立核验（每次构建后自动执行）：`verify.py` 独立解封装，核对原始输入、声明编辑、未修改字节、其他模块、身份和校验值，sp-af 由链字 0x4032E134 自动识别。`verify_contract` 另有一组 sp-af 契约事实：分发器区逐字等于 stock，唯一豁免 0x40F3E78C，须解码为指向 opengate 单元窗的无条件分支；跳表区逐字等于 stock；0x4032E130 等于基底快门声分支；0x4032E134 等于 `b 0x401A0040`，且全镜像恰一处分支指向它；32 个钩子字逐一解码为指向九个固定 core 入口的分支；arena 两条镜像补丁的目标为 0x401E4000 与 0x401E5D50；切片区 sha256 等于固定值；gate 窗内存在 magic 0x3146415A 与播种常量 0x5F0、0x6F0 的 MOVZ 字。
 - 确定性：同一输入两次构建逐字节一致。
 
-本地测试回归（`test_spaf_vendor.py` 需要 prepare 之后的 vendor 二进制，属本地门禁，裸 CI checkout 上按设计失败，与 `tests/validate_*.py` 同类）：
+预编译单元与配方冻结在仓库里。`resources/compiled.json` 记 28 个单元，六个 spaf 单元各带六个 `.S` 源文件的指纹，编译器钉 LLVM 19.1.7。`resources/combinations.json` 只有一个档案 `z8-c311-groups-v2-1111111`（七组全选，1,445 行）。冻结做过增量审计：旧六组配方的 1,358 行一行未删、一行未改写；新增 87 行全部属于 sp-af，其中 69 行逐字节保留、12 行重编码（携带 12 个重编码指针字段的页数据 span 计作一行）、6 行是单元放置。
 
-```sh
-python3 -B tests/test_spaf_vendor.py && python3 -B tests/test_spaf_overlay.py \
-  && python3 -B tests/test_spaf_repoint.py && python3 -B tests/test_spaf_cli.py
-python3 -B tests/validate_spaf.py   # 真固件全链路，不带参数；固件或 vendor 二进制缺失时 SKIP
-```
+本地测试共 13 个套件：`test_spaf_data.py` 数据钉（任何环境可跑）、七个 `test_spaf_diff_*.py` 差分套件（需要 unicorn）、`test_spaf_compose.py`、`test_spaf_contract.py`、`test_spaf_freeze.py`、`test_spaf_patcher.py`。后四个的完整形态需要真固件与钉定的 clang 19.1.7，缺件时相关类按仓库惯例跳过。
+
+## 默认值播种与自愈
+
+叠加版有两项缺口：掩码没有默认值兜底，新刷机或清零后菜单显示全部未勾选，勾一次才写入；A/B 设置库切换与恢复出厂可能丢掩码。本版按用户 2026-12-05 的裁定改为**门内播种**。这是与叠加版仅有的两个行为差异，其余场景的对齐目标不变：
+
+- spaf-gate 入口先读 [0xA03D49D04]。等于 magic 0x3146415A 时直接进门。不等时先写 [+4]=0x5F0（照片默认集合）与 [+8]=0x6F0（视频默认集合），最后写 [基址]=0x3146415A。数据在前、标记在后：中断至多留下「标记缺失」，下次进门重播，幂等自愈。
+- 0x5F0 与 0x6F0 复现上游 v36-lite 模板的默认侦测集合。新刷机后第一次进 AF 引擎门即播种，勾选页按默认集合出框，不需要先勾一次。
+- 任何把记录位清零的场景（A/B 库切换、恢复出厂）在下一个 AF 周期回默认勾选。真保留跨库勾选需要先逆向设置块记录位的复制例程，这个例程两个仓库都还没有逆向，本轮不做。
+- 用户主动全关以「标记在场加零掩码」保持，播种不会覆盖它。
+- 播种写的是设置块 RAM，不经设置事务；值随下一次事务或干净关机落盘。即使丢失，下一周期重播。
+- 勾选路径的事务持久化（acquire 0x41014524、record 0x4101438C、push 0x41014200）在 spaf-menu 的保存存根里原样保留，断电保留行为与叠加版一致。
 
 ## 已知限制
 
 - HUD 拍摄对象类型图标未实现：上游 SP 六次尝试均失败，列为非目标。
 - 视频侧 g6 页：上游已接线，未真机验证。
-- A/B 设置库切换与恢复出厂可能丢 SP 掩码：SP 无 0x410162EC 库钩子。
-- SP 掩码无默认值兜底：空隙为零时菜单显示全部未勾选，勾一次即写入。
-- 断电取电池属于不干净断电：SP 原机制走设置事务写入并经真机验证，叠加层原样保留（干净关机重启不受影响）。
+- 跨库不保留用户勾选：库切换后回默认（见上一节）。
+- 断电取电池属于不干净断电：设置事务机制原样保留，与叠加版同状态，干净关机重启不受影响。
+- SP 上游升级没有自动通道：上游每次改进需要人工移植，差分 oracle 钉的是 v36-lite 的语义。
 
 ## 维护规则
 
-- NFP 侧未来改动触碰 SP 窗口时，SP 层前像断言会大声拒绝构建；届时人工重审写入并集。
-- SP 上游升级时，重跑写入集求交与丢弃清单审计。
-- 丢弃清单是 `z8spaf` 的常量，由 `tests/test_spaf_overlay.py` 固定。
+- 携带字节改动必须连同更新 `tests/test_spaf_data.py` 与 `tools/check_repository.py` 的 SP_DATA 钉，两处注释都写明了这一点。
+- 禁写区（分发器 0x40F3911C..0x40F433EC、跳表 0x44EC94B0..0x44ECBFF0）由契约事实强制，任何落入两区的编辑会让独立核验失败。不得为了让断言成立改动 Q3 钩子 0x40F3E78C，那会砍掉 opengate 的快照归一化。
+- 播种常量（magic 0x3146415A 与默认值 0x5F0、0x6F0）是契约事实。改值要先改 `z8spaf/patcher.py` 的台账与 gate 源码，再同步契约。
+- 上游 SP 升级按「数据保真、代码重写、入口原位」重走一轮：新快照先重提取数据件与差分 oracle，测试对着新字节重钉。
 
 ## 验证范围
 
-**未发布版，六组原生基底（2026-12-04）。** `tests/validate_spaf.py` 在真实固件上全链路 PASS：完整构建、独立核验、确定性、四个篡改负控、CLI 端到端，重定点值 T=0x40951510、R=0x40951534 与设计文档 4.2.2 节一致。产物身份 04.47.a1，固件包 SHA-256 `24a9326c2912d03e38c3317425964e011e2dadb059b33dc6b95c79fb52739eae`，模块 2 等于原厂长度 81,807,711 字节，产物里不再有叠加快门声层。参考哈希见[验证记录](validation.md)。
+**未发布版，原生七组（2026-12-05 冻结）。** 离线证据三层全绿：
 
-z8-qemu 冒烟（2026-12-04）：以这份 04.47.a1 产物做了一次全系统原生会话。虚拟 12.29 秒到达拍摄就绪（photo 模式，控制权在原厂 EX），210 项运行检查全过，零 irq 事件，串行帧 821/791，经控制口 `/stop` 干净关停。会话由脚本启动和结束，没有按键、没有采集、没有菜单操作。载荷是原厂长度，不需要 z8-qemu 的 `feature/experimental-grown-main` 分支。对照会话和细节见[验证记录](validation.md)。
+- 单元差分（unicorn，对照 v36-lite 原始字节）：`spaf-dualbox` 与 `spaf-arena` 的 shim 与 oracle 逐字节一致；`spaf-core` 与 oracle 逐字节一致，仅 +0xD0 与 +0xDC 两个 adrp 字换成算出同一寄存器值的 movz（汇编链只做分支重定位，adrp 需要页重定位，被拒绝）；`spaf-text` 与九个原版岛逐指令一致，仅分支立即数随新地址变化，等价性由差分运行证明；`spaf-gate` 是原 65 条引擎门指令加 10 条播种前缀；`spaf-menu`（切换流程与页面机器合并重写）不追求字节一致，等价性由差分场景证明，寄存器、调用、存储、出口与分支目标逐字段对拍。差分合计 57 项（lab 5、dualbox 5、text 5、gate 8、shim 4、menu_toggle 5、menu_page 7、core 18）。
+- 契约与冻结：`test_spaf_contract.py` 17 项、`test_spaf_compose.py` 19 项、`test_spaf_freeze.py` 9 项、`test_spaf_patcher.py` 37 项、`test_spaf_data.py` 2 项全部通过；`check_repository.py --all` 0 findings（350 个索引文件）。
+- 全链路：`tests/validate_combinations.py` 在真固件上 PASS，档案 `z8-c311-groups-v2-1111111`。
 
-z8-qemu 交互核验（2026-12-04）：用户经 web 控制口自己操作这份 04.47.a1 产物，做了菜单交互核验。结论是通过，用户没有报告异常。
+待办三件：原生产物的 z8-qemu 冒烟与菜单交互核验；离线全量电池在七组产物上的重跑与参考哈希记录；真机八项清单。对照对象是叠加版产物 04.47.a1（同机同场景）。
 
-**历史记录，旧形态（2026-12-03）。** 当时的产物是五组全选加 SP 加叠加快门声。`tests/validate_spaf.py` 在真实固件上全链路 PASS，产物 sha256 `7f7ae14d14411c9597525e270dea766c60aef7a0e04d7230907046bae4d5fda7`。z8-qemu 全系统原生会话以加长的补丁载荷（QEMU MAIN `7d0506d922d6e0a66a86d6a30397db5110061b37c9f5c0d7230907046bae4d5fda7`，81,856,277 B）加原厂 EX 启动，虚拟约 16 秒到达拍摄就绪（按 run_native 的就绪公式从末帧状态计算：raw 173、scanout 121、switch 1、ui_control 6），208 项运行检查全过、零错误、干净有序关停，串行帧 365/358；对照会话（90 墙钟秒）57 项全过同样干净。运行加长载荷需要 z8-qemu 的 `feature/experimental-grown-main` 分支（两提交：`runtime.py` 与 `full_guest.py` 的实验载荷长度区间化，SHA 钉仍为内容门）。菜单交互核验按用户决定跳过（2026-12-03）。这些结论只属于旧产物。
+真机核验清单（设计文档 4.9 节，八项）：
 
-真机核验清单（设计文档 4.4 节）已由用户于 2026-12-04 在 04.47.a1 上执行。结论是通过，用户没有报告异常。清单是：菜单项存在（photo A a16 后新页）、勾选即时刷新、单点 AF 双框共存、干净关机重启勾选保持、六组功能回归（opengate 快照归一化单独核验）、C1/动态/自动区域回归。这里只记用户报告的结论，逐项的操作细节和现象没有记录。本工具不写卡、不操作相机；实验固件风险见 `NOTICE.md`。
+1. 菜单项存在（photo A a16 后新页）
+2. 勾选即时刷新
+3. 单点 AF 双框共存
+4. 干净关机重启勾选保持
+5. 六组功能回归（opengate 快照归一化单独核验）
+6. C1/动态/自动区域回归
+7. 默认播种态：新刷机未勾选时按默认集合出框
+8. 库切换自愈：切换库后下一个 AF 周期回默认勾选
+
+前六项重跑叠加版已真机通过的六项清单，后两项核验本版的新行为。执行与结论记录在[验证记录](validation.md)。
+
+**历史基线，叠加版（2026-12-04）。** 叠加版产物 04.47.a1（固件包 SHA-256 `24a9326c2912d03e38c3317425964e011e2dadb059b33dc6b95c79fb52739eae`）是真机验证过的语义基准：六项清单、z8-qemu 冒烟（210 项运行检查）与用户交互核验都在 2026-12-04 通过，记录见[验证记录](validation.md)。本版的行为目标与它一致，两项裁定的偏差（默认值播种与清零自愈）除外。更早的五组加叠加快门声形态（2026-12-03）也记录在[验证记录](validation.md)。本工具不写卡、不操作相机；实验固件风险见 `NOTICE.md`。
 
 ## English
 
-Builds the **all-features firmware** from the official Z_8_0311.bin in one command: the base is all six feature groups (video recording, Log colour, still-photo tools, RAW pre-capture, video orientation and the custom shutter sound), and the **SP single-point AF subject detection** layer goes on top. This is the only product shape: no feature subsets and no shutter-sound-free variant exist. `patch.py` builds the six groups without SP, `sp_af.py` builds the six groups with SP, and the two products do not consume each other.
+`patch.py` builds the **all-features firmware** from the official Z_8_0311.bin in one command: all seven feature groups together, with **SP single-point AF subject detection** (`sp-af`) as the seventh. This is the only product shape: no feature subsets and no SP-free variant exist. SP installs with the other six groups, and module 2 keeps its stock length of 81,807,711 bytes. See the [feature-group guide](feature-groups.md#english) for the command and its options.
 
-The SP layer adds a checkbox menu after row a16 of photo shooting menu A, one toggle per subject type, effective immediately and persistent across a clean shutdown and restart. In single-point AF a subject-detection frame appears and coexists with the stock AF frame. Persistence uses the SP settings-transaction record (group 0x12), which does not overlap the DS record family of the feature groups (0xA03D5Cxxx).
+The SP feature adds three things. First, a checkbox menu page after row a16 of photo shooting menu A, one row per subject type, each toggle controlling that type's detection mask. Second, in single-point AF a subject-detection frame appears and coexists with the stock AF frame. Third, a toggle takes effect at once: the mask word flips in place, base 0xA03D49D04 with the photo word at +4 and the video word at +8, and persistence goes through the SP settings transaction (acquire, record, push) into the settings-block record group 0x12, kept across a clean shutdown and restart, real-camera verified in the overlay era. This record family does not overlap the DS record family of the feature groups (0xA03D5Cxxx).
 
-The SP data is vendored from [South-Bridge/z8-single-point-subject-detection](https://github.com/South-Bridge/z8-single-point-subject-detection) tag **v36-lite** (GPL-3.0-only) under `vendor/SP-z8-spd-v36lite`, every file pinned by a computed sha256 in the committed lock. The two `.bin` files follow the repo's no-bin convention and are fetched and verified by `python3 tools/prepare_sp_af_vendor.py` (`--verify` checks offline); see `vendor/SP-z8-spd-v36lite/NOTICE` for the Nikon-derived bytes.
+Data and provenance: four build inputs are committed under `z8spaf/data/`, pinned by size and sha256 in `tests/test_spaf_data.py` and checked a second time against the git index by the pin table of `tools/check_repository.py`. `page-data.bin` (5,564 B), `rows96.bin` (4,224 B) and `events96.bin` (768 B) are the frozen menu records, and `z9-slice.bin` (6,224 B) is the Z9 5.30 producer slice. `z8spaf/NOTICE` records the provenance: the menu records were extracted from the **v36-lite** tag (commit f1f6ac97, GPL-3.0-only) of [South-Bridge/z8-single-point-subject-detection](https://github.com/South-Bridge/z8-single-point-subject-detection), and the producer slice from the Z9 5.30-derived part of that snapshot. The three differential-test oracles (`oracle/core-lite.bin`, `oracle/arena-v35.bin`, `oracle/tail-region.bin`) are committed and pinned the same way, so the differential layer runs on a bare checkout. There is no vendor fetch step, and the build touches no network.
 
-The implementation is an overlay: the six-group base builds first, then the SP snapshot layers on top. The custom shutter sound of the base is a native feature group, with its unit in the code cave at 0x40981000. Three things coordinate the writes of the two sides. The first is the discard list, which keeps out the SP writes that would collide with the writes of the six-group base: the three identity fields, the language-35 directory pointer, and the shutter-sound hook site at 0x4032E130 (both its span and its hook), because the shutter-sound unit owns that site. The second is the Q3 hook re-pointing. The third is a chain patch: the overlay writes one branch at the next instruction, 0x4032E134, to give the SP text-lookup stub an entry, and exactly two branches in the whole image may point at that entry. One is the tail call of the big SP span, the other is the back-jump of the label hook inside the shutter-sound unit. The boot prefix is byte-identical to the official payload except for the 8 bytes at file offset 0x80E8 (VA 0x401680E8): that qword is the BSS size word that the base changes for the shutter-sound unit state, and it must hold 0x2090000. `z8spaf/overlay.py` reads the single six-group profile of `resources/combinations.json`. The nine vendored files of `z8shuttersound/firmware/` are unchanged. The original design document is `2026-12-03-sp-af-overlay-design.md`, kept under `docs/superpowers/specs/` of the parent repository `Nikon_Z8_RE` and not in this repository. It describes the earlier shape, five groups plus SP plus the stacked shutter sound. Section 4.10 of `2026-12-03-native-shutter-sound-design.md` in the same directory is the reference for how the two layers coexist now.
+The implementation route is native: **data kept, code rewritten, entries in place**. The v36-lite snapshot's changes fall into two classes. The big span 0x40F3911C..0x40F433EC (the stock AF cache dispatcher, 10,420 words) and the 1,448-entry jump table 0x44EC94B0..0x44ECBFF0 go back to their stock bytes and run as stock. Every overlay-era write in those two regions (the compressed dispatcher, the table-base chain, the jump-table redirect) retired with the overlay, and so did the Q3 re-pointing mechanism: 0x40F3E78C keeps only the base opengate's own pre-existing edit. The tail-island code, the core and the arena became six native assembly units placed in the stock zero region 0x40195408..0x40200000, with a stock-zero preimage asserted at build time:
 
-Build with `python sp_af.py <stock> --version 04.47 --tag a1 --output build/spaf` (version and tag are user-chosen; the example uses 04.47/a1). The build needs capstone, some checks need unicorn; with no local environment run `uv run --with capstone==5.0.7 --with unicorn==2.1.4 python sp_af.py ...` with the same arguments. The base always uses the reviewed prebuilt units: `sp_af.py` has no source mode, and its `--code-source`, `--llvm-bin` and `--keep` options are removed. Outputs are `Z_8_<NNNN>.bin`, `manifest.json` and `SHA256SUMS.txt`. Every build is followed by an in-process independent audit.
+| Unit | Window | Contents |
+|---|---|---|
+| `spaf-core` | 0x401A0000..0x401A8000 | the menu observer core (1,552 B), nine entries pinned at their original offsets |
+| `spaf-text` | 0x401A8000..0x401AA000 | the nine title-lookup trampolines |
+| `spaf-menu` | 0x401AA000..0x401B2000 | page entries, row fill, the toggle and save flow, the refresh wrapper |
+| `spaf-gate` | 0x401B2000..0x401B4000 | the engine gate (the original 65 instructions) plus in-gate seeding |
+| `spaf-arena` | 0x401E4000..0x401E4500 | the producer front-end shim (924 B) |
+| `spaf-dualbox` | 0x401E5D50..0x401E5DB0 | the dual-box stub (96 B) |
+
+The 6,224 B Z9 slice is placed as a data edit at 0x401E4500..0x401E5D50, also with a stock-zero preimage and a pinned sha256. The slice is executable bytes, but it is placed as an edit and is not a unit.
+
+The external wiring uses two edit classes. Kept byte-identical, same addresses and bytes as the overlay product: the 32 core hook words, each targeting one of the nine pinned entries; the chain patch at 0x4032E134 writing `b 0x401A0040`, with exactly one branch in the whole image pointing at that address, the back-jump of the shutter-sound unit at 0x40985724; the two arena entry patches 0x40DFF688 (`bl 0x401E4000`) and 0x403852C4 (`b 0x401E5D50`); ten AF mode-mask immediate patches; three small patches; 18 small data spans; the 96-row table (0x43A99DD8, 4,224 B); the event pointer table (0x43A9AE58, 768 B). Re-encoded, address unchanged and bytes generated from the unit entry tables, every one with a stock-preimage assertion: the mode-gate word 0x40F18DDC to the spaf-gate entry; the nine title sites (0x4032DB6C, 0x4032E19C, 0x4032E258, 0x4032E2A0, 0x4032E364, 0x4032E458, 0x4032E4B0, 0x4032E554, 0x4032E618) to the nine spaf-text entries; the twelve code-pointer fields of the page-data span 0x43279498 (5,564 B) to spaf-menu entries; the page-record slot 0x44D54FE8 to the refresh wrapper. The toggle flow (the original toggle function, the save stub, the return point and the effective-type refresh) moved into spaf-menu as one piece, with every call and return closed inside the unit. 0x4032E130 belongs to the shutter-sound unit, and SP never touches it. The two mask literals the overlay wrote (0x40F41208 and 0x40F414F8, value 0xA03D49D04 moved into unit pools), the four carrier words, the orphan code 0x40F41254..0x40F41294 and the toggle flow's mirror patch site 0x40F414DC are no longer written. The identity fields stay written by features.build alone. The full ledger, each edit with its preimage and purpose, is the constant tables of `z8spaf/patcher.py`, pinned by tests.
+
+### Build and verification
+
+```sh
+python patch.py Z_8_0311.bin --version 04.47 --tag n1 --output build/spaf
+```
+
+The version `NN.NN` and the tag (one lowercase letter plus one digit, default p0) are user-chosen; the example uses 04.47 / n1, while the overlay-era reference product used a1, so the two identities name different bytes. Dependencies and every option are in the [feature-group guide](feature-groups.md#english): the build needs capstone, the differential suites also need unicorn. Outputs are `Z_8_<NNNN>.bin`, `manifest.json` and `SHA256SUMS.txt`, with the manifest status `BUILT_AND_LOCALLY_VERIFIED`.
 
 The checks come in three layers:
 
-- Build-time assertions, in process, and any failure fails the build: per-layer preimage assertions (the sole span-preimage exception is the four NFP-hooked bytes at 0x40F3E78C, shape-checked as an unconditional branch into the opengate unit). The core and arena placement regions are zero. The SP window audit requires that every byte outside the declared SP windows equals the six-group base. Only the base writes the identity fields. The hook re-pointing has five assertions. The chain patch site carries stock bytes in the base. Exactly two branches in the whole image point at the chain entry 0x4032E134, and their words equal the SP span bytes and the base bytes respectively. The boot prefix is byte-identical to the official payload except the 8 bytes at 0x80E8, which hold 0x2090000.
-- The independent audit after every build: container roundtrip, an independent full rebuild compared byte for byte, a merged window audit where every byte outside the base windows, the SP windows and the identity fields equals the official payload, identity-field and CRC checks.
+- Build-time assertions, in process, and any failure fails the build: per-edit preimage assertions over the whole ledger, word and span edits pinning their stock bytes, the three big data spans (page data, the 96-row table, the event table) pinning the sha256 of their stock regions, and the unit and slice placements asserting stock-zero windows; a forbidden-region guard in front of every edit, so no sp-af edit may land in the dispatcher or jump-table regions; a store census requiring each unit's data stores to resolve outside its own read-only window, with whitelists like the 0xA03D49D04 family carrying written evidence; the nine spaf-core entries and the arena and dualbox base entries pinned at their offsets; a magic-literal check on spaf-gate; and every page-data code-pointer field naming a registered unit entry, enforced by the cross-region pointer sweep.
+- The independent audit after every build: `verify.py` unpacks on its own and checks the exact input, the declared edits, the untouched bytes, the other modules, the identities and the checksums, detecting sp-af from the chain word 0x4032E134. `verify_contract` adds a set of sp-af contract facts: the dispatcher region equals stock word for word, the sole exemption 0x40F3E78C decoding as an unconditional branch into the opengate unit window; the jump-table region equals stock word for word; 0x4032E130 equals the base shutter-sound branch; 0x4032E134 equals `b 0x401A0040`, with exactly one branch in the whole image pointing at it; the 32 hook words decoding one by one as branches to the nine pinned core entries; the two arena mirror patches targeting 0x401E4000 and 0x401E5D50; the slice region's sha256 equal to its pin; and the gate window carrying the magic 0x3146415A and the MOVZ words of the seeding constants 0x5F0 and 0x6F0.
 - Determinism: two builds of one input give the same bytes.
 
-The four unit suites are local gates: `test_spaf_vendor.py` needs the vendored binaries after prepare and is designed to fail on a bare CI checkout. `python3 -B tests/validate_spaf.py` takes no option and runs the whole chain on the real firmware; it skips without the firmware or the vendor binaries.
+The prebuilt units and the recipe are frozen in the repository. `resources/compiled.json` pins 28 units, the six spaf units each carrying the fingerprint of the six `.S` sources, with the compiler pinned to LLVM 19.1.7. `resources/combinations.json` holds one profile, `z8-c311-groups-v2-1111111` (all seven groups, 1,445 rows). The freeze carried an incremental audit: all 1,358 rows of the old six-group recipe survive unchanged, no row dropped and no row rewritten, and exactly 87 new rows appear, every one an sp-af row: 69 kept byte-identical, 12 re-encoded (the page-data span carrying the twelve re-encoded pointer fields counts as one row) and 6 unit placements.
 
-Known limits, ported as-is: no HUD subject-type icon (upstream failed six attempts); the video-side g6 page is wired but not verified on a real camera; A/B settings-bank switches and factory resets may drop the SP masks (no 0x410162EC bank hook); no default-value seeding, so a fresh gap shows all unchecked until the first toggle; pulling the battery is an unclean shutdown, and the original SP settings-transaction mechanism is preserved and was real-camera verified. Maintenance: future NFP edits touching SP windows fail the SP preimages loudly and need a re-audit; an SP upstream upgrade re-runs the intersection and discard-list audit; the discard list is a constant pinned by tests.
+The local suites number thirteen: `test_spaf_data.py` (the data pins, runnable anywhere), the seven `test_spaf_diff_*.py` differential suites (unicorn), and `test_spaf_compose.py`, `test_spaf_contract.py`, `test_spaf_freeze.py` and `test_spaf_patcher.py`. The last four need the real firmware and the pinned clang 19.1.7 for their full form, and their fixture classes skip without them.
 
-Validation scope, unreleased version on the six-group native base (2026-12-04): `tests/validate_spaf.py` passed the whole chain on the real firmware (full build, independent audit, determinism, four tamper controls, CLI end to end), and the re-pointing values T=0x40951510 and R=0x40951534 match section 4.2.2 of the design document. The product identity is 04.47.a1, its firmware SHA-256 is `24a9326c2912d03e38c3317425964e011e2dadb059b33dc6b95c79fb52739eae`, and module 2 equals the stock length of 81,807,711 bytes. Reference hashes are in the [validation record](validation.md).
+### Default seeding and self-healing
 
-z8-qemu smoke (2026-12-04): one full-system native session ran this 04.47.a1 product. It reached shooting-ready at virtual 12.29 s (photo mode, the original EX in control), all 210 runtime checks passed with zero irq events, the serial frame counters were 821 and 791, and the session ended cleanly through `/stop` on the control port. A script launched and ended the session: no button, no capture and no menu input. The payload has the stock length, so it needs no `feature/experimental-grown-main` branch of z8-qemu. The control sessions and the details are in the [validation record](validation.md).
+The overlay product had two gaps: no default-value fallback for the masks, so a fresh flash or a wiped record showed every row unchecked until the first toggle, and A/B settings-bank switches or factory resets could drop the masks. This version adopts **in-gate seeding** by the user's ruling of 2026-12-05. These are the only two behaviour differences from the overlay product; everything else aims to match it:
 
-z8-qemu interactive verification (2026-12-04): over the web control port, the user operated this 04.47.a1 product by hand and verified the menus. The verdict is a pass, and the user reported no anomaly.
+- On entry the spaf-gate reads [0xA03D49D04]. When it equals the magic 0x3146415A, the gate proceeds. Otherwise it first writes [+4]=0x5F0 (the photo default set) and [+8]=0x6F0 (the video default set), and writes [base]=0x3146415A last. Data before the marker: an interruption leaves at most a missing marker, the next gate entry replays the seeding, and the sequence is idempotent.
+- 0x5F0 and 0x6F0 reproduce the default detection sets of the upstream v36-lite template. After a fresh flash, the first pass through the AF engine gate seeds the masks, the checkbox page shows the default set, and no first toggle is needed.
+- Any scenario that zeroes the record bits (an A/B bank switch, a factory reset) returns to the default ticks at the next AF cycle. Truly keeping the ticks across a bank switch needs the copy routine of the settings-block record bits reverse engineered first; neither repository has it, and this round does not include it.
+- A deliberate all-off selection stays as marker present plus zero masks, and the seeding never overwrites it.
+- The seeding writes settings-block RAM and bypasses the settings transaction; the values reach disk with the next transaction or a clean shutdown. If they are lost, the next cycle replays them.
+- The toggle path's transaction persistence (acquire 0x41014524, record 0x4101438C, push 0x41014200) stays as it was inside the save stub of spaf-menu, so the power-loss behaviour matches the overlay product.
 
-Historical record, the earlier shape (2026-12-03): that product was the five groups plus SP plus the stacked shutter sound. `tests/validate_spaf.py` passed the whole chain on the real firmware (output sha256 7f7ae14d...). A full-system native session booted the grown payload (QEMU MAIN `7d0506d922d6e0a66a86d6a30397db5110061b37c9f5c0d7230907046bae4d5fda7`, 81,856,277 B) with the original EX to shooting-ready at about 16 virtual seconds (ready computed from the final published state row with run_native's own formula: raw 173, scanout 121, switch 1, ui_control 6), with 208 of 208 runtime checks, zero errors and an owned clean shutdown; the serial frame counters were 365 and 358. A control session (90 wall seconds) passed 57 of 57 the same way. Running the grown payload needed the z8-qemu `feature/experimental-grown-main` branch (two commits turning the experimental payload length checks into a range; the pinned sha stays the content gate). Menu-level interactive verification was skipped by user decision (2026-12-03). These conclusions belong to that earlier product only.
+### Known limits
 
-The user ran the on-camera checklist (design doc section 4.4) on 04.47.a1 on 2026-12-04. The verdict is a pass, and the user reported no anomaly. The six items are:
+- No HUD subject-type icon: upstream failed six attempts, and it stays a non-goal.
+- The video-side g6 page: wired upstream, not verified on a real camera.
+- Ticks do not carry across a settings-bank switch: the masks return to the defaults (see the previous section).
+- Pulling the battery is an unclean shutdown: the settings-transaction mechanism is preserved, the same state as the overlay product, and a clean shutdown and restart is unaffected.
+- No automatic channel for upstream SP upgrades: each upstream improvement needs a manual port, and the differential oracles pin the v36-lite semantics.
 
-- The presence of the menu item, as a new page after a16 of photo A
-- The immediate refresh after a toggle
-- The coexistence of the subject-detection frame and the stock AF frame in single-point AF
-- The persistence of the toggles across a clean shutdown and a restart
-- The regression of the six feature groups, with the opengate snapshot normalisation checked on its own
-- The regression of C1, dynamic-area AF and auto-area AF
+### Maintenance rules
 
-This record gives the verdict that the user reported. The item-level steps and observations are not recorded. The tool never writes a card or operates a camera; see `NOTICE.md` for the experimental-firmware risks.
+- A change to the carried bytes must update the pins of `tests/test_spaf_data.py` and the SP_DATA table of `tools/check_repository.py` together; the comments at both places say so.
+- The forbidden regions (the dispatcher 0x40F3911C..0x40F433EC and the jump table 0x44EC94B0..0x44ECBFF0) are contract facts, and any edit landing in either region fails the independent audit. Do not change the Q3 hook 0x40F3E78C to make an assertion pass: that would cut opengate's snapshot normalisation.
+- The seeding constants (the magic 0x3146415A and the defaults 0x5F0, 0x6F0) are contract facts. Changing them means changing the ledger of `z8spaf/patcher.py` and the gate source first, then the contract.
+- An upstream SP upgrade reruns the whole route, data kept, code rewritten, entries in place: extract the data files and the differential oracles from the new snapshot first, then re-pin the tests against the new bytes.
+
+### Validation scope
+
+**Unreleased, the native seven groups (frozen 2026-12-05).** The offline evidence is green at three layers:
+
+- Unit differentials (unicorn, against the original v36-lite bytes): `spaf-dualbox` and the `spaf-arena` shim are byte-identical to their oracles; `spaf-core` is byte-identical to its oracle except the two adrp words at +0xD0 and +0xDC, replaced by movz encodings that compute the same register values (the assembly chain relocates branches only and refuses the page relocation adrp needs); `spaf-text` matches the nine original islands instruction for instruction, with only the branch immediates changed by the new address, and the differential run is the proof; `spaf-gate` is the original 65 engine-gate instructions plus the 10-instruction seeding prefix; `spaf-menu` (the toggle flow and the page machinery rewritten as one unit) does not aim at byte identity, and the differential scenarios prove equivalence field by field over registers, calls, stores, exits and branch targets. The differentials total 57 tests (lab 5, dualbox 5, text 5, gate 8, shim 4, menu_toggle 5, menu_page 7, core 18).
+- Contract and freeze: `test_spaf_contract.py` 17, `test_spaf_compose.py` 19, `test_spaf_freeze.py` 9, `test_spaf_patcher.py` 37 and `test_spaf_data.py` 2 all pass; `check_repository.py --all` reports 0 findings over 350 indexed files.
+- Full chain: `tests/validate_combinations.py` passes on the real firmware with the profile `z8-c311-groups-v2-1111111`.
+
+Three items are pending: the z8-qemu smoke and the menu-level interactive verification of the native product; the full offline battery rerun on the seven-group product and the record of its reference hash; and the eight-item on-camera checklist. The comparison target is the overlay product 04.47.a1, same camera and same scenes.
+
+The on-camera checklist (design document section 4.9, eight items):
+
+1. The menu item is present, as a new page after a16 of photo A
+2. The immediate refresh after a toggle
+3. The coexistence of the subject-detection frame and the stock AF frame in single-point AF
+4. The persistence of the toggles across a clean shutdown and a restart
+5. The regression of the six feature groups, with the opengate snapshot normalisation checked on its own
+6. The regression of C1, dynamic-area AF and auto-area AF
+7. The default seeding state: on a fresh flash with nothing ticked, the frames follow the default set
+8. The self-heal after a bank switch: after switching banks, the next AF cycle returns the default ticks
+
+The first six rerun the six-item checklist the overlay product passed on the real camera, and the last two verify this version's new behaviour. The runs and verdicts are recorded in the [validation record](validation.md).
+
+**Historical baseline, the overlay product (2026-12-04).** The overlay product 04.47.a1 (package SHA-256 `24a9326c2912d03e38c3317425964e011e2dadb059b33dc6b95c79fb52739eae`) is the real-camera-verified semantic baseline: the six-item checklist, the z8-qemu smoke (210 runtime checks) and the user's interactive verification all passed on 2026-12-04, recorded in the [validation record](validation.md). This version aims at the same behaviour, except the two ruled deviations (default seeding and self-healing after a wipe). The earlier shape, five groups plus SP plus the stacked shutter sound (2026-12-03), is also in the [validation record](validation.md). The tool never writes a card or operates a camera; see `NOTICE.md` for the experimental-firmware risks.

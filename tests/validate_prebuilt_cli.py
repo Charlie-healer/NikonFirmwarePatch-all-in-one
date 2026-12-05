@@ -27,8 +27,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stock', type=Path, required=True)
     parser.add_argument('--report', type=Path, required=True)
-    # The defaults are the reference build of the six-group product, 04.47.p0 in repository
-    # prebuilt mode (docs/validation.md). A refreeze that changes the firmware bytes updates them.
+    # The defaults are the published reference of the six-group product, 04.47.p0 in
+    # repository prebuilt mode (docs/validation.md): the fork released nothing since,
+    # so that artifact stays the reference baseline. The tree itself now builds the
+    # seven-group native product (the sp-af group joined FEATURES), so a run against
+    # the default --all-sha256 fails until the defaults follow the released seven-group
+    # reference. A refreeze that changes the firmware bytes updates them, and the
+    # release decision after the real-camera verification is the point to do it.
     parser.add_argument('--all-version', default='04.47', help='Full-selection firmware identity to reproduce; default 04.47')
     parser.add_argument('--all-sha256',
                         default='5988daa7e50d626d2c48eb6400c3cc11ba7973073678b7d7918fbbfedd969ad5',
@@ -57,14 +62,14 @@ def main():
 
     try:
         with tempfile.TemporaryDirectory(prefix='nikon-prebuilt-cli-') as directory:
-            # The six groups are the one selection. patch.py takes no --features; verify.py
+            # The seven groups are the one selection. patch.py takes no --features; verify.py
             # detects the groups on its own.
             features, label, version = list(FEATURES), 'all', args.all_version
             check = json.loads(run(ROOT / 'patch.py', stock, '--check'))
             if check['status'] != 'COMPATIBLE':
                 raise ValueError('Input compatibility check failed')
             if check['features'] != features:
-                raise ValueError('Compatibility check did not name the six feature groups')
+                raise ValueError('Compatibility check did not name the seven feature groups')
             output = Path(directory) / label
             run(ROOT / 'patch.py', stock, '--version', version, '--tag', 'p0', '--output', output)
             firmware = output / ('Z_8_' + version.replace('.', '') + '.bin')

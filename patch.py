@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build the six experimental Nikon Z8 feature groups, as one product, from a user-supplied update package.
+"""Build the seven experimental Nikon Z8 feature groups, as one product, from a user-supplied update package.
 
-The build takes no choice of groups: it always carries all six."""
+The build takes no choice of groups: it always carries all seven."""
 import argparse
 import json
 import os
@@ -61,7 +61,7 @@ def main():
         ap.error('Building requires --version and --output; use --check for read-only inspection')
     if a.check and (a.output or a.version or a.tag != 'p0' or a.keep or a.compiler or a.code_source != 'prebuilt'):
         ap.error('--check cannot be combined with output options')
-    # The six groups are the one product. The command line carries no selection.
+    # The seven groups are the one product. The command line carries no selection.
     selected = list(FEATURES)
     require(a.firmware.is_file(), 'Input must be a regular firmware file')
     require(a.firmware.stat().st_size == PACKAGE_BYTES, 'Unsupported firmware length')
@@ -116,7 +116,7 @@ def main():
                                  if p.is_file() and p.suffix in ('.py','.c','.h','.inc','.S','.json','.png')
                                  and not any(x in p.relative_to(Path(__file__).resolve().parent).parts for x in ('.git','build','local_data','.venv','venv','__pycache__'))},
                   independent_verification=independent,
-                  scope='The six feature groups plus their declared shared resources, identity and checksums only; this build requires camera testing')
+                  scope='The seven feature groups plus their declared shared resources, identity and checksums only; this build requires camera testing')
     if 'raw-precapture' in selected:
         report['capture_control'] = dict(control='camera-menu', configuration_required=False,
                                         history_ceiling=30, c15=True, c30=True,
