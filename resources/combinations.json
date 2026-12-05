@@ -2,15 +2,16 @@
   "schema": 2,
   "scope": "Pinned feature-byte recipes; independent validation and camera coverage are documented separately.",
   "profiles": {
-    "video-recording+log-colour+still-photo-tools+raw-precapture+video-orientation+custom-shutter-sound": {
-      "id": "z8-c311-groups-v2-111111",
+    "video-recording+log-colour+still-photo-tools+raw-precapture+video-orientation+custom-shutter-sound+sp-af": {
+      "id": "z8-c311-groups-v2-1111111",
       "features": [
         "video-recording",
         "log-colour",
         "still-photo-tools",
         "raw-precapture",
         "video-orientation",
-        "custom-shutter-sound"
+        "custom-shutter-sound",
+        "sp-af"
       ],
       "patches": [
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
@@ -97,7 +98,13 @@
         1296, 1297, 1298, 1299, 1300, 1301, 1302, 1303, 1304, 1305, 1306, 1307, 1308, 1309, 1310, 1311,
         1312, 1313, 1314, 1315, 1316, 1317, 1318, 1319, 1320, 1321, 1322, 1323, 1324, 1325, 1326, 1327,
         1328, 1329, 1330, 1331, 1332, 1333, 1334, 1335, 1336, 1337, 1338, 1339, 1340, 1341, 1342, 1343,
-        1344, 1345, 1346, 1347, 1348, 1349, 1350, 1351, 1352, 1353, 1354, 1355, 1356, 1357
+        1344, 1345, 1346, 1347, 1348, 1349, 1350, 1351, 1352, 1353, 1354, 1355, 1356, 1357, 1358, 1359,
+        1360, 1361, 1362, 1363, 1364, 1365, 1366, 1367, 1368, 1369, 1370, 1371, 1372, 1373, 1374, 1375,
+        1376, 1377, 1378, 1379, 1380, 1381, 1382, 1383, 1384, 1385, 1386, 1387, 1388, 1389, 1390, 1391,
+        1392, 1393, 1394, 1395, 1396, 1397, 1398, 1399, 1400, 1401, 1402, 1403, 1404, 1405, 1406, 1407,
+        1408, 1409, 1410, 1411, 1412, 1413, 1414, 1415, 1416, 1417, 1418, 1419, 1420, 1421, 1422, 1423,
+        1424, 1425, 1426, 1427, 1428, 1429, 1430, 1431, 1432, 1433, 1434, 1435, 1436, 1437, 1438, 1439,
+        1440, 1441, 1442, 1443, 1444
       ]
     }
   },
@@ -108,6 +115,55 @@
       "purpose": "custom-shutter-sound: native startup private BSS 0x208e000 -> 0x2090000, 8192 bytes for the unit state",
       "old_sha256": "e8378f1675bf418eeb982abfab5cf75ecf4050815a93bc9f02f016fc44f51572",
       "new_sha256": "b0e10af4ba86f22ece2f361aaa04af728f323eaf32b0e5b4464cd3724818a6d2"
+    },
+    {
+      "offset": "0x40000",
+      "bytes": 1552,
+      "purpose": "sp-af: spaf-core unit: the menu observer core, nine pinned entries",
+      "old_sha256": "07cb830e7cb76dc7d43b0fc8bc389e8225057335ffe80dda35b8c38e4b24f2c1",
+      "new_sha256": "9d2048e339d1e45353aca12f7d05363a8b4f9a0b3e8d3898ebd9408d01b112e3"
+    },
+    {
+      "offset": "0x48000",
+      "bytes": 184,
+      "purpose": "sp-af: spaf-text unit: the nine title-lookup trampolines",
+      "old_sha256": "d81bfb50e59a9abbe66f6ae0c6b45c7b9c0bc6eead2cf982118ac4d62b6ffeda",
+      "new_sha256": "9e186302bd594e3ea1e0b218d0660ed4cb19d2e03e1164510d220c6dfa9f72c7"
+    },
+    {
+      "offset": "0x4a000",
+      "bytes": 936,
+      "purpose": "sp-af: spaf-menu unit: page handlers, fill, toggle/save/refresh flow",
+      "old_sha256": "4db2fd521b198ad08a6602141c428d23a3bf232e85fd7de8418439e89d7b3d04",
+      "new_sha256": "1f251293bb64c2426619f5eb030fd3dc16331435435b7c73b2211d4b8042af63"
+    },
+    {
+      "offset": "0x52000",
+      "bytes": 316,
+      "purpose": "sp-af: spaf-gate unit: the AF engine gate with in-gate mask seeding",
+      "old_sha256": "7802c95d2f1ade746d97350a18ddbfdb9f5bee2803436917a3cf3d6a685a3a67",
+      "new_sha256": "b7988ba22da4542d26dd92abf71652805c86923f49d73a38961141e703865479"
+    },
+    {
+      "offset": "0x84000",
+      "bytes": 924,
+      "purpose": "sp-af: spaf-arena unit: the producer shim",
+      "old_sha256": "ce7c16adff608d624a412164fdc692305fb461f4b14f9167e6efa78dbbad12ba",
+      "new_sha256": "a41659160ebfe60c205c288981cc1c785c99e3cfed1c73f103dffd424adaa824"
+    },
+    {
+      "offset": "0x84500",
+      "bytes": 6224,
+      "purpose": "sp-af: Z9 5.30 producer slice: 6,224 B of carried bytes (z9-slice.bin)",
+      "old_sha256": "7ca2ae4f419a78538eb2bba02ccfb3ac409c604d88a9f731efa3fcc135ce1962",
+      "new_sha256": "a03999b3c6b309d36040c12f1d2027437454c665b2b365b4da005054ec1bbd58"
+    },
+    {
+      "offset": "0x85d50",
+      "bytes": 96,
+      "purpose": "sp-af: spaf-dualbox unit: the dual-box stub",
+      "old_sha256": "2ea9ab9198d1638007400cd2c3bef1cc745b864b76011a0e1bc52180ac6452d4",
+      "new_sha256": "12bcf7a6580301b2cd0c2a7910a7b0c862e2b0cf4591e28ee864ae50fd2f2a14"
     },
     {
       "offset": "0x16e18c",
@@ -152,6 +208,139 @@
       "new_sha256": "a7f87334590c959979c8c1b9e2ec5bc5dcad0d969c4a8595dc5a9966a5ac675c"
     },
     {
+      "offset": "0x18de28",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_enter",
+      "old_sha256": "f7b68e30f223a09310bed82a149a2ca0be916b0a3602dd5de482d9e782d182e6",
+      "new_sha256": "5ff1b7f8dcacf8969726f93236d3c5b08d4bd12a6065d221a23b86d642a329d1"
+    },
+    {
+      "offset": "0x18de44",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_leave",
+      "old_sha256": "facdd5a14b55edb69c44409b6d687dfdf17b1b27818b62dfc531e4a689f652d8",
+      "new_sha256": "cd54924ad03cb54d66c76c8f137068345a52b6b426283aa60c02da6e251fe363"
+    },
+    {
+      "offset": "0x18e174",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_enter",
+      "old_sha256": "090008496721f92fac0a12b5037d71ac8c1af4a677173702a8304aeb84408f28",
+      "new_sha256": "68210a46877aff07d27762dd687e08ce51d9d4d44d06c0f5942f2ded1c182644"
+    },
+    {
+      "offset": "0x18e190",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_leave",
+      "old_sha256": "a8f6ec4c3669652a874a194b330c535e5bf64282429e9ba1d7f7a11f1837116a",
+      "new_sha256": "32573801237d33ce62b71bd83e2b497e81db21411024ab260fb1c1ac48ed178b"
+    },
+    {
+      "offset": "0x18e28c",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_enter",
+      "old_sha256": "29ce9ec550985fc1b4ca2e7201db20398dfad755e56d504e36b29c965bb5cc60",
+      "new_sha256": "7d8cc62e78bc3b8bb5510c9c5b335fa6ee5d0e4fdc2def5a03626cf02c9926a4"
+    },
+    {
+      "offset": "0x18e2a8",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_leave",
+      "old_sha256": "745184dee95914408e94596f66f16f5298d05049a1e5d4824d8bc56884778323",
+      "new_sha256": "6116563c5048585e24dbe9e6df6f6ff14f26ab37539e81f35735432b630965a2"
+    },
+    {
+      "offset": "0x18eb38",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_line_metrics",
+      "old_sha256": "9574f7285fd96df12f002de94eac8315a5018252a65a6b8cab24fabedba9bb82",
+      "new_sha256": "bed3d294e14b32e89333e0e844252fe57aeff9acec5f99e6670083c1ad964eca"
+    },
+    {
+      "offset": "0x18f13c",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_enter",
+      "old_sha256": "f00ac1ffc2ed9e9d0df068abab6b253dd7e77c4368e56c8fe8033c9e06b81091",
+      "new_sha256": "7d6cd47c06b2ae4deaa50fa80bf7a98ea2b2bccf9dcee3cafdb242dff9ff624b"
+    },
+    {
+      "offset": "0x18f158",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_leave",
+      "old_sha256": "97ccd01b44236462775456cc0d6d7cc012a2072ef372179edc47d5f9a19ea146",
+      "new_sha256": "99eed6c88e5ac17fa1ab9eb53da4e284dd6b7d2677d4e759f3027bd6bfbc91e1"
+    },
+    {
+      "offset": "0x18f284",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_enter",
+      "old_sha256": "eff7d1494006c2996ebbc16c0dae2010b4b2432b515dbdbfb3533dc3a47ac662",
+      "new_sha256": "711ad5d61810faf30738869cf80d05e3ef0105bb597c0c69322135af989c44b6"
+    },
+    {
+      "offset": "0x18f2a0",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_leave",
+      "old_sha256": "f75fe5c020d87bf809cf39cbdfc1e76532e4bef17e1fea52bf6ae7dc37037aaf",
+      "new_sha256": "b0e98dd032b07e4aae22eb01c4a84a79be00804c3a3aa84ff1007170287776a4"
+    },
+    {
+      "offset": "0x18f3e0",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_enter",
+      "old_sha256": "45b60595da0b880b524cf3d525374a08ede7160897af5e3f82f0f4099432abe8",
+      "new_sha256": "18ca57521a8bf67abc2137640ea7b2ae27b0f37add275e6c32d0910d170c84e3"
+    },
+    {
+      "offset": "0x18f3fc",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_leave",
+      "old_sha256": "50bfbe2f60ff671bf9bc0452aaaa41fd3c9ed7f712ec628eca2b2d7bb36249ac",
+      "new_sha256": "06697082dfbb0e95748aaa5dc472b5bbac26fe48dd1faac5152e402b954c3a2b"
+    },
+    {
+      "offset": "0x18f598",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_enter",
+      "old_sha256": "646e990d570e16a321b51c4e2a040fc0e0ac1eefe0027409095d2e20730b25d2",
+      "new_sha256": "085cdd3c67999da00bd94b4088bcff8dc59b28db95303d2c045ac3b60aa6ad4b"
+    },
+    {
+      "offset": "0x18f5b4",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_leave",
+      "old_sha256": "96e828dd2962668b1871766bdb1590634c438f15d1e9eacfaf63b8d1d8f26d1f",
+      "new_sha256": "42b7044715595045bdfe01c980e86eb58d6cf985d52c97a9ae1ededcd1ac02fd"
+    },
+    {
+      "offset": "0x18f7e4",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_enter",
+      "old_sha256": "11302f747afd4d66149eb973cd34853dd0db44843bc3baab4d47b9e030f6822f",
+      "new_sha256": "447baa20f0f40cce62bf8afde99b6f0b44e098ec3ed95d9dbaa4d35f91aefbc8"
+    },
+    {
+      "offset": "0x18f800",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_leave",
+      "old_sha256": "9bda30b18ae85e04c7b548c76a24d52012a3d3147b8bf61100f9b20b7a435090",
+      "new_sha256": "56a6d9c12c53c561123cd47ae21f5150e16c3eab2c1e12b3226bb334ecb8a298"
+    },
+    {
+      "offset": "0x18f8a0",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_enter",
+      "old_sha256": "f44a380b9019bf8d42392113fe4ce2e1b1d10000377c54c28e5f0a0b98d01a41",
+      "new_sha256": "d7fc4c2d8b8e6e3203b5c182667552de445a999118d9f7cc4a5f11cecd7c245e"
+    },
+    {
+      "offset": "0x18f8bc",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_font_leave",
+      "old_sha256": "48c7db7fccc2a3e8041366d65f0dd72eefd80555256d1e9d81095fb3e94d4e26",
+      "new_sha256": "8c4287b83ec6943420d7e04b8e2b1f5caf253c6dd89fdb93063c4f5928e73af4"
+    },
+    {
       "offset": "0x193360",
       "bytes": 4,
       "purpose": "h265: H.265 bitrate selector",
@@ -187,6 +376,13 @@
       "new_sha256": "d56209065f3cd7e835eb23b3e306e64717042af3ea618d24e2a54fdcb0fd8ea9"
     },
     {
+      "offset": "0x1cdb6c",
+      "bytes": 4,
+      "purpose": "sp-af: title-lookup trampoline 1: the site branch word moves to spaf_tramp_1",
+      "old_sha256": "32f18b81294c56ff634fa2167f23119ff6c4e2565198cc57be135aa03b84271d",
+      "new_sha256": "df6aa5e9dea54c07918a68683de958fee64204a1aeeaec30ffb0ceb5f80b9124"
+    },
+    {
       "offset": "0x1cdc64",
       "bytes": 4,
       "purpose": "photo-areas: icon accessor 0x4032dc64: mov x9, #0xcd58 -> b 0x40b84000 (A12 numbers 0x7110+)",
@@ -220,6 +416,76 @@
       "purpose": "custom-shutter-sound text resolver, picker labels only: b mark2_discovery_label; the unit replays the stock instruction",
       "old_sha256": "3c4b77b3366a974e35efe5c782f532c62654dc748eb22ad134c5a5a43537ad17",
       "new_sha256": "8314788c892c28121f45dab44989881de29a3938b27c80355381a71e06faafcd"
+    },
+    {
+      "offset": "0x1ce134",
+      "bytes": 4,
+      "purpose": "sp-af: chain entry: the word after the shutter-sound label hook becomes b 0x401a0040",
+      "old_sha256": "a6b29a1ffed54a7cfcfcdadf6625dbf863f1e59d7e55bf19f659627f96d43746",
+      "new_sha256": "3a7dbfa8be59a3661844ce3191566facd4e954ff56062d34a110edf6129751ec"
+    },
+    {
+      "offset": "0x1ce19c",
+      "bytes": 4,
+      "purpose": "sp-af: title-lookup trampoline 2: the site branch word moves to spaf_tramp_2",
+      "old_sha256": "a6b29a1ffed54a7cfcfcdadf6625dbf863f1e59d7e55bf19f659627f96d43746",
+      "new_sha256": "5bfa68fb1dc1a250691466730f423d1ade031e3dcbfffeca85a138fd01eea7e2"
+    },
+    {
+      "offset": "0x1ce258",
+      "bytes": 4,
+      "purpose": "sp-af: title-lookup trampoline 3: the site branch word moves to spaf_tramp_3",
+      "old_sha256": "a6b29a1ffed54a7cfcfcdadf6625dbf863f1e59d7e55bf19f659627f96d43746",
+      "new_sha256": "737bbbc8639c4a67ac527388b6f311f9d8ebc679577ba7dbdd1a470e6dd02d06"
+    },
+    {
+      "offset": "0x1ce2a0",
+      "bytes": 4,
+      "purpose": "sp-af: title-lookup trampoline 4: the site branch word moves to spaf_tramp_4",
+      "old_sha256": "a6b29a1ffed54a7cfcfcdadf6625dbf863f1e59d7e55bf19f659627f96d43746",
+      "new_sha256": "063aa407499bbf3ca343976080dc410272ba89d20103f9f13e7f65d82fd75112"
+    },
+    {
+      "offset": "0x1ce364",
+      "bytes": 4,
+      "purpose": "sp-af: title-lookup trampoline 5: the site branch word moves to spaf_tramp_5",
+      "old_sha256": "a6b29a1ffed54a7cfcfcdadf6625dbf863f1e59d7e55bf19f659627f96d43746",
+      "new_sha256": "6aa6fa80f97074d6a8b16dee2432a4e1aafd5c6be8f1f40f7d6269fa7767409f"
+    },
+    {
+      "offset": "0x1ce458",
+      "bytes": 4,
+      "purpose": "sp-af: title-lookup trampoline 6: the site branch word moves to spaf_tramp_6",
+      "old_sha256": "a6b29a1ffed54a7cfcfcdadf6625dbf863f1e59d7e55bf19f659627f96d43746",
+      "new_sha256": "bb18763dfbef8964c5fad856c78affc76f2451edaefa3d4b878c53e39d8b001b"
+    },
+    {
+      "offset": "0x1ce4b0",
+      "bytes": 4,
+      "purpose": "sp-af: title-lookup trampoline 7: the site branch word moves to spaf_tramp_7",
+      "old_sha256": "a6b29a1ffed54a7cfcfcdadf6625dbf863f1e59d7e55bf19f659627f96d43746",
+      "new_sha256": "9c5b8796409af01da5de0160ffff1c447be96e1f022c5f34bc5c2929c9c5f6dc"
+    },
+    {
+      "offset": "0x1ce554",
+      "bytes": 4,
+      "purpose": "sp-af: title-lookup trampoline 8: the site branch word moves to spaf_tramp_8",
+      "old_sha256": "a6b29a1ffed54a7cfcfcdadf6625dbf863f1e59d7e55bf19f659627f96d43746",
+      "new_sha256": "999beb6b4607d0fc6e1740b85fee544b1588684f595e8abcabccdc400daf0cc5"
+    },
+    {
+      "offset": "0x1ce618",
+      "bytes": 4,
+      "purpose": "sp-af: title-lookup trampoline 9: the site branch word moves to spaf_tramp_9",
+      "old_sha256": "a6b29a1ffed54a7cfcfcdadf6625dbf863f1e59d7e55bf19f659627f96d43746",
+      "new_sha256": "650f43e2105d37b075f4e022211e5a32387bd0db4798a7cc75e6e9feb2742daf"
+    },
+    {
+      "offset": "0x2252c4",
+      "bytes": 4,
+      "purpose": "sp-af: dual-box stub entry: b 0x401e5d50 (the spaf-dualbox base)",
+      "old_sha256": "ea162ab7600badd6e4a1d69d36688ee5fd67f0e52bc84aba76e6bcef1f064575",
+      "new_sha256": "29f07a0b7c8ca32e1dae8c3ecbda510c2a16e7d9f37cce847f92f4978b03b3d9"
     },
     {
       "offset": "0x226ba4",
@@ -285,11 +551,25 @@
       "new_sha256": "1ae437a7e96aa02045b76bd37ec62cb8ac2e48c3f00826c6e82e24f297e24bd8"
     },
     {
+      "offset": "0x24f53c",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes b  spaf_menu_navigate",
+      "old_sha256": "3607b1ff71d2d015177338751bd11cae2cc8da5aae8f4131681b4216900d9717",
+      "new_sha256": "2a664aea18f13aa0b6f8b71dc6666f26f9871d005d2385b62f4d382267f3b0e7"
+    },
+    {
       "offset": "0x27950c",
       "bytes": 4,
       "purpose": "sdr-heif: control builder event-key lookup (bl 0x403EB6A8) -> bl f7_key: string 3140 -> key 7CBh",
       "old_sha256": "b36229718c8a9a35b700b641e138a760fbaeaa5498577f44a16edd92726acdc1",
       "new_sha256": "ff4edb47dcefaad143c648e3d0694a9be84a6d3bb1486e0b5c1fa21fd7046852"
+    },
+    {
+      "offset": "0x27b694",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes b  spaf_menu_page",
+      "old_sha256": "af6aad34d0bec53ebd93d7c77cafed945f3a97f169f422b49318a49852b9dae3",
+      "new_sha256": "fe495c808ff55dd4b2bfd036229993711bbefecb39de775606164a4d216100d0"
     },
     {
       "offset": "0x28b934",
@@ -346,6 +626,34 @@
       "purpose": "log: icon table address (403EE56C, 4032DC34 stores it) -> L1 copy",
       "old_sha256": "ec615e83618976887d565cf07093f09e3647148195a30d29fb638f85309f449a",
       "new_sha256": "a82e25482b00211eb758323bf0b9f21efdbb6e651e70517ef5dffc1a9e2172fb"
+    },
+    {
+      "offset": "0x29e284",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_ui_wait",
+      "old_sha256": "d0872f2bc0f121e59e3dd82301d5b48c8a3e73bc40baeb4d26ea5b6ecef262ee",
+      "new_sha256": "e5912d832742b6c9401a032773204490c852402603c9f04faa96f036770a9fb8"
+    },
+    {
+      "offset": "0x29e2dc",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_ui_poll",
+      "old_sha256": "1cc7084d24a09034f68775ff7b268ac6787d254215817f87bdc8e85ef2070797",
+      "new_sha256": "a18b3112b839eca047710e79c086d3b9e4f4206604d67c57e33ff5681e2c8cb2"
+    },
+    {
+      "offset": "0x2a1264",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_ui_wait",
+      "old_sha256": "4e01a37474183ee1d8c1f86240524e47804c545aed5dd848618ddd1f273345d4",
+      "new_sha256": "5c41607672b854144f94fbf82295a19a8641c83744fddf94cbce09bf14721824"
+    },
+    {
+      "offset": "0x2a12b0",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_ui_poll",
+      "old_sha256": "2dd96baa9c8cf29d82ae668a734fbf22aee92398059e174a36fb89ae89185e8f",
+      "new_sha256": "d3f49b33bb877d10d5ab3c13e0144b88665b6b05ab15e19e3e3247bf02c2a432"
     },
     {
       "offset": "0x2b3504",
@@ -430,6 +738,13 @@
       "purpose": "opengate-nraw: lv_icon_hook",
       "old_sha256": "3e53f5d5e0b82d306556b764b5bb78f6a7f373788603f3bdf5c708e041976c08",
       "new_sha256": "2953c2671860c4550208da6eb51728707b8e985723e0f5b58f953ceb195defb2"
+    },
+    {
+      "offset": "0x2cc044",
+      "bytes": 4,
+      "purpose": "sp-af: AF mode-mask immediate (vendored mask_4042C044)",
+      "old_sha256": "06f69404316aab2f01d46feb87378c5fd7a866ea690c7ea19e0025e21f34b977",
+      "new_sha256": "6da4d03f3be7755e97e2525a3c1dea9f642aea712a74cd73b8add3cc61699bd4"
     },
     {
       "offset": "0x2dbed4",
@@ -1265,6 +1580,76 @@
       "new_sha256": "7c92a26b624b643bd0ddb7754043be428c3309e1d730acb4c29f4317b99c41d8"
     },
     {
+      "offset": "0x3a7274",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_ui_wait",
+      "old_sha256": "ff387779e2fac2daa4d40f4087a37e0d513c0e2b30370d4110d393e839475456",
+      "new_sha256": "90bfe6b7470717dc1218429d19623b6600aae3980da3b45dea9239ec9a2c9760"
+    },
+    {
+      "offset": "0x3a72b8",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_ui_poll",
+      "old_sha256": "f6c6eb03fa77ff335d32931482a52a2ecf3ed465867289e251c1667178ea5f51",
+      "new_sha256": "ce8542109b46a27e6216d441e702f0e81503bfa428fb40f7363d6fe8132b2cdf"
+    },
+    {
+      "offset": "0x3b852c",
+      "bytes": 4,
+      "purpose": "sp-af: custom entry: skip obsolete hide33a5 block",
+      "old_sha256": "5450a79c52b7f244cb1d2184e76d66da47cc66f0edc2e885cef3be964b695bd0",
+      "new_sha256": "00a0151d51c8b96581ea4d43d1f8ebed2a572d298fc9cf298b6b6b90a35b38e0"
+    },
+    {
+      "offset": "0x3b85d8",
+      "bytes": 4,
+      "purpose": "sp-af: custom entry: skip obsolete hide31f3 block",
+      "old_sha256": "db13f7aa0f7e3c8d0aecdcf53174abb52c97e8a3a88f71863f1372ba14d25d39",
+      "new_sha256": "6b8012b29c7a5540b6c8168c5f55e4ed73e2b04cd55826b48d914abcdf7a40ff"
+    },
+    {
+      "offset": "0x3b87a4",
+      "bytes": 4,
+      "purpose": "sp-af: custom group table pointer lane 0",
+      "old_sha256": "497f7d39c8a86cab6687f5a7699dee74cd6adc405db0276089b0c6808edbf62d",
+      "new_sha256": "32e046401516ac30d8ca3ffb96710aa13dfaba801d9deee9aa2a1751cf7f249c"
+    },
+    {
+      "offset": "0x3b87ac",
+      "bytes": 4,
+      "purpose": "sp-af: custom group table pointer lane 1",
+      "old_sha256": "92efb62c8c0bec40bde48684bc3fe613d50cad60812fc6ed9924ed25e152f6b6",
+      "new_sha256": "be61e1a03af4122a9057678c4f508e876bef6c2f5f2c26c7322bd52f9aa863cf"
+    },
+    {
+      "offset": "0x3b87b0",
+      "bytes": 4,
+      "purpose": "sp-af: custom group table pointer lane 2",
+      "old_sha256": "148f976d4c14a167352abe225f7af1eef81fc1ef92806d43308bc2a904239e84",
+      "new_sha256": "148f976d4c14a167352abe225f7af1eef81fc1ef92806d43308bc2a904239e84"
+    },
+    {
+      "offset": "0x3b87bc",
+      "bytes": 4,
+      "purpose": "sp-af: custom group table pointer lane 3",
+      "old_sha256": "f6d2f7d426567079cdadb6eaafaf0532f7ad0b755764cdc2a88a26d9c79c7710",
+      "new_sha256": "f6d2f7d426567079cdadb6eaafaf0532f7ad0b755764cdc2a88a26d9c79c7710"
+    },
+    {
+      "offset": "0x3b87c4",
+      "bytes": 4,
+      "purpose": "sp-af: custom group lookup count95->96",
+      "old_sha256": "faacc1a52ae1039b0da77dc2f27e42727f9a9392fc7d16624fb51953779c149f",
+      "new_sha256": "1de5067ca890f96f2ad4e277b506a9aca9666e5aa255ba14399577f92455d7be"
+    },
+    {
+      "offset": "0x3bab04",
+      "bytes": 4,
+      "purpose": "sp-af: custom refresh: skip obsolete hidden33a5 old-value/number block",
+      "old_sha256": "5450a79c52b7f244cb1d2184e76d66da47cc66f0edc2e885cef3be964b695bd0",
+      "new_sha256": "f7d77c20be6714333787875be6bf84861b47a24644f94b5e8e0eeb9c6dd8e613"
+    },
+    {
       "offset": "0x3cb018",
       "bytes": 4,
       "purpose": "photo-areas: quick crop controls",
@@ -1277,6 +1662,34 @@
       "purpose": "photo-areas: quick crop controls",
       "old_sha256": "820d948f38c382360795c218d0701944c4cf81f59d76fb2a17e8f60173dc9df6",
       "new_sha256": "c1e86e8845ab9e9ab34cdc9c597923801aa6b21b4aa705f2a1f67857f088f493"
+    },
+    {
+      "offset": "0x3cee60",
+      "bytes": 16,
+      "purpose": "sp-af: custom metadata lookup table pointer",
+      "old_sha256": "f44e385200b2a6c4b4591f285d6c8fc9f32e3313a95732651f7ee05e7beb4a04",
+      "new_sha256": "88463c10866f6e5f44c4a80560c2648f0b9bbfab9b694ae3bea1194d6ab0c13f"
+    },
+    {
+      "offset": "0x3cee9c",
+      "bytes": 4,
+      "purpose": "sp-af: custom metadata final index94->95",
+      "old_sha256": "76241a47ae696b74e31da9f9d7467ab907e6df3b9e37e6a2a61390d5e49ad5c5",
+      "new_sha256": "45313c57fe09c3747cc441425a9449160ae27875add51a2f785b495bf1e2b47b"
+    },
+    {
+      "offset": "0x3ceeac",
+      "bytes": 16,
+      "purpose": "sp-af: custom group-id lookup table pointer",
+      "old_sha256": "cb88a05efd6d0f3b830a39f92dda4251c4f6a9db09b0cd66ad1c30f937ad51bb",
+      "new_sha256": "6ce356e42d6bd401073c1708cbd774fde0b7b2059c0738941351712df7dba706"
+    },
+    {
+      "offset": "0x3ceee4",
+      "bytes": 4,
+      "purpose": "sp-af: custom group-id final index94->95",
+      "old_sha256": "f9e694adcd48897288229333baddacc945bb79011b95e6889617785ff2b88396",
+      "new_sha256": "77612030f6a8d8cea2e42dc972d96d6bc3c33dc8de763c1189901530071e2778"
     },
     {
       "offset": "0x3e180c",
@@ -1802,6 +2215,34 @@
       "purpose": "sdr-heif: help 9DFh -> A0Ah \"H.265 10-bit\"",
       "old_sha256": "24d60b4839f018edb840a17c8a822b253d32f423f0fd00c1862c5e81f1eb1fd8",
       "new_sha256": "c3217f3b7884c9b0a520701449bfafd62e9bed71fd9ca2770e71f0344b8280e6"
+    },
+    {
+      "offset": "0x4b6888",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_ui_wait",
+      "old_sha256": "d4070865dfd95398b7a073bacff8c6632b7191db131898140605fb717b22a001",
+      "new_sha256": "fcfdc0e55f4b0e7e62dc85f6d08a2194d6af674e15e01a769f562a03ceae5781"
+    },
+    {
+      "offset": "0x4b694c",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_ui_poll",
+      "old_sha256": "b9c34fd4d4ed5db8907609c241b9a5e364f2cece2f664140073379c3a68ddc2f",
+      "new_sha256": "b1f11b0c248abdccc50e6edcd7fc77ddf5122696689d5c7eb835cabb06e6c326"
+    },
+    {
+      "offset": "0x4b8b84",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_ui_wait",
+      "old_sha256": "940c81c3da1f1b693212602b22c0bd1ff841f0e452e07e70c64bdc126b2109c0",
+      "new_sha256": "2653517b80fc883a2959db2ae2caa5a1f236e0c12e878ed2a2ef1bf6cfb0a962"
+    },
+    {
+      "offset": "0x4b8be0",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes bl  spaf_ui_poll",
+      "old_sha256": "2b07e0abf95b4ee8de0f9021890d31809df14a9f4239f09eb186de0430e47ab8",
+      "new_sha256": "6fde43a46c6673787ae677e079de03c79a4a7fad4fd3d476dffd7fd1cd00ac05"
     },
     {
       "offset": "0x4dd468",
@@ -3470,6 +3911,13 @@
       "new_sha256": "4fb415c1d65923288cca6487035cb6a8ab18e25b5eaa6618bcd7b981bc32d023"
     },
     {
+      "offset": "0xc00ec8",
+      "bytes": 4,
+      "purpose": "sp-af: core hook: the stock word becomes b  spaf_system_dispatch",
+      "old_sha256": "7da340af369eb4dfebf996e0059b0ddfefc887e006f5003263cbef6de7cb1d5c",
+      "new_sha256": "50f92ca8d9a0d7cfd5740e24102c69c641b6d9aa72d8fc6bed004b5a8c662902"
+    },
+    {
       "offset": "0xc53304",
       "bytes": 4,
       "purpose": "photo-areas: A14 AF window caller 40DB2C3C, w9: preserve preview classes 1..6, else 0",
@@ -3482,6 +3930,41 @@
       "purpose": "photo-areas: A14 AF sensor-plane caller 40DB55C4, w9: preserve preview classes 1..6, else 0",
       "old_sha256": "c57d5d1ed6cccc390feeb53f58196529adf14763736d70074f23d9803a773760",
       "new_sha256": "d9d06bf29c2574ad67059e098a3f176ea10d9c4199313965883bbc1c68af89a2"
+    },
+    {
+      "offset": "0xc564b4",
+      "bytes": 4,
+      "purpose": "sp-af: AF mode-mask immediate (vendored mask_40DB64B4)",
+      "old_sha256": "6fb23db13fc8e39d1a88b2612a48536f4c87b4f52a74166fac3cf9e568f31c14",
+      "new_sha256": "bfb00882e8112e7682bda9dc119cf8860fd9c05dc96488ac752c19da502eaf87"
+    },
+    {
+      "offset": "0xc9c6b8",
+      "bytes": 4,
+      "purpose": "sp-af: AF mode-mask immediate (vendored mask_40DFC6B8)",
+      "old_sha256": "b76ef9eb0e32070e65574ad9751cee8ec8cffb36aac5091480d08ca247a386e8",
+      "new_sha256": "bbf16d7781b43e53254208b4aa8f81b3dc163148ad0fd2ef7dcab62b01be6d6b"
+    },
+    {
+      "offset": "0xc9f688",
+      "bytes": 4,
+      "purpose": "sp-af: producer request entry: bl 0x401e4000 (the spaf-arena shim base)",
+      "old_sha256": "de99a3c38b7fa0f7295b8f3c46a186bcd9b78c036c474057ac0792f5e8123ae4",
+      "new_sha256": "e7b73be45f319390272d10e4bb915bd9f75e27757f96a0f86c7304fbf0fcebb8"
+    },
+    {
+      "offset": "0xcccc14",
+      "bytes": 4,
+      "purpose": "sp-af: AF mode-mask immediate (vendored mask_40E2CC14)",
+      "old_sha256": "b76ef9eb0e32070e65574ad9751cee8ec8cffb36aac5091480d08ca247a386e8",
+      "new_sha256": "bbf16d7781b43e53254208b4aa8f81b3dc163148ad0fd2ef7dcab62b01be6d6b"
+    },
+    {
+      "offset": "0xccf7e4",
+      "bytes": 4,
+      "purpose": "sp-af: seed normalization: the instruction becomes the loop-back branch",
+      "old_sha256": "4ccf135fe6b964b9c89de493c41b5989d59fc7b1e9a485383dcc6974b4f75e7d",
+      "new_sha256": "38067763e4fed74daa4f6cdc926944281c5fd7195002a052e78023e476d522e9"
     },
     {
       "offset": "0xcd133c",
@@ -3503,6 +3986,13 @@
       "purpose": "custom-shutter-sound async notice end, callback registration retired: b hook_notice_async_end; the unit replays the stock instruction",
       "old_sha256": "a93af30ebe143808e29aa12a4c5abfd7c2d31eef1392bc0a4fc81a5683245e73",
       "new_sha256": "ecf3ad0ca98b2d7fbac8138b86a9e802f2651a05f7304e807bdf5c73175e7a49"
+    },
+    {
+      "offset": "0xcde698",
+      "bytes": 4,
+      "purpose": "sp-af: AF mode-mask immediate (vendored mask_40E3E698)",
+      "old_sha256": "ad57c88d606c963c97e1fba7fde5e741d0771d77cdaa8a7e141b31a55d4cb2b5",
+      "new_sha256": "0543438e7747fd879f0b4e86fb8587375acbdaa3247ace73957bd44eb98ca030"
     },
     {
       "offset": "0xd2db88",
@@ -3659,6 +4149,20 @@
       "new_sha256": "e4b09f0618227d5b739148ca6c19ad5c7e97f72ec3722d741492434a799f18fc"
     },
     {
+      "offset": "0xdb8ddc",
+      "bytes": 4,
+      "purpose": "sp-af: mode-gate word: the branch moves to the spaf-gate entry (in-gate mask seeding)",
+      "old_sha256": "31b79fb10dd76847db7f5cb88fc4566a5bdfd7132b9544c047979fc8d26f8cba",
+      "new_sha256": "42e5257bb29ea803e504c9277c3b57888dde0ff44013b29cf1aa9ef67b9d3283"
+    },
+    {
+      "offset": "0xdb8de8",
+      "bytes": 4,
+      "purpose": "sp-af: AF mode-mask immediate (vendored mask_40F18DE8)",
+      "old_sha256": "b5bfa923be5cdaf67b9b828ebb02e550af13d9c8326033b4dca837faaa5a1556",
+      "new_sha256": "3b87564f1d3a6043ece39c747931f947e4a3f381241cf519004575db59cffd00"
+    },
+    {
       "offset": "0xdc4e08",
       "bytes": 4,
       "purpose": "pre-capture hook/data 0xdc4e08",
@@ -3685,6 +4189,41 @@
       "purpose": "opengate-nraw: af_class1_hook",
       "old_sha256": "709bcc7d5b05e4864cc37a9f162f9e0c299f360ab2f3a524f0dcb061c5f81316",
       "new_sha256": "73ea82ca84166724c792a44270de5056008c9312b28302401c3555c1fd0346f6"
+    },
+    {
+      "offset": "0xdccb70",
+      "bytes": 4,
+      "purpose": "sp-af: conditional branch becomes unconditional (seed path opens)",
+      "old_sha256": "9491edda0a66278c13f2d1b5c57b474469c65c358cf4c32dc7f31002b1b1e9a1",
+      "new_sha256": "31dd85f790a40ba7b7e8fe3ce8c3f612ab255f70e546cdc4a763fda8a55d894f"
+    },
+    {
+      "offset": "0xdccc68",
+      "bytes": 4,
+      "purpose": "sp-af: AF mode-mask immediate (vendored mask_40F2CC68)",
+      "old_sha256": "06f69404316aab2f01d46feb87378c5fd7a866ea690c7ea19e0025e21f34b977",
+      "new_sha256": "6da4d03f3be7755e97e2525a3c1dea9f642aea712a74cd73b8add3cc61699bd4"
+    },
+    {
+      "offset": "0xdcd450",
+      "bytes": 4,
+      "purpose": "sp-af: AF mode-mask immediate (vendored mask_40F2D450)",
+      "old_sha256": "27bc58bb01493a9617bdc0201dccc51dae7f2a4e9ef4c280ffb3da995c5a7af6",
+      "new_sha256": "4a4086ed392cb43df9e595b1167190abed5a138debaa5cf5733152a6e3cf7cde"
+    },
+    {
+      "offset": "0xdcd7cc",
+      "bytes": 4,
+      "purpose": "sp-af: AF mode-mask immediate (vendored mask_40F2D7CC)",
+      "old_sha256": "40d4d925dc7b0569778f646415b6c9ba490286b561fedec73340df341e4227c9",
+      "new_sha256": "03def015ac417ac632c8561a7af479aa85fba8ad153566af3b172fcce30e0403"
+    },
+    {
+      "offset": "0xdced7c",
+      "bytes": 4,
+      "purpose": "sp-af: AF mode-mask immediate (vendored mask_40F2ED7C)",
+      "old_sha256": "b76ef9eb0e32070e65574ad9751cee8ec8cffb36aac5091480d08ca247a386e8",
+      "new_sha256": "bbf16d7781b43e53254208b4aa8f81b3dc163148ad0fd2ef7dcab62b01be6d6b"
     },
     {
       "offset": "0xdd02f8",
@@ -3862,6 +4401,13 @@
       "new_sha256": "54be5b58153826dc5293f87c48dc3bc09fbe02786d3e356972a90d0af8099eae"
     },
     {
+      "offset": "0xe7bc7c",
+      "bytes": 4,
+      "purpose": "sp-af: Downstream type-consumer mode filter permits single1/dynamic2",
+      "old_sha256": "5c3efd577e7ade92e27cd9f9d40904f5f2f8f4853b6af52e6e3fc8abf015083c",
+      "new_sha256": "f9527fa279616f031619db9478fed1472fe6e9b190489b41cca47039709f9359"
+    },
+    {
       "offset": "0xeb4b1c",
       "bytes": 4,
       "purpose": "pre-capture hook/data 0xeb4b1c",
@@ -3909,6 +4455,13 @@
       "purpose": "sdr-heif: per-item bank reset 41016888, type-9 case (ldr w8,[x1]) -> b f5_rbank",
       "old_sha256": "29c3d08eea86ae0c5e6732efd5195ae6f96510c6669855d5f0afa6daed93b279",
       "new_sha256": "7244800b62aa04e0f11cc8e9beace14d68e7dd889d411053854d14d9f8f94c5c"
+    },
+    {
+      "offset": "0xecfee4",
+      "bytes": 4,
+      "purpose": "sp-af: logical immediate widened to the full mask width",
+      "old_sha256": "b279b9dcd0e275183f0d6ea9d97b819431bd593a317caec7857026a724d0d540",
+      "new_sha256": "9adf9cd81f3b498f5f88fa6701d5df3e5702878127dc7dbeb6578d71f4813dcc"
     },
     {
       "offset": "0xee5854",
@@ -4448,6 +5001,13 @@
       "purpose": "photo-areas: icon 0x13c8 resource record: size 254 -> 229",
       "old_sha256": "afbf07b0be4592ae583232113e2ef631ca37b9e6b608cfa6d511e4ec3c372383",
       "new_sha256": "55a504c08da1be2b87bf8c50643710cb713a1d94f757e11f02ea5917d7e08ee8"
+    },
+    {
+      "offset": "0x3119498",
+      "bytes": 5564,
+      "purpose": "sp-af: checkbox page data: 5,564 B of carried bytes with the twelve code pointers re-encoded to spaf-menu entries",
+      "old_sha256": "a8c1948628698bf08be6c5842c8b0a70a0e07f2ee2180025bf6ce65bc4db99f0",
+      "new_sha256": "45b840df1a298de5cadc67ad14d8d830b8cf742f8bec629f56ee5b2616827758"
     },
     {
       "offset": "0x311c5a0",
@@ -5015,6 +5575,20 @@
       "purpose": "photo-areas: quick crop controls",
       "old_sha256": "e6c1432699b43114c15e3b5d8982e5c0ef658b9a88d62c96c906077ab6569bbb",
       "new_sha256": "8e7ce7e44724b6835c5b329d2cbcd8081e16faf194480501c973e369f1eed1c6"
+    },
+    {
+      "offset": "0x3939dd8",
+      "bytes": 4224,
+      "purpose": "sp-af: custom 96-row table: 4,224 B of carried bytes (rows96.bin)",
+      "old_sha256": "28cf8134e801212edf1fb7db95d42528dfb74642ea4fac26d051d63d513313a4",
+      "new_sha256": "dfe01d931d727eca9540a14fdbb0b97f109fadfc743d34c51819c66b9757cc0b"
+    },
+    {
+      "offset": "0x393ae58",
+      "bytes": 768,
+      "purpose": "sp-af: custom event pointer table: 768 B of carried bytes (events96.bin)",
+      "old_sha256": "4b3ecf22cc826747b7732d39e042fe9df8b669139d5d0e6ef425979a8d99516f",
+      "new_sha256": "8c8e61bbc07e92f4feabbb686b258f248708758215ec9fb78226acdadf17a0c7"
     },
     {
       "offset": "0x3aa6ad8",
@@ -6277,6 +6851,13 @@
       "new_sha256": "b4d3331ab7f70198b99f4aac84744cd599c50157dc1b481da9415b0be48b13f6"
     },
     {
+      "offset": "0x4bf4fe8",
+      "bytes": 8,
+      "purpose": "sp-af: page-record refresh slot: the pointer moves to spaf_refresh_wrapper",
+      "old_sha256": "de7be1651cb24f5e70663bad28689d5d1879f8fbe545484b892c68e4e5f7e1bd",
+      "new_sha256": "93b237b40ecf6363722c17a00d05098f042989b049a9bb5d69cc61abf86efe59"
+    },
+    {
       "offset": "0x4bf5808",
       "bytes": 8,
       "purpose": "photo-areas: quick crop controls",
@@ -6387,6 +6968,34 @@
       "purpose": "h265: state 17Dh: page record -> percent page (tier_refresh_hook rewrites it in RAM)",
       "old_sha256": "63f7ac89dca4b8d73bfc8737c0226bc8ca3f467ca5680e921906aca26538bf5b",
       "new_sha256": "3ab0d5232ae9809bda1272c5c7cbb89c44082da00dfbffc1571874ffc54b9499"
+    },
+    {
+      "offset": "0x4c09d08",
+      "bytes": 8,
+      "purpose": "sp-af: photo hidden custom state callbacks -> AF checkbox module",
+      "old_sha256": "0bdbd15b7b75910c02442b80e9251c70655890bb20b589bb9219e0d1063cd744",
+      "new_sha256": "cdec39ce05333c8c0050f725e9f6778307d593c613e9cfbfb96e66146bd7fb07"
+    },
+    {
+      "offset": "0x4c09d30",
+      "bytes": 8,
+      "purpose": "sp-af: photo hidden custom state page -> AF checkbox page",
+      "old_sha256": "a67dd5914e4bb1061c29db29d35bcbb6eb6fce6c1618c7d82ec8605bbe276b91",
+      "new_sha256": "34f5220234b27ee255ddca4a9e48bd2b20a748befa3f57fed07f6d301bd8d73c"
+    },
+    {
+      "offset": "0x4c09f48",
+      "bytes": 8,
+      "purpose": "sp-af: video hidden custom state callbacks -> AF checkbox module",
+      "old_sha256": "f48454937dec5346dc876edf3331e602c1d2da16a60d36566b4e110cd675639b",
+      "new_sha256": "e26fbebbec206c486d783c847d4ffc59b45d7942fdde12e3b6a12638309aa783"
+    },
+    {
+      "offset": "0x4c09f70",
+      "bytes": 8,
+      "purpose": "sp-af: video hidden custom state page -> AF checkbox page",
+      "old_sha256": "6c140bfd2b807ee01505b62a7f31833faa8b25639b43c2af94504b8ec3ce55fd",
+      "new_sha256": "26da99b37d97ba82f3de827485ee5cf7004e2d08a30291ed4dc944d899d1744f"
     },
     {
       "offset": "0x4c69b50",
@@ -6625,6 +7234,13 @@
       "purpose": "photo-areas: custom wide-area maximum jump table 0xa02a27fa0 slot 6: 0x40f1cc40 (no write -> 1x1) -> cave",
       "old_sha256": "078306dbe648b233fe6a8f76e4e241855ff04c3a033827fe145c2748c5053a05",
       "new_sha256": "db0fa5498af34fd5e1f52a428414dc5f70be65bbe1085c4c690a410614dc0ba3"
+    },
+    {
+      "offset": "0x4d36070",
+      "bytes": 8,
+      "purpose": "sp-af: Raw dynamic subtype record adds existing effective-type refresh association",
+      "old_sha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "new_sha256": "359592340e677c393f8d4c5c40eb6d4b6cfd6270923f06aca575d82e47633352"
     },
     {
       "offset": "0x4d574a8",

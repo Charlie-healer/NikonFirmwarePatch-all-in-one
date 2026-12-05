@@ -71,11 +71,11 @@ SCREENSHOTS.update({
 # Exact public colour-transform asset; never a general exemption for .cube inputs.
 PUBLIC_LUT = "luts/RWG_Log3G10_F_v1_65.cube"
 PUBLIC_LUT_SHA = "2862a0c6ee17f73d9e83fcee04a706413742b00d53bc538d224a6a70bb3f93da"
-# Reviewed frozen recipe of the six-group product (the one supported selection, with the
-# native shutter sound group in its cave); a refreeze must update this pin, so an unpinned
+# Reviewed frozen recipe of the seven-group product (the one supported selection, with the
+# native SP AF group in its units); a refreeze must update this pin, so an unpinned
 # recipes file falls back to the 512 KiB limit.
 REVIEWED_RECIPES = "resources/combinations.json"
-REVIEWED_RECIPES_SHA = "9026aabf9beca5c8c25370aa001164217830206f817be54fc065e3747a1dcb4a"
+REVIEWED_RECIPES_SHA = "d5f6a3be8db3a5d7fd3155efd05112dc749c0b94f3af86d288509bcbd7c2fa68"
 REVIEWED_RECIPES_BYTES = 1024 * 1024
 # Vendored SP v36-lite snapshot. The vendor/ tree is a reviewed input, not a
 # private record: a file there is released only when it equals the size and the

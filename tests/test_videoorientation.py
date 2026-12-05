@@ -139,9 +139,9 @@ def stock_eg():
 
 
 def compose_all(check_recipe):
-    """Compose the six feature groups of the stock fixture in prebuilt mode.
+    """Compose the seven feature groups of the stock fixture in prebuilt mode.
 
-    features.py accepts the six groups together only, so the tests that used to
+    features.py accepts the seven groups together only, so the tests that used to
     compose video-orientation alone read the full composition. The units are
     the reviewed prebuilt bytes: the local clang cannot reproduce the upstream
     units pinned with Apple clang. One composition is built per recipe mode and
@@ -1236,7 +1236,7 @@ class EventsWindowTests(unittest.TestCase):
         self.assertEqual(_struct.unpack_from('<Q', img.new, at)[0], ORIENT_EVENTS_AT)
 
 
-class SixGroupRecipeTests(unittest.TestCase):
+class SevenGroupRecipeTests(unittest.TestCase):
     """The seven feature groups build together and match the single frozen recipe.
 
     The selections that load the Apple-clang-reviewed C units (raw-precapture's
@@ -1267,7 +1267,7 @@ class SixGroupRecipeTests(unittest.TestCase):
                         entry()
 
     def test_full_composition_matches_frozen_recipe(self):
-        """The six-group composition equals the one frozen recipe, video orientation in it."""
+        """The seven-group composition equals the one frozen recipe, video orientation in it."""
         _, _, detail, rows = compose_all(check_recipe=True)
         self.assertGreater(len(rows), 0)
         self.assertIn('custom-shutter-sound', detail)
@@ -1330,10 +1330,10 @@ class ReservationCensusTests(unittest.TestCase):
 
 
 class IntegrationTests(unittest.TestCase):
-    """End-to-end composition of the six feature groups, read for video orientation.
+    """End-to-end composition of the seven feature groups, read for video orientation.
 
-    Full features.compose of the six groups in prebuilt mode (the one selection
-    features.py accepts): the six-group FEATURES tuple, the shared five-slot
+    Full features.compose of the seven groups in prebuilt mode (the one selection
+    features.py accepts): the seven-group FEATURES tuple, the shared five-slot
     CONFIG with mask 15, the 0x315B row inserted immediately before the
     image-area row, the state window bytes (constants, zero latch/sentinel,
     0xA5 magic) in the boot-copied data mirror segment, and the loader boundary
@@ -1345,7 +1345,7 @@ class IntegrationTests(unittest.TestCase):
         import struct
         from z8videoorientation import patcher
         img, detail, rows = compose_all(check_recipe=False)[1:]
-        # The composition is the six-group one: the custom shutter sound facts
+        # The composition is the seven-group one: the custom shutter sound facts
         # exist only when the sixth group is in.
         self.assertIn('custom-shutter-sound', detail)
         self.assertEqual(detail['menu']['mask'], 15)
@@ -1408,7 +1408,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertTrue(any('movie add-track entry' in p for p in purposes))
 
     def test_orientation_recipe_frozen(self):
-        """The six-group composition with video orientation matches the frozen recipe."""
+        """The seven-group composition with video orientation matches the frozen recipe."""
         rows = compose_all(check_recipe=True)[3]
         self.assertGreater(len(rows), 0)
 
@@ -1419,7 +1419,7 @@ class ContractPinTests(unittest.TestCase):
     The unfrozen shared unit runs an unconditional five-slot callback ring
     reading CONFIG+0x28 (0x40980F28); in the former subset builds the fifth
     slot kept its stock bytes, and a nonzero stock byte there would be blr'd
-    as a callback.  The six-group build fills the slot, and the contract still
+    as a callback.  The seven-group build fills the slot, and the contract still
     pins the stock fact at build time instead of leaving it to manual
     verification.
     """

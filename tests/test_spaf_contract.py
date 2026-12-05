@@ -34,9 +34,9 @@ Two test groups:
   the standalone copy is the pin, the sync test keeps the two from
   drifting apart.  Needs no firmware and no capstone.
 * ContractFactTests: the facts over the real seven-group product, built
-  once in setUpClass through test_spaf_compose's path (the prepin shim
-  feeds the six unpinned units through the real load; the class skips
-  without the stock fixture or the maintainer clang).  The positive tests
+  once in setUpClass through test_spaf_compose's path (the frozen pins
+  feed the six sp-af units through the real load; the class skips
+  without the stock fixture or the prebuilt units).  The positive tests
   walk every fact, the eight negative controls tamper one byte range each
   and demand the matching fact refuse the image.
 
@@ -91,11 +91,11 @@ class ContractFactTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        # One build shared by every test: the prepin shim feeds the six
-        # unpinned sp-af units through the real load path, so the product
-        # is the compose Task 11 pinned (87 sp-af edits on the six-group
-        # base).  Skips without the stock fixture, the prebuilt units or
-        # the clang the pre-freeze shim needs.
+        # One build shared by every test: the frozen pins feed the six
+        # sp-af units through the real load path, so the product is the
+        # compose Task 11 pinned (87 sp-af edits on the six-group base,
+        # the recipe comparison on).  Skips without the stock fixture or
+        # the prebuilt unit resources.
         cls.eg, cls.out, cls.report = tsc.build_all()
         cls.chosen = list(tsc.SEVEN)
 

@@ -3852,6 +3852,258 @@
         "-DORIENT_THRESHOLD_RAM=0xa0281a86c"
       ],
       "resource": "resources/video-orientation.bin"
+    },
+    "spaf-arena": {
+      "bytes": 924,
+      "sha256": "a41659160ebfe60c205c288981cc1c785c99e3cfed1c73f103dffd424adaa824",
+      "symbols": {
+        "spaf_shim": {
+          "va": "0x401e4000",
+          "bytes": 0
+        }
+      },
+      "source_sha256": {
+        "z8spaf/src/arena.S": "e0d048fedc1ac96d3a0296a85cbd8974ca2d3a4940950bd3cebf1435c1b990ed",
+        "z8spaf/src/core.S": "e6284b03f0531d90073562ac9b0e6ca3c92ac86f5f0177edc4fd1e0164dc5019",
+        "z8spaf/src/dualbox.S": "f4d27da96f196aeeef5b85d2bf3fbcb806a949557f0612f8a01dcf72c42eeefc",
+        "z8spaf/src/gate.S": "9122f3836d90469006a0e49950fa8975b4af2a0716e699a743d87ce6cd13b950",
+        "z8spaf/src/menu.S": "8410ca71a7a8b0c1f9edd68661b639e3d3266b234a51943fc646dc33b524f6eb",
+        "z8spaf/src/text.S": "4dda5f7f6cf1336b61f1cfb15e104a6c6e94cae3723ade42cf197661fb4c2872"
+      },
+      "compiler": "clang version 19.1.7 (/home/runner/work/llvm-project/llvm-project/clang cd708029e0b2869e80abe31ddb175f7c35361f90)",
+      "flags": [
+        "-target",
+        "aarch64-none-elf",
+        "-x",
+        "assembler-with-cpp"
+      ],
+      "resource": "resources/spaf-arena.bin"
+    },
+    "spaf-dualbox": {
+      "bytes": 96,
+      "sha256": "12bcf7a6580301b2cd0c2a7910a7b0c862e2b0cf4591e28ee864ae50fd2f2a14",
+      "symbols": {
+        "spaf_dualbox": {
+          "va": "0x401e5d50",
+          "bytes": 0
+        }
+      },
+      "source_sha256": {
+        "z8spaf/src/arena.S": "e0d048fedc1ac96d3a0296a85cbd8974ca2d3a4940950bd3cebf1435c1b990ed",
+        "z8spaf/src/core.S": "e6284b03f0531d90073562ac9b0e6ca3c92ac86f5f0177edc4fd1e0164dc5019",
+        "z8spaf/src/dualbox.S": "f4d27da96f196aeeef5b85d2bf3fbcb806a949557f0612f8a01dcf72c42eeefc",
+        "z8spaf/src/gate.S": "9122f3836d90469006a0e49950fa8975b4af2a0716e699a743d87ce6cd13b950",
+        "z8spaf/src/menu.S": "8410ca71a7a8b0c1f9edd68661b639e3d3266b234a51943fc646dc33b524f6eb",
+        "z8spaf/src/text.S": "4dda5f7f6cf1336b61f1cfb15e104a6c6e94cae3723ade42cf197661fb4c2872"
+      },
+      "compiler": "clang version 19.1.7 (/home/runner/work/llvm-project/llvm-project/clang cd708029e0b2869e80abe31ddb175f7c35361f90)",
+      "flags": [
+        "-target",
+        "aarch64-none-elf",
+        "-x",
+        "assembler-with-cpp"
+      ],
+      "resource": "resources/spaf-dualbox.bin"
+    },
+    "spaf-gate": {
+      "bytes": 316,
+      "sha256": "b7988ba22da4542d26dd92abf71652805c86923f49d73a38961141e703865479",
+      "symbols": {
+        "spaf_gate": {
+          "va": "0x401b2000",
+          "bytes": 0
+        }
+      },
+      "source_sha256": {
+        "z8spaf/src/arena.S": "e0d048fedc1ac96d3a0296a85cbd8974ca2d3a4940950bd3cebf1435c1b990ed",
+        "z8spaf/src/core.S": "e6284b03f0531d90073562ac9b0e6ca3c92ac86f5f0177edc4fd1e0164dc5019",
+        "z8spaf/src/dualbox.S": "f4d27da96f196aeeef5b85d2bf3fbcb806a949557f0612f8a01dcf72c42eeefc",
+        "z8spaf/src/gate.S": "9122f3836d90469006a0e49950fa8975b4af2a0716e699a743d87ce6cd13b950",
+        "z8spaf/src/menu.S": "8410ca71a7a8b0c1f9edd68661b639e3d3266b234a51943fc646dc33b524f6eb",
+        "z8spaf/src/text.S": "4dda5f7f6cf1336b61f1cfb15e104a6c6e94cae3723ade42cf197661fb4c2872"
+      },
+      "compiler": "clang version 19.1.7 (/home/runner/work/llvm-project/llvm-project/clang cd708029e0b2869e80abe31ddb175f7c35361f90)",
+      "flags": [
+        "-target",
+        "aarch64-none-elf",
+        "-x",
+        "assembler-with-cpp"
+      ],
+      "resource": "resources/spaf-gate.bin"
+    },
+    "spaf-menu": {
+      "bytes": 936,
+      "sha256": "1f251293bb64c2426619f5eb030fd3dc16331435435b7c73b2211d4b8042af63",
+      "symbols": {
+        "spaf_toggle": {
+          "va": "0x401aa000",
+          "bytes": 0
+        },
+        "spaf_fill": {
+          "va": "0x401aa0b4",
+          "bytes": 0
+        },
+        "spaf_save": {
+          "va": "0x401aa15c",
+          "bytes": 0
+        },
+        "spaf_efftype_refresh": {
+          "va": "0x401aa1cc",
+          "bytes": 0
+        },
+        "spaf_page_entry_photo": {
+          "va": "0x401aa1f8",
+          "bytes": 0
+        },
+        "spaf_page_entry_video": {
+          "va": "0x401aa220",
+          "bytes": 0
+        },
+        "spaf_cb_ret": {
+          "va": "0x401aa248",
+          "bytes": 0
+        },
+        "spaf_cb_one": {
+          "va": "0x401aa24c",
+          "bytes": 0
+        },
+        "spaf_refresh_wrapper": {
+          "va": "0x401aa254",
+          "bytes": 0
+        }
+      },
+      "source_sha256": {
+        "z8spaf/src/arena.S": "e0d048fedc1ac96d3a0296a85cbd8974ca2d3a4940950bd3cebf1435c1b990ed",
+        "z8spaf/src/core.S": "e6284b03f0531d90073562ac9b0e6ca3c92ac86f5f0177edc4fd1e0164dc5019",
+        "z8spaf/src/dualbox.S": "f4d27da96f196aeeef5b85d2bf3fbcb806a949557f0612f8a01dcf72c42eeefc",
+        "z8spaf/src/gate.S": "9122f3836d90469006a0e49950fa8975b4af2a0716e699a743d87ce6cd13b950",
+        "z8spaf/src/menu.S": "8410ca71a7a8b0c1f9edd68661b639e3d3266b234a51943fc646dc33b524f6eb",
+        "z8spaf/src/text.S": "4dda5f7f6cf1336b61f1cfb15e104a6c6e94cae3723ade42cf197661fb4c2872"
+      },
+      "compiler": "clang version 19.1.7 (/home/runner/work/llvm-project/llvm-project/clang cd708029e0b2869e80abe31ddb175f7c35361f90)",
+      "flags": [
+        "-target",
+        "aarch64-none-elf",
+        "-x",
+        "assembler-with-cpp"
+      ],
+      "resource": "resources/spaf-menu.bin"
+    },
+    "spaf-text": {
+      "bytes": 184,
+      "sha256": "9e186302bd594e3ea1e0b218d0660ed4cb19d2e03e1164510d220c6dfa9f72c7",
+      "symbols": {
+        "spaf_tramp_1": {
+          "va": "0x401a8000",
+          "bytes": 0
+        },
+        "spaf_tramp_2": {
+          "va": "0x401a8018",
+          "bytes": 0
+        },
+        "spaf_tramp_3": {
+          "va": "0x401a802c",
+          "bytes": 0
+        },
+        "spaf_tramp_4": {
+          "va": "0x401a8040",
+          "bytes": 0
+        },
+        "spaf_tramp_5": {
+          "va": "0x401a8054",
+          "bytes": 0
+        },
+        "spaf_tramp_6": {
+          "va": "0x401a8068",
+          "bytes": 0
+        },
+        "spaf_tramp_7": {
+          "va": "0x401a807c",
+          "bytes": 0
+        },
+        "spaf_tramp_8": {
+          "va": "0x401a8090",
+          "bytes": 0
+        },
+        "spaf_tramp_9": {
+          "va": "0x401a80a4",
+          "bytes": 0
+        }
+      },
+      "source_sha256": {
+        "z8spaf/src/arena.S": "e0d048fedc1ac96d3a0296a85cbd8974ca2d3a4940950bd3cebf1435c1b990ed",
+        "z8spaf/src/core.S": "e6284b03f0531d90073562ac9b0e6ca3c92ac86f5f0177edc4fd1e0164dc5019",
+        "z8spaf/src/dualbox.S": "f4d27da96f196aeeef5b85d2bf3fbcb806a949557f0612f8a01dcf72c42eeefc",
+        "z8spaf/src/gate.S": "9122f3836d90469006a0e49950fa8975b4af2a0716e699a743d87ce6cd13b950",
+        "z8spaf/src/menu.S": "8410ca71a7a8b0c1f9edd68661b639e3d3266b234a51943fc646dc33b524f6eb",
+        "z8spaf/src/text.S": "4dda5f7f6cf1336b61f1cfb15e104a6c6e94cae3723ade42cf197661fb4c2872"
+      },
+      "compiler": "clang version 19.1.7 (/home/runner/work/llvm-project/llvm-project/clang cd708029e0b2869e80abe31ddb175f7c35361f90)",
+      "flags": [
+        "-target",
+        "aarch64-none-elf",
+        "-x",
+        "assembler-with-cpp"
+      ],
+      "resource": "resources/spaf-text.bin"
+    },
+    "spaf-core": {
+      "bytes": 1552,
+      "sha256": "9d2048e339d1e45353aca12f7d05363a8b4f9a0b3e8d3898ebd9408d01b112e3",
+      "symbols": {
+        "spaf_menu_page": {
+          "va": "0x401a0000",
+          "bytes": 0
+        },
+        "spaf_menu_text": {
+          "va": "0x401a0040",
+          "bytes": 0
+        },
+        "spaf_menu_navigate": {
+          "va": "0x401a00c8",
+          "bytes": 0
+        },
+        "spaf_system_dispatch": {
+          "va": "0x401a00cc",
+          "bytes": 0
+        },
+        "spaf_ui_poll": {
+          "va": "0x401a00d0",
+          "bytes": 0
+        },
+        "spaf_ui_wait": {
+          "va": "0x401a00dc",
+          "bytes": 0
+        },
+        "spaf_font_enter": {
+          "va": "0x401a00e8",
+          "bytes": 0
+        },
+        "spaf_font_leave": {
+          "va": "0x401a0100",
+          "bytes": 0
+        },
+        "spaf_font_line_metrics": {
+          "va": "0x401a0110",
+          "bytes": 0
+        }
+      },
+      "source_sha256": {
+        "z8spaf/src/arena.S": "e0d048fedc1ac96d3a0296a85cbd8974ca2d3a4940950bd3cebf1435c1b990ed",
+        "z8spaf/src/core.S": "e6284b03f0531d90073562ac9b0e6ca3c92ac86f5f0177edc4fd1e0164dc5019",
+        "z8spaf/src/dualbox.S": "f4d27da96f196aeeef5b85d2bf3fbcb806a949557f0612f8a01dcf72c42eeefc",
+        "z8spaf/src/gate.S": "9122f3836d90469006a0e49950fa8975b4af2a0716e699a743d87ce6cd13b950",
+        "z8spaf/src/menu.S": "8410ca71a7a8b0c1f9edd68661b639e3d3266b234a51943fc646dc33b524f6eb",
+        "z8spaf/src/text.S": "4dda5f7f6cf1336b61f1cfb15e104a6c6e94cae3723ade42cf197661fb4c2872"
+      },
+      "compiler": "clang version 19.1.7 (/home/runner/work/llvm-project/llvm-project/clang cd708029e0b2869e80abe31ddb175f7c35361f90)",
+      "flags": [
+        "-target",
+        "aarch64-none-elf",
+        "-x",
+        "assembler-with-cpp"
+      ],
+      "resource": "resources/spaf-core.bin"
     }
   }
 }

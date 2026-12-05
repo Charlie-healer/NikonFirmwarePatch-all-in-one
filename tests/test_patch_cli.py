@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """patch.py, the single-product CLI: no feature selection, and the --keep artifacts.
 
-The six feature groups are one product (spec 4.1, 4.6 and 4.7 of the native
+The seven feature groups are one product (spec 4.1, 4.6 and 4.7 of the native
 shutter sound design), so the CLI takes no choice of groups:
 
 * a bare invocation, with the input, --version and --output only, builds all
-  six groups and never reads stdin. The interactive menu is gone, with its
+  seven groups and never reads stdin. The interactive menu is gone, with its
   --interactive option;
 * argparse refuses the retired --features option before anything of main()
   runs, so a subset on the command line writes nothing;
@@ -60,7 +60,7 @@ FIRMWARE = ROOT / 'firmware' / 'Z_8_0311.bin'
 RECIPE = ROOT / 'resources' / 'shuttersound.json'
 # Module 2 of the official package, CRC16 included: no product grows it.
 MODULE_BYTES = 81807711
-PROFILE_ID = 'z8-c311-groups-v2-111111'            # the one reviewed combination
+PROFILE_ID = 'z8-c311-groups-v2-1111111'            # the one reviewed combination
 VERSION, TAG = '00.00', 't0'
 OUTPUT_NAME = 'Z_8_' + VERSION.replace('.', '') + '.bin'
 OUTPUT_FILES = {OUTPUT_NAME, 'manifest.json', 'SHA256SUMS.txt'}
@@ -261,8 +261,8 @@ class PatchCliArgumentsTests(unittest.TestCase):
 class PatchCliBuildTests(unittest.TestCase):
     """The real build on the stock firmware fixture, without and with --keep."""
 
-    def test_default_builds_all_six_without_interaction(self):
-        self.assertEqual(len(FEATURES), 6)
+    def test_default_builds_all_seven_without_interaction(self):
+        self.assertEqual(len(FEATURES), 7)
         with tempfile.TemporaryDirectory(prefix='nikon-patch-cli-') as folder:
             tmp = Path(folder)
             out = tmp / 'out'

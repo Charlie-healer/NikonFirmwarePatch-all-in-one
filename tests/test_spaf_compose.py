@@ -12,12 +12,10 @@ checkbox page data installs them), so the branch registers no
 shared-menu callback slot.  The loader keeps its boundary: every SP
 window ends below the copy floor, asserted after loader() runs.
 
-The recipe comparison stays off until Task 13 re-freezes
-combinations.json with the sp-af edits (CHECK_RECIPE below).  Until the
-freeze the six sp-af units are absent from resources/compiled.json, so
-the pre-freeze loader compiles them (the dispatch-ledger ruling: no
-resources/ changes before the freeze) while every pinned unit still goes
-through the real load.
+The recipe comparison is on: Task 13 froze combinations.json with the
+sp-af edits, so the compose compares its rows against the reviewed
+seven-group recipe, and the six sp-af units load through the same
+z8patch.compiled.load pins every other unit uses.
 
 Three test groups:
 
@@ -25,11 +23,10 @@ Three test groups:
   verify.py registration (the feature order tuple and the detection
   sites).  Needs no firmware.
 * ComposeTests: the compose builds end-to-end (seven groups, recipe
-  check off), detail['sp-af'] and the sp-af rows, the stock preimages
+  check on), detail['sp-af'] and the sp-af rows, the stock preimages
   (the sp-af set never rides the six-group base), the detection points,
   the callback-slot absence and the loader coverage.  Needs the stock
-  fixture, the prebuilt unit resources and, before the freeze, the
-  aarch64 clang.
+  fixture and the prebuilt unit resources.
 * FinalImageTests: features.build over the compose (the identity
   writes, the CRC and the window-union audit live inside it): identity
   fields written exactly once each, every sp-af edit present in the
@@ -48,16 +45,13 @@ Runs through:
 uv run --with capstone python3 -B tests/test_spaf_compose.py
 """
 import binascii
-import contextlib
 import hashlib
 import json
 import shutil
 import struct
 import sys
-import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
@@ -66,15 +60,13 @@ sys.path.insert(0, str(ROOT))
 import features  # noqa: E402
 import verify  # noqa: E402
 from z8spaf import patcher  # noqa: E402
-from z8patch import compiled  # noqa: E402
 
 BASE = 0x40160000
 SEVEN = ('video-recording', 'log-colour', 'still-photo-tools', 'raw-precapture',
          'video-orientation', 'custom-shutter-sound', 'sp-af')
-# Task 13 flips this to True once combinations.json carries the
-# seven-group recipe; the direct paths below then replace the pre-freeze
-# stubs (the frozen profile lookup and the recipe comparison).
-CHECK_RECIPE = False
+# Task 13 froze combinations.json with the seven-group recipe, so the
+# compose and the build below run the real recipe comparison.
+CHECK_RECIPE = True
 VERSION, TAG = '03.11', 's1'
 SPAF_EDITS = 87            # the emitter's ledger size (z8spaf/patcher.py)
 BASE_ROWS = 1358           # the frozen six-group recipe rows
@@ -82,20 +74,6 @@ IDENTITY_SPANS = ((0xEB29FC, 0xEB2A08), (0x14EAA90, 0x14EAA98))
 Q3_HOOK_VA = 0x40F3E78C    # the base's one edit inside the restored dispatcher
 DATA = ROOT / 'z8spaf' / 'data'
 
-
-def _clang():
-    """Locate the maintainer clang for the aarch64 unit build, or None."""
-    found = shutil.which('clang')
-    if found:
-        return found
-    for parent in ROOT.parents:
-        local = parent / 'tools' / 'llvm-19.1.7' / 'bin' / 'clang'
-        if local.is_file():
-            return str(local)
-    return None
-
-
-CLANG = _clang()
 try:
     import capstone  # noqa: F401
     CAPSTONE = True
@@ -135,12 +113,6 @@ def _pinned_units():
     return json.loads((ROOT / 'resources/compiled.json').read_text())['units']
 
 
-def _needs_prepin():
-    """True while the six sp-af units are absent from the resource pins."""
-    pinned = _pinned_units()
-    return any(name not in pinned for name in patcher.UNIT_WINDOWS)
-
-
 def ensure_units():
     """The reviewed prebuilt unit bytes the compose's pinned groups load.
 
@@ -164,29 +136,6 @@ def ensure_units():
                                 + ', '.join(missing))
 
 
-def prepin_load():
-    """The pre-freeze unit loader, installed only while the six sp-af
-    units are absent from resources/compiled.json.
-
-    The shim compiles each unpinned unit (z8patch.compiled.compile_unit,
-    the dispatch-ledger ruling for pre-freeze differential runs) and
-    passes every pinned unit to the real load untouched, so the compose's
-    sp-af branch still exercises the same load, record and entry
-    conversion it will use after the freeze.  Task 13 freezes the pins
-    and the shim then never installs."""
-    if not _needs_prepin():
-        return contextlib.nullcontext()
-    pinned = _pinned_units()
-    real_load = compiled.load
-
-    def shim(name, code_source='prebuilt', compiler='clang'):
-        if name in pinned:
-            return real_load(name, code_source, compiler)
-        return compiled.compile_unit(name, compiler)
-
-    return mock.patch.object(features, 'load', shim)
-
-
 _CACHE = {}
 
 
@@ -196,8 +145,6 @@ def _fixtures_ready():
         raise unittest.SkipTest('no stock firmware fixture (worktree '
                                 'firmware/, main checkout or z8-qemu MAIN.bi)')
     ensure_units()
-    if _needs_prepin() and CLANG is None:
-        raise unittest.SkipTest('no clang for the pre-freeze sp-af unit build')
     return eg
 
 
@@ -205,9 +152,8 @@ def compose_all():
     """One seven-group compose shared by the tests: (eg, img, detail, rows)."""
     if 'compose' not in _CACHE:
         eg = _fixtures_ready()
-        with prepin_load():
-            _CACHE['compose'] = (eg,) + features.compose(
-                eg, list(SEVEN), CLANG, 'prebuilt', check_recipe=CHECK_RECIPE)
+        _CACHE['compose'] = (eg,) + features.compose(
+            eg, list(SEVEN), 'clang', 'prebuilt', check_recipe=CHECK_RECIPE)
     return _CACHE['compose']
 
 
@@ -215,32 +161,11 @@ def build_all():
     """One full features.build shared by the tests: (eg, out, report).
 
     The identity writes, the CRC and the window-union audit live inside
-    features.build, so this is the path that proves them.  Before the
-    Task 13 freeze combinations.json carries only the six-group profile,
-    so the unfrozen path stubs the profile lookup (a temp combinations
-    holding one empty seven-group profile) and switches the recipe
-    comparison off; CHECK_RECIPE then takes the direct path."""
+    features.build, so this is the path that proves them.  The frozen
+    seven-group profile and the recipe comparison run for real."""
     if 'build' not in _CACHE:
         eg = _fixtures_ready()
-        if CHECK_RECIPE:
-            _CACHE['build'] = (eg,) + features.build(eg, VERSION, TAG, list(SEVEN), CLANG)
-        else:
-            real_compose = features.compose
-
-            def unchecked(*args, **kwargs):
-                kwargs['check_recipe'] = False
-                return real_compose(*args, **kwargs)
-
-            stub = {'schema': 2, 'patches': [],
-                    'profiles': {'+'.join(SEVEN): dict(id='pre-freeze',
-                                                       features=list(SEVEN), patches=[])}}
-            with tempfile.TemporaryDirectory(prefix='spaf-compose-') as folder:
-                (Path(folder) / 'resources').mkdir()
-                (Path(folder) / 'resources' / 'combinations.json').write_text(json.dumps(stub))
-                with mock.patch.object(features, 'ROOT', Path(folder)), \
-                        mock.patch.object(features, 'compose', unchecked), \
-                        prepin_load():
-                    _CACHE['build'] = (eg,) + features.build(eg, VERSION, TAG, list(SEVEN), CLANG)
+        _CACHE['build'] = (eg,) + features.build(eg, VERSION, TAG, list(SEVEN))
     return _CACHE['build']
 
 
@@ -297,7 +222,7 @@ class RegistrationTests(unittest.TestCase):
 
 @unittest.skipIf(not CAPSTONE, 'no capstone for the store census')
 class ComposeTests(unittest.TestCase):
-    """The seven-group compose end-to-end with the recipe check off."""
+    """The seven-group compose end-to-end with the recipe check on."""
 
     @classmethod
     def setUpClass(cls):
