@@ -23,9 +23,12 @@ def selected_features(features):
             'Select one or more supported features, without duplicates')
     unknown=[f for f in features if f not in FEATURES]
     require(not unknown,'Unknown feature group: '+', '.join(map(repr,unknown))+'; supported: '+'+'.join(FEATURES))
-    # The seven groups are one product. compose, build and compatibility all pass
-    # through here, so every other selection stops with this one message.
-    require(set(features)==set(FEATURES),'Only the full selection is supported: '+'+'.join(FEATURES))
+    # The seven groups are one product, with one sanctioned omission: the
+    # six-group generation mode drops video-orientation. compose, build and
+    # compatibility all pass through here, so every other selection stops
+    # with this one message.
+    require(set(features)==set(FEATURES) or set(features)==set(FEATURES)-{'video-orientation'},
+            'Only the full selection is supported: '+'+'.join(FEATURES))
     return [f for f in FEATURES if f in features]
 
 
@@ -41,18 +44,21 @@ def compatibility(eg, features):
 def compose(eg, features, compiler='clang', code_source='prebuilt', *, check_recipe=True):
     """Feature edits only. Maintainer recipe generation is explicit and separate.
 
-    features is the seven groups together; selected_features refuses anything else."""
+    features is the seven groups together, or the six-group selection without
+    video-orientation; selected_features refuses anything else."""
     chosen = selected_features(features)
     require(len(eg)==81807711 and sha(eg)==STOCK_SHA, 'Incompatible input: exact original C3.11 EG required')
     require(code_source in ('source','prebuilt'), 'Select prebuilt or source')
     # Every group builds. Video recording comes first, as the framing module and then
     # the video-quality module. Log colour, raw pre-capture and the still-photo tools
     # follow. Then framing rebuilds its file type rows after those groups. Video
-    # orientation, the custom shutter sound and the SP AF group come last.
+    # orientation, the custom shutter sound and the SP AF group come last; the
+    # six-group mode leaves video-orientation out of the shared menu and loader.
     modules = []
     modules.extend(('framing','video-quality'))
     modules.append('log-colour')
-    modules.append('video-orientation')
+    if 'video-orientation' in chosen:
+        modules.append('video-orientation')
     condition_sources = {}
     img = Image(eg)
     strings,menu=Strings(),VideoMenu(eg)
@@ -168,12 +174,13 @@ def compose(eg, features, compiler='clang', code_source='prebuilt', *, check_rec
     emit_condition(img,condition_sources)
     from z8opengate.e1 import refresh_file_type_rows
     detail['opengate-nraw']['e1']['file_type_page']['rows_rebuilt_after_groups']=refresh_file_type_rows(img)
-    from z8videoorientation.patcher import build_main
-    code,entries=unit('video-orientation')
-    part,detail['video-orientation']=build_main(eg,code,entries,strings)
-    m=detail['video-orientation']['menu']
-    menu.add(int(m['item'],16),bytes.fromhex(m['row_hex']),int(m['row_table'],16))
-    merge('video-orientation',part);callbacks['video-orientation']=entries['orient_refresh_hook']
+    if 'video-orientation' in chosen:
+        from z8videoorientation.patcher import build_main
+        code,entries=unit('video-orientation')
+        part,detail['video-orientation']=build_main(eg,code,entries,strings)
+        m=detail['video-orientation']['menu']
+        menu.add(int(m['item'],16),bytes.fromhex(m['row_hex']),int(m['row_table'],16))
+        merge('video-orientation',part);callbacks['video-orientation']=entries['orient_refresh_hook']
     from z8shuttersound.patcher import build_main
     code,meta=load('shuttersound',code_source,compiler)
     entries={k:int(v['va'],16) for k,v in meta['symbols'].items()}

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Build the seven experimental Nikon Z8 feature groups, as one product, from a user-supplied update package.
 
-The build takes no choice of groups: it always carries all seven."""
+The build carries all seven groups; --without-video-orientation builds the six-group
+generation mode, all seven minus that one group."""
 import argparse
 import json
 import os
@@ -42,7 +43,8 @@ def keep_inputs(folder, payload, code_source, compiler):
 def main():
     ap = argparse.ArgumentParser(
         description=__doc__,
-        epilog='Feature groups, always all %d: %s' % (len(FEATURES), ' + '.join(FEATURES)))
+        epilog='Feature groups, all %d: %s; --without-video-orientation drops that one group'
+               % (len(FEATURES), ' + '.join(FEATURES)))
     ap.add_argument('firmware', type=Path, help='User-supplied complete Z8 firmware .bin')
     ap.add_argument('--check', action='store_true', help='Read-only input compatibility and integrity check')
     ap.add_argument('--version', help='Output version NN.NN')
@@ -54,6 +56,8 @@ def main():
     ap.add_argument('--keep', type=Path,
                     help='Also write the shutter-sound test inputs payload.bin, symbols.txt and '
                          'record-layouts.txt to this new directory, outside the output directory')
+    ap.add_argument('--without-video-orientation', action='store_true',
+                    help='Build the six-group generation mode: the seven groups minus video-orientation')
     a = ap.parse_args()
     if a.compiler and a.code_source != 'source':
         ap.error('--compiler requires --code-source source')
@@ -61,8 +65,9 @@ def main():
         ap.error('Building requires --version and --output; use --check for read-only inspection')
     if a.check and (a.output or a.version or a.tag != 'p0' or a.keep or a.compiler or a.code_source != 'prebuilt'):
         ap.error('--check cannot be combined with output options')
-    # The seven groups are the one product. The command line carries no selection.
-    selected = list(FEATURES)
+    # The seven groups are the one product; the one command-line choice drops
+    # video-orientation, for the six-group generation mode.
+    selected = [f for f in FEATURES if f != 'video-orientation'] if a.without_video_orientation else list(FEATURES)
     require(a.firmware.is_file(), 'Input must be a regular firmware file')
     require(a.firmware.stat().st_size == PACKAGE_BYTES, 'Unsupported firmware length')
     if not a.check:
