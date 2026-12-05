@@ -57,8 +57,9 @@ BASE = 0x40160000
 # first region belongs to the six-group base alone (opengate's own edit).
 # The jump table holds 1,448 eight-byte entries (11,584 B): the stock image
 # carries 1,448 consecutive qwords inside the dispatcher span from 0x44EC94B0
-# and the vendored overlay span covered the same 11,584 B, so the region ends
-# at 0x44ECC1F0, not at entry 1,384 (0x44ECBFF0).
+# and the vendored overlay span covered the same 11,584 B.  The restored
+# span was therefore extended from its first pin at entry 1,384
+# (0x44ECBFF0) to 0x44ECC1F0, so the guard covers every entry.
 FORBIDDEN_REGIONS = ((0x40F3911C, 0x40F433EC), (0x44EC94B0, 0x44ECC1F0))
 
 # The six units and their reserved windows (spec 4.2; pinned equal to the

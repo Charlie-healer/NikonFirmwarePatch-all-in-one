@@ -202,10 +202,14 @@ def compose(eg, features, compiler='clang', code_source='prebuilt', *, check_rec
     else:detail['menu']=None
     detail['loader']=loader(img,modules + ['still-photo-tools','custom-shutter-sound'])
     # The SP unit windows (and the Z9 slice below the dualbox window's
-    # end) all end below the copy floor, so the boundary the six groups
-    # froze already copies them and no floor entry is needed; the guard
-    # fires loudly if a future window climbs above the boundary, which
-    # would need a loader floor entry instead of silence.
+    # end) all end far below the copy floor, so the boundary the six
+    # groups froze already copies them and no floor entry is needed.
+    # loader() sweeps every edit at or above VA 0x408BF8F0 itself, so a
+    # future window placed inside the copied section lifts the boundary
+    # over its own placement bytes; this guard fires only when a
+    # window's reserved end sits at or above 0x40C00000 -- past the end
+    # of the section the loader copies, where no floor entry could
+    # reach -- instead of staying silent.
     require(max(limit for _,limit in spaf_windows.values())<=int(detail['loader']['end'],16),
             'sp-af: a unit window lies above the shared copy boundary')
     # Pointer sweep: with every edit in place, emit-region qwords outside the unit

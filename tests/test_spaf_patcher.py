@@ -635,10 +635,12 @@ class EmitterTests(unittest.TestCase):
         self.assertIn('restored', str(caught.exception))
 
     def test_edit_inside_the_jump_table_tail_is_refused(self):
-        # The last 512 B of the stock jump table (0x44ECBFF0..0x44ECC1F0,
-        # entries 1,384 to 1,447) belong to the restored region: an edit there
-        # must fail the forbidden-region guard, not reach the image layer
-        # (the guard fires first and names the restored region).
+        # The restored jump-table span was extended from its first pin at
+        # entry 1,384 (0x44ECBFF0) to 0x44ECC1F0 (1,448 entries), so the
+        # last 512 B of the table, past the old endpoint, belongs to the
+        # restored region as well: an edit there must fail the
+        # forbidden-region guard, not reach the image layer (the guard
+        # fires first and names the restored region).
         for va in (0x44ECBFF0, 0x44ECC000, 0x44ECC1E8):
             doctored = ((va, 8, 'doctored span inside the jump-table tail',
                          b'\x00' * 8, b'\xff' * 8),)

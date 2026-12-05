@@ -204,10 +204,11 @@ class ContractFactTests(unittest.TestCase):
             self._verify(doctored)
 
     def test_negative_jump_table_tail_byte(self):
-        # The stock jump table runs to 0x44ECC1F0 (1,448 entries).  A flipped
-        # byte in the last 512 B (0x44ECBFF0..0x44ECC1F0, past the first
-        # 1,384 entries) must refuse the image as well: the purity fact
-        # covers every entry of the table.
+        # The stock jump table runs to 0x44ECC1F0 (1,448 entries); the
+        # purity span was extended from its first pin at entry 1,384
+        # (0x44ECBFF0) to the full table.  A flipped byte past the old
+        # endpoint must refuse the image: the purity fact covers every
+        # entry of the table.
         for va in (JUMP_TABLE[0] + 0x2B40, JUMP_TABLE[0] + 0x2B41,
                    JUMP_TABLE[1] - 1):
             with self.subTest(hex(va)):
