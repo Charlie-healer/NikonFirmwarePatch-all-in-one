@@ -6,7 +6,7 @@
 
 ### 功能
 
-`still-photo-tools` 组在照片的“选择图像区域”中增加 **4:3、2.39:1 和 65:24（XPan）** 三种画幅，随六组全选固件一起安装，构建命令不带功能组参数（`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`）。照片拍摄菜单、i 菜单和指定的 Fn 键都可以选择。取景按所选比例显示，JPEG／HEIF 与 NEF 都按比例裁切。同一组还包含 [SDR HEIF](sdr-heif.md) 和[像素位移合成](pixelshift.md)。
+`still-photo-tools` 组在照片的“选择图像区域”中增加 **4:3、2.39:1 和 65:24（XPan）** 三种画幅，随七组全选固件一起安装，构建命令不带功能组参数（`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`）。照片拍摄菜单、i 菜单和指定的 Fn 键都可以选择。取景按所选比例显示，JPEG／HEIF 与 NEF 都按比例裁切。同一组还包含 [SDR HEIF](sdr-heif.md) 和[像素位移合成](pixelshift.md)。
 
 ### 支持范围
 
@@ -41,7 +41,7 @@ JPEG、HEIF 和 NEF 都写出裁切后的尺寸。NEF 与原厂 DX、1:1、16:9 
 
 ### Overview
 
-The `still-photo-tools` group adds three photo image areas to Choose image area: **4:3, 2.39:1 and 65:24 (XPan)**. It ships in the one firmware that carries all six groups, and the build command takes no feature group argument (`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`). The areas are selectable from the photo shooting menu, the i menu and an assigned Fn button. Live view shows the selected crop, and JPEG/HEIF and NEF files are all cropped. The same group installs [SDR HEIF](sdr-heif.md) and [pixel-shift merge](pixelshift.md).
+The `still-photo-tools` group adds three photo image areas to Choose image area: **4:3, 2.39:1 and 65:24 (XPan)**. It ships in the one firmware that carries all seven groups, and the build command takes no feature group argument (`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`). The areas are selectable from the photo shooting menu, the i menu and an assigned Fn button. Live view shows the selected crop, and JPEG/HEIF and NEF files are all cropped. The same group installs [SDR HEIF](sdr-heif.md) and [pixel-shift merge](pixelshift.md).
 
 ### Supported modes
 

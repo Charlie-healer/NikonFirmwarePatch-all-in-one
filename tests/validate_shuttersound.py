@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Build the six feature groups with --keep, then run the shutter-sound emulation Lab on the build.
+"""Build the seven feature groups with --keep, then run the shutter-sound emulation Lab on the build.
 
 The Lab is z8shuttersound/verify_integration.py (27 scenarios) and
 z8shuttersound/verify_staged.py (13 scenarios). Both run the compiled ARM code
 of the shutter-sound unit under unicorn. This script is the one call that runs
 them on the native build:
 
-1. patch.py builds the six feature groups from the stock firmware into a new
+1. patch.py builds the seven feature groups from the stock firmware into a new
    output directory, with --keep. The keep directory is a sibling of the output
    directory. It receives payload.bin, symbols.txt and record-layouts.txt.
 2. The script sets sys.argv[1] to the keep directory. verify_integration.py
@@ -84,7 +84,7 @@ def build(out, keep):
     need(report['status'] == 'BUILT_AND_LOCALLY_VERIFIED',
          'patch.py did not report a verified build')
     need(report['features'] == list(FEATURES),
-         'patch.py did not build the six feature groups')
+         'patch.py did not build the seven feature groups')
     return report
 
 

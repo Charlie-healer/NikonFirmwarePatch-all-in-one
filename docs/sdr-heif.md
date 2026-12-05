@@ -6,7 +6,7 @@
 
 ### 功能
 
-`still-photo-tools` 组让普通照片在 SDR 色调下也能保存为 10 位 HEIF，随六组全选固件一起安装，构建命令不带功能组参数（`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`）。原厂只有选择 HLG 才能拍 HEIF；本功能为“色调模式”的 SDR 行增加文件格式选择 **JPEG／HEIF**。同一组还包含[照片裁切比例](photo-crop.md)和[像素位移合成](pixelshift.md)。
+`still-photo-tools` 组让普通照片在 SDR 色调下也能保存为 10 位 HEIF，随七组全选固件一起安装，构建命令不带功能组参数（`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`）。原厂只有选择 HLG 才能拍 HEIF；本功能为“色调模式”的 SDR 行增加文件格式选择 **JPEG／HEIF**。同一组还包含[照片裁切比例](photo-crop.md)和[像素位移合成](pixelshift.md)。
 
 ### 支持范围
 
@@ -55,7 +55,7 @@
 
 ### Overview
 
-The `still-photo-tools` group lets ordinary photos be saved as 10-bit HEIF in the SDR tone mode. It ships in the one firmware that carries all six groups, and the build command takes no feature group argument (`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`). Stock firmware records HEIF only with HLG. This feature adds a **JPEG/HEIF** file format choice to the SDR row of Tone mode. The same group installs the [still crop ratios](photo-crop.md) and [pixel-shift merge](pixelshift.md).
+The `still-photo-tools` group lets ordinary photos be saved as 10-bit HEIF in the SDR tone mode. It ships in the one firmware that carries all seven groups, and the build command takes no feature group argument (`python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all`). Stock firmware records HEIF only with HLG. This feature adds a **JPEG/HEIF** file format choice to the SDR row of Tone mode. The same group installs the [still crop ratios](photo-crop.md) and [pixel-shift merge](pixelshift.md).
 
 ### Supported modes
 
