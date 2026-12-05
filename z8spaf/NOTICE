@@ -8,10 +8,10 @@ The seven files under z8spaf/data/ were extracted once, by script, from the
 vendored snapshot of South-Bridge/z8-single-point-subject-detection, release
 tag v36-lite, source commit f1f6ac97fc7eff3b04bfbce72c23597a351f88f0
 (GPL-3.0-only). The bytes are committed here and pinned by
-tests/test_spaf_data.py. They will replace the old vendor/ fetch of the
-overlay chain; that chain (z8spaf/vendor.py, tools/prepare_sp_af_vendor.py
-and the vendor/ directory with its lock) retires in a later task of this
-port, and until then the build still reads vendor/.
+tests/test_spaf_data.py. They replaced the old vendor fetch of the overlay
+chain: that chain (its vendor module, its prepare tool and the vendor
+directory with its lock) has retired, and the build reads only these
+committed files.
 
 Upstream lock digests (copied from the v36-lite vendor lock,
 SP-z8-spd-v36lite.lock.json):

@@ -31,9 +31,9 @@ SPECS.update({
     'shared':dict(source='z8patch/src/shared.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x40980000,limit=0x40980F00,folder='z8patch/src',asm_sources=('z8patch/src/shared.S',)),
     'framing-fixes':dict(source='z8opengate/fixes/hooks.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x40968000,limit=0x4096F000,folder='z8opengate/fixes',asm_sources=('z8opengate/fixes/hooks.S',)),
     # The six sp-af units fingerprint the z8spaf/src folder, not the whole
-    # z8spaf tree: the group's Python modules beside it (overlay.py and
-    # vendor.py among them) retire in later tasks without invalidating
-    # the pinned source fingerprints.
+    # z8spaf tree: the group's Python modules beside it (patcher.py and
+    # diff.py among them) change without invalidating the pinned source
+    # fingerprints, and the retired overlay modules are gone.
     'spaf-arena':dict(source='z8spaf/src/arena.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x401E4000,limit=0x401E4500,folder='z8spaf/src',asm_sources=('z8spaf/src/arena.S',)),
     'spaf-dualbox':dict(source='z8spaf/src/dualbox.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x401E5D50,limit=0x401E5DB0,folder='z8spaf/src',asm_sources=('z8spaf/src/dualbox.S',)),
     'spaf-gate':dict(source='z8spaf/src/gate.S', flags=['-target','aarch64-none-elf','-x','assembler-with-cpp'],asm_base=0x401B2000,limit=0x401B4000,folder='z8spaf/src',asm_sources=('z8spaf/src/gate.S',)),

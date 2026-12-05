@@ -7,7 +7,7 @@ features.merge with.  The ledger has three classes:
 
 * kept byte-identical with the vendored v36-lite overlay (the bytes were
   transcribed from vendor/SP-z8-spd-v36lite/data/*.json before the vendor
-  directory retires; the stock preimage words were verified against the
+  directory retired; the stock preimage words were verified against the
   genuine C 3.11 payload): the 32 core hook words, the chain patch at
   0x4032E134, the two arena entry words, the ten mask immediates, the
   three small patches, the 18 small data spans, the 96-row table, the

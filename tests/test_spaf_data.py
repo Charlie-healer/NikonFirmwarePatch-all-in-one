@@ -10,10 +10,9 @@ the native compose against: core-lite and arena-v35 are the unmodified
 v36-lite binaries (the SP core and the arena), and tail-region is the
 v36-lite composed tail region at 0x40F41028..0x40F433EC.  arena-v35 is
 also the file z9-slice was sliced from, so it doubles as the extraction
-evidence for that one slice.  These committed bytes will replace the old
-vendor/ fetch of the overlay chain (z8spaf/vendor.py,
-tools/prepare_sp_af_vendor.py and vendor/), which retires in a later task
-of this port.
+evidence for that one slice.  These committed bytes replaced the old
+vendor fetch of the retired overlay chain: no vendor directory and no
+prepare tool exists any more, and the data is part of the repository.
 
 Every file is committed to git (the *.bin ignore rule is lifted for exactly
 these paths in .gitignore), so the size and sha256 pins below hold the

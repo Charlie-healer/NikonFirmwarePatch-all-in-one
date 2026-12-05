@@ -58,6 +58,15 @@ jobs:
         run: python -m pip install -r requirements.txt
       - run: python -B tests/test_compiled_paths.py
       - run: python -B tests/test_shuttersound_ids.py
+      # The spaf suites that run with requirements.txt only (no firmware fixture,
+      # no unicorn, no clang). The seven differential suites (test_spaf_diff_*)
+      # are local gates: they need unicorn (requirements-test.txt) and the pinned
+      # aarch64 clang, so they stay out of this job.
+      - run: python -B tests/test_spaf_compose.py
+      - run: python -B tests/test_spaf_contract.py
+      - run: python -B tests/test_spaf_data.py
+      - run: python -B tests/test_spaf_freeze.py
+      - run: python -B tests/test_spaf_patcher.py
 
   windows-toolkit:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.firmware_smoke

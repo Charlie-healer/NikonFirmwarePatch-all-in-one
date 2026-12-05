@@ -9,8 +9,8 @@ other group already carries:
   beside the other prebuilt units as resources/spaf-*.bin. The source
   fingerprint is the SPECS folder scan over z8spaf/src, so it covers
   exactly the six assembly sources. The pre-narrowing scan over the whole
-  z8spaf folder would break when Task 14 deletes z8spaf/overlay.py and
-  z8spaf/vendor.py.
+  z8spaf folder would have broken when the retired overlay modules were
+  deleted.
 * resources/combinations.json holds the one all-on profile of the seven
   groups. The old six-group profile is gone, because the recipe is
   single-profile all-on by design. The refrozen catalog indexes 1,445
@@ -156,9 +156,9 @@ class FreezePinTests(unittest.TestCase):
                 self.assertEqual(pin['flags'], SPECS[name]['flags'])
 
     def test_the_source_fingerprint_covers_exactly_the_six_assembly_sources(self):
-        # The SPECS folder is z8spaf/src, not z8spaf: Task 14 deletes
-        # z8spaf/overlay.py and z8spaf/vendor.py, and a fingerprint over
-        # the wider folder would break then. The narrowed scan reads the
+        # The SPECS folder is z8spaf/src, not z8spaf: the retired overlay
+        # modules are deleted, and a fingerprint over the wider folder
+        # would have broken with them. The narrowed scan reads the
         # six .S files only, and every pinned fingerprint equals it.
         from z8patch import compiled
         for name in patcher.UNIT_WINDOWS:

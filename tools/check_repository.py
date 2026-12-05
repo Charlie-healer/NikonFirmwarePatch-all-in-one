@@ -2,7 +2,6 @@
 """Check index content without printing potential credential values."""
 import argparse
 import hashlib
-import json
 import pathlib
 import re
 import subprocess
@@ -77,13 +76,22 @@ PUBLIC_LUT_SHA = "2862a0c6ee17f73d9e83fcee04a706413742b00d53bc538d224a6a70bb3f93
 REVIEWED_RECIPES = "resources/combinations.json"
 REVIEWED_RECIPES_SHA = "d5f6a3be8db3a5d7fd3155efd05112dc749c0b94f3af86d288509bcbd7c2fa68"
 REVIEWED_RECIPES_BYTES = 1024 * 1024
-# Vendored SP v36-lite snapshot. The vendor/ tree is a reviewed input, not a
-# private record: a file there is released only when it equals the size and the
-# hash that vendor/SP-z8-spd-v36lite.lock.json records, and the lock itself only
-# when it equals this pin. A vendor file that is altered, or that the lock does
-# not list, stays rejected.
-VENDOR_LOCK = "vendor/SP-z8-spd-v36lite.lock.json"
-VENDOR_LOCK_SHA = "003662ae8991b6bbf0efa1a9ce931b45b34eaf928f480b67100c34a63082113f"
+# Carried SP AF build inputs and differential-test oracles. The *.bin rule of
+# .gitignore is lifted for exactly these seven paths, so they are reviewed
+# inputs of the repository, not private records: a file is released only when
+# it equals the byte count and the hash this table records. tests/
+# test_spaf_data.py pins the same digests against the working tree, so a
+# change to the carried data is a refreeze that must update this pin with it.
+# Any other file under z8spaf/data/ stays subject to the blocked-suffix rule.
+SP_DATA = {
+    'z8spaf/data/events96.bin': (768, '8c8e61bbc07e92f4feabbb686b258f248708758215ec9fb78226acdadf17a0c7'),
+    'z8spaf/data/page-data.bin': (5564, 'c3ec68b4b8db73f30f9f238da4d7e80a118cc79a842263fb5d8315e834fa9ee7'),
+    'z8spaf/data/rows96.bin': (4224, 'dfe01d931d727eca9540a14fdbb0b97f109fadfc743d34c51819c66b9757cc0b'),
+    'z8spaf/data/z9-slice.bin': (6224, 'a03999b3c6b309d36040c12f1d2027437454c665b2b365b4da005054ec1bbd58'),
+    'z8spaf/data/oracle/arena-v35.bin': (7600, '68f01f1cb9df467ce8a9a8d3dc25545c4d7c3fd85529c8fcf5ffb1fa07b0b86f'),
+    'z8spaf/data/oracle/core-lite.bin': (1552, 'bddb329f746446e61e3641ee7162b5a212a568dddd4689164915db937c4f247a'),
+    'z8spaf/data/oracle/tail-region.bin': (9156, '575cc40cd5523385b8df739316a3695ce8b94da9dd0919b5441338e5baefa777'),
+}
 
 def plain_png(data):
     """Accept small screenshots with valid chunks and no embedded metadata."""
@@ -136,36 +144,6 @@ def git(*args, data=None):
                           stderr=subprocess.PIPE, check=True).stdout
 
 
-def index_content(path):
-    """The staged bytes of one tracked path, or None when the index has no entry for it."""
-    raw = git('cat-file', '--batch', data=b':'+path.encode()+b'\n')
-    header, _, body = raw.partition(b'\n')
-    if header.endswith(b' missing'):
-        return None
-    return body[:int(header.rsplit(b' ', 1)[1])]
-
-
-def vendor_verdict(path, content, lock_rows):
-    """Judge one path under vendor/: 'locked', or the reason that refuses it.
-
-    lock_rows is the files table of the lock when the lock equals its pin, and
-    None otherwise: without a trusted lock no vendor file is released.
-    """
-    if path == VENDOR_LOCK:
-        if hashlib.sha256(content).hexdigest() == VENDOR_LOCK_SHA:
-            return 'locked'
-        return 'vendor lock differs from the reviewed pin'
-    if lock_rows is None:
-        return 'no reviewed vendor lock, so no vendor file is released'
-    prefix = VENDOR_LOCK[:-len('.lock.json')] + '/'
-    row = lock_rows.get(path[len(prefix):]) if path.startswith(prefix) else None
-    if row is None:
-        return 'vendor file is not in the lock'
-    if len(content) != row['bytes'] or hashlib.sha256(content).hexdigest() != row['sha256']:
-        return 'vendor file differs from the lock'
-    return 'locked'
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
@@ -182,12 +160,6 @@ def main():
     total = 0
     issues = []
     largest = ('', 0)
-    # The vendor lock is read from the index in both modes, so that a staged
-    # vendor file is judged against the lock it would be committed with. A lock
-    # that differs from its pin releases nothing under vendor/.
-    lock = index_content(VENDOR_LOCK)
-    lock_pinned = lock is not None and hashlib.sha256(lock).hexdigest() == VENDOR_LOCK_SHA
-    lock_rows = json.loads(lock)['files'] if lock_pinned else None
     for name in names:
         end = raw.index(b'\n', position)
         header = raw[position:end].rsplit(b' ', 2)
@@ -210,13 +182,15 @@ def main():
         public_lut = path == PUBLIC_LUT and hashlib.sha256(content).hexdigest() == PUBLIC_LUT_SHA
         if public_lut:
             blocked = False
-        if item.parts[:1] == ('vendor',):
-            # The verdict stands on its own: a vendor file is released only when the lock
-            # vouches for it, whether or not 'vendor' is in BLOCKED_PARTS.
-            verdict = vendor_verdict(path, content, lock_rows)
-            blocked = verdict != 'locked'
+        sp_pin = SP_DATA.get(path)
+        if sp_pin is not None:
+            # The verdict stands on its own, like the reviewed pins above: a
+            # carried data file is released only when it equals this table,
+            # whether or not the name matches a blocked suffix.
+            sp_locked = (size, hashlib.sha256(content).hexdigest()) == sp_pin
+            blocked = not sp_locked
             if blocked:
-                reason = verdict
+                reason = 'carried data differs from the reviewed pin'
         reviewed_recipes = path == REVIEWED_RECIPES and hashlib.sha256(content).hexdigest() == REVIEWED_RECIPES_SHA
         if blocked:
             issues.append((path, reason))
@@ -226,7 +200,10 @@ def main():
         screenshot = path in SCREENSHOTS and plain_png(content)
         if path in SCREENSHOTS and not screenshot:
             issues.append((path, 'invalid screenshot or embedded PNG metadata'))
-        if not screenshot:
+        # The carried data bytes are pinned binary inputs, so the text-only
+        # rules below never apply to them: the pin verdict above already
+        # judged those paths.
+        if not screenshot and sp_pin is None:
             try:
                 content.decode('utf-8')
             except UnicodeDecodeError:
