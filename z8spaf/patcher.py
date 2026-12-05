@@ -28,8 +28,9 @@ features.merge with.  The ledger has three classes:
 Every emitted edit carries its stock preimage: the word and span edits
 assert their pinned stock bytes through the Image expect parameter, the
 unit and slice placements assert the stock-zero window (expect_zero), and
-the three big data spans record their preimage bytes for the recipe
-freeze (their genuine-stock hashes are pinned by the tests).
+the three big data spans assert the sha256 of their stock regions
+against the genuine C 3.11 payload (DATA_SPAN_STOCK_SHA256 below), so no
+edit rides an unpinned base.
 
 Guards wired at build time: the store census
 (z8patch.contract.assert_no_cave_store_targets) runs over every unit's
@@ -42,11 +43,12 @@ page-data pointer field must name an entry its unit actually registers.
 import struct
 from pathlib import Path
 
-from z8prores.package import require
+from z8prores.package import require, sha
 from z8patch.contract import assert_no_cave_store_targets
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'z8spaf' / 'data'
+BASE = 0x40160000
 
 # The restored regions (design spec 4.3/4.5): the recompressed dispatcher
 # and the retargeted jump table go back to their stock bytes, so no sp-af
@@ -228,11 +230,22 @@ SMALL_SPANS = (
 )
 
 # The carried data spans (z8spaf/data, hash-pinned by
-# tests/test_spaf_data.py) and the span-27/31 re-encoding facts.
+# tests/test_spaf_data.py) and the span-27/31 re-encoding facts.  The
+# three big spans replace genuine stock bytes (not zero windows), so
+# each asserts the sha256 of its stock region: computed once from the
+# official C 3.11 payload and verified identical through both local
+# fixtures (the container's EG module and the z8-qemu MAIN.bi).  A
+# doctored or drifted input fails the build before the edit exists.
 PAGEDATA_BASE, PAGEDATA_BYTES = 0x43279498, 5564
 ROWS96_VA, ROWS96_BYTES = 0x43A99DD8, 4224
 EVENTS96_VA, EVENTS96_BYTES = 0x43A9AE58, 768
 Z9_SLICE_VA, Z9_SLICE_BYTES = 0x401E4500, 6224
+PAGEDATA_STOCK_SHA256 = ('a8c1948628698bf08be6c5842c8b0a70'
+                         'a0e07f2ee2180025bf6ce65bc4db99f0')
+ROWS96_STOCK_SHA256 = ('28cf8134e801212edf1fb7db95d42528'
+                       'dfb74642ea4fac26d051d63d513313a4')
+EVENTS96_STOCK_SHA256 = ('4b3ecf22cc826747b7732d39e042fe9d'
+                         'f8b669139d5d0e6ef425979a8d99516f')
 # The span-27 code-pointer fields (spec 2.3 external-entry table): field
 # VA, spaf-menu entry symbol, and the old tail pointer the vendored span
 # carried there (the cross-check that the field offsets are the places
@@ -347,6 +360,20 @@ def _assert_gate_magic(code):
             'in-gate mask seeding is gone' % GATE_MAGIC)
 
 
+def _require_stock(eg, va, size, digest, what):
+    """Assert the input carries the genuine stock bytes over one region.
+
+    The three big data spans replace live stock data instead of a zero
+    window, so their preimage assertion is the sha256 of the region
+    rather than one expectable constant: the digest pins those bytes as
+    tightly as a word preimage without embedding them in the module.
+    """
+    at = va - BASE
+    require(sha(eg[at:at + size]) == digest,
+            'sp-af: the stock %s preimage at VA %#x does not match the '
+            'genuine C 3.11 payload (expected sha256 %s)' % (what, va, digest))
+
+
 def build_main(eg, units):
     """Emit the sp-af edit list over the stock EG payload.
 
@@ -434,8 +461,12 @@ def build_main(eg, units):
     require(len(rows) == ROWS96_BYTES and len(events) == EVENTS96_BYTES,
             'sp-af: a carried data span changed size (rows96 %d, events96 %d)'
             % (len(rows), len(events)))
+    _require_stock(eg, ROWS96_VA, ROWS96_BYTES, ROWS96_STOCK_SHA256,
+                   '96-row table')
     _put(img, ROWS96_VA, rows,
          'custom 96-row table: 4,224 B of carried bytes (rows96.bin)')
+    _require_stock(eg, EVENTS96_VA, EVENTS96_BYTES, EVENTS96_STOCK_SHA256,
+                   'event pointer table')
     _put(img, EVENTS96_VA, events,
          'custom event pointer table: 768 B of carried bytes (events96.bin)')
     # Span 27: the carried page data with the twelve code-pointer fields
@@ -454,6 +485,8 @@ def build_main(eg, units):
                 'sp-af: the carried page data does not hold the tail pointer '
                 '%#x at field %#x -- the field offset moved' % (old_tail, va))
         struct.pack_into('<Q', page, at, _entry(units, 'spaf-menu', symbol))
+    _require_stock(eg, PAGEDATA_BASE, PAGEDATA_BYTES, PAGEDATA_STOCK_SHA256,
+                   'checkbox page data')
     _put(img, PAGEDATA_BASE, bytes(page),
          'checkbox page data: 5,564 B of carried bytes with the twelve code '
          'pointers re-encoded to spaf-menu entries')

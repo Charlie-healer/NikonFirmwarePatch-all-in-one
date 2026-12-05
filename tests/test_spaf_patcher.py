@@ -29,26 +29,28 @@ preimage words were verified against the genuine C 3.11 payload.
 Four test groups:
 
 * LedgerConstantsTests: the patcher constants (TRAMPOLINE_SITES,
-  PAGEDATA_PTR_FIELDS, FORBIDDEN_REGIONS and the entry-pin tables) match
-  their design values, and the unit windows agree with SPECS.
-* EmitterTests: with a synthetic stock base (built from the ledger
-  expectations) and fake units, the whole positive battery plus the three
-  negative controls of the task brief: an edit thrown into a restored
-  region must raise, a pointer field naming an unregistered entry must
-  raise, and a wrong preimage must raise.  A fourth control proves the
-  store census is wired: a fake unit that stores into its own window is
-  refused.
-* RealStockTests: against the genuine payload (the worktree fixture, the
-  main checkout's firmware/ or the z8-qemu MAIN.bi) the build passes with
-  every pinned preimage, and the three big data spans carry their genuine
-  stock preimage hashes.
-* RealUnitsTests: with the aarch64 clang, the six real units compile and
-  the build passes with them (the store census over real code with the
-  written-evidence whitelists, and the magic literal scan over the real
-  gate bytes).
+  PAGEDATA_PTR_FIELDS, FORBIDDEN_REGIONS, the entry-pin tables and the
+  three stock-region sha256 pins) match their design values, and the
+  unit windows agree with SPECS.  Needs no firmware.
+* EmitterTests: with the genuine stock payload (the worktree fixture,
+  the main checkout's firmware/ or the z8-qemu MAIN.bi) and fake units,
+  the whole positive battery plus the negative controls of the task
+  brief: an edit thrown into a restored region must raise, a pointer
+  field naming an unregistered entry must raise, and a wrong preimage
+  must raise.  Two further controls prove the store census and the
+  magic literal scan are wired: a fake unit that stores into its own
+  window is refused, and a gate without the magic literal is refused.
+  The build is stock-strict: every edit's preimage is asserted at
+  build time (expect for the word and span edits, expect_zero for the
+  placements, the pinned sha256 for the three big data spans), so the
+  emitter group skips without the firmware fixture.
+* RealUnitsTests: with the aarch64 clang, the six real units compile
+  and the build passes with them (the store census over real code with
+  the written-evidence whitelists, and the magic literal scan over the
+  real gate bytes).
 
-The emitter and the real groups need capstone (the census disassembles the
-unit code).  Needs unicorn for nothing; runs through:
+The emitter and the real-units groups need capstone (the census
+disassembles the unit code).  Needs unicorn for nothing; runs through:
 uv run --with capstone python3 -B tests/test_spaf_patcher.py
 """
 import binascii
@@ -212,7 +214,7 @@ PAGEDATA_PTR_FIELDS = (
     (0x4327A060, 'spaf_toggle', 0x40F4143C),
 )
 # The genuine stock preimage hashes of the three big data spans (computed
-# from the official payload; the synthetic base cannot reproduce them).
+# from the official payload; only the genuine stock can match them).
 DATA_SPAN_STOCK_SHA256 = {
     'page-data': 'a8c1948628698bf08be6c5842c8b0a70a0e07f2ee2180025bf6ce65bc4db99f0',
     'rows96': '28cf8134e801212edf1fb7db95d42528dfb74642ea4fac26d051d63d513313a4',
@@ -270,31 +272,6 @@ def real_stock_eg():
             _STOCK['eg'] = body + binascii.crc_hqx(body, 0).to_bytes(2, 'big')
         return _STOCK['eg']
     return None
-
-
-def synthetic_eg():
-    """A stock base that satisfies every pinned ledger expectation.
-
-    Built from the patcher's own tables (the hook preimages, the patch
-    words, the small-span preimages and the single-site stock words) over
-    an otherwise zero image, so the emitter logic is testable without the
-    firmware fixture.  The three big data-span regions stay zero here;
-    only the genuine payload can carry their true preimages."""
-    end = 0x44E96070 + 16 - BASE
-    eg = bytearray(end)
-    w = lambda va, data: eg.__setitem__(slice(va - BASE, va - BASE + len(data)), data)  # noqa: E731
-    for va, symbol, before, after in patcher.HOOK_SITES:
-        w(va, before)
-    w(patcher.CHAIN_VA, patcher.CHAIN_STOCK)
-    for va, name, old, new in patcher.PATCH_WORDS:
-        w(va, old)
-    for va, size, purpose, new, stock in patcher.SMALL_SPANS:
-        w(va, stock)
-    w(patcher.GATE_VA, patcher.GATE_STOCK)
-    for idx, va in patcher.TRAMPOLINE_SITES.items():
-        w(va, patcher.TRAMPOLINE_STOCK[idx])
-    w(patcher.REFRESH_SLOT_VA, patcher.REFRESH_SLOT_STOCK)
-    return bytes(eg)
 
 
 def fake_units():
@@ -404,15 +381,38 @@ class LedgerConstantsTests(unittest.TestCase):
                                  ' [%#x, %#x)' % (va, lo, hi))
 
 
+    def test_data_span_stock_pins(self):
+        # The three big data spans assert their stock regions through
+        # pinned sha256 digests; this pins the pins (a removed or
+        # retitled constant in the patcher fails here, and the emitter
+        # class below fails the build without them).
+        for name, constant, expected in (
+                ('page-data', 'PAGEDATA_STOCK_SHA256', DATA_SPAN_STOCK_SHA256['page-data']),
+                ('rows96', 'ROWS96_STOCK_SHA256', DATA_SPAN_STOCK_SHA256['rows96']),
+                ('events96', 'EVENTS96_STOCK_SHA256', DATA_SPAN_STOCK_SHA256['events96'])):
+            self.assertEqual(getattr(patcher, constant, None), expected,
+                             'the patcher lost the stock sha256 pin for %s '
+                             '(%s)' % (name, constant))
+
+
 @unittest.skipIf(not CAPSTONE, 'no capstone for the store census')
 class EmitterTests(unittest.TestCase):
-    """The edit list on a synthetic base with fake units."""
+    """The edit list on the genuine stock payload with fake units.
+
+    The build is stock-strict: every word and span edit asserts its
+    pinned preimage, every placement asserts the stock-zero window and
+    the three big data spans assert their stock-region sha256, so the
+    whole group needs the firmware fixture and skips without it."""
 
     @classmethod
     def setUpClass(cls):
-        cls.eg = synthetic_eg()
+        eg = real_stock_eg()
+        if eg is None:
+            raise unittest.SkipTest('no stock firmware fixture (worktree '
+                                    'firmware/, main checkout or z8-qemu MAIN.bi)')
+        cls.eg = eg
         cls.units = fake_units()
-        cls.edits = patcher.build_main(cls.eg, cls.units)
+        cls.edits = patcher.build_main(eg, cls.units)
         cls.by_offset = {e['offset']: e for e in cls.edits}
 
     def edit_at(self, va):
@@ -429,7 +429,12 @@ class EmitterTests(unittest.TestCase):
             self.assertIsInstance(e['old'], bytes)
             self.assertTrue(e['purpose'])
             self.assertEqual(e['end'] - e['offset'], len(e['new']))
-            # every edit carries the stock preimage of its input bytes
+            # The record's old field is the input's bytes at the edit
+            # site (Image.put records them).  The preimage ASSERTION
+            # happened inside build_main: expect for the word and span
+            # edits, expect_zero for the placements, and the pinned
+            # sha256 for the three big data spans -- the per-class
+            # tests below pin those expectations against this payload.
             self.assertEqual(e['old'], self.eg[e['offset']:e['end']])
 
     def test_no_edit_inside_the_restored_regions(self):
@@ -493,9 +498,35 @@ class EmitterTests(unittest.TestCase):
             self.assertIn(purpose, e['purpose'])
 
     def test_data_spans(self):
-        for name, va in (('rows96', 0x43A99DD8), ('events96', 0x43A9AE58)):
+        # rows96 and events96 ride their carried files verbatim; the
+        # page-data edit re-encodes twelve pointer fields on top of the
+        # carried file (test_pagedata_pointer_fields pins that), so its
+        # new bytes are not the raw file.  The preimage of each big
+        # span is asserted at build time through the pinned sha256 of
+        # its stock region; this pins the same digest on the emitted
+        # record, so a removed or wrong pin fails the build AND this
+        # assertion.
+        for name, va, pin in (('rows96', 0x43A99DD8, patcher.ROWS96_STOCK_SHA256),
+                              ('events96', 0x43A9AE58, patcher.EVENTS96_STOCK_SHA256)):
             e = self.edit_at(va)
             self.assertEqual(e['new'], (DATA / (name + '.bin')).read_bytes())
+            self.assertEqual(pin, DATA_SPAN_STOCK_SHA256[name])
+            self.assertEqual(hashlib.sha256(e['old']).hexdigest(), pin,
+                             'the %s preimage is not the genuine stock' % name)
+        page = self.edit_at(patcher.PAGEDATA_BASE)
+        self.assertEqual(patcher.PAGEDATA_STOCK_SHA256,
+                         DATA_SPAN_STOCK_SHA256['page-data'])
+        self.assertEqual(hashlib.sha256(page['old']).hexdigest(),
+                         patcher.PAGEDATA_STOCK_SHA256,
+                         'the page-data preimage is not the genuine stock')
+
+    def test_payload_shape(self):
+        self.assertEqual(len(self.eg), 81807711)
+
+    def test_placement_windows_are_stock_zero(self):
+        for name, (base, limit) in patcher.UNIT_WINDOWS.items():
+            self.assertFalse(any(self.eg[base - BASE:limit - BASE]))
+        self.assertFalse(any(self.eg[0x401E4500 - BASE:0x401E5D50 - BASE]))
 
     def test_mode_gate_word(self):
         e = self.edit_at(GATE_VA)
@@ -532,7 +563,7 @@ class EmitterTests(unittest.TestCase):
 
     def test_unregistered_entry_name_is_refused(self):
         # A pointer field naming an entry the unit never registered (Review
-        # Focus 3: a synthetic unregistered pointer must fail the build).
+        # Focus 3: an unregistered pointer name must fail the build).
         doctored = ((0x4327A558, 'spaf_not_registered', 0x40F41388),)
         with mock.patch.object(patcher, 'PAGEDATA_PTR_FIELDS', doctored):
             with self.assertRaises(ValueError) as caught:
@@ -587,50 +618,24 @@ class EmitterTests(unittest.TestCase):
             patcher.build_main(self.eg, units)
         self.assertIn('magic', str(caught.exception))
 
-
-@unittest.skipIf(not CAPSTONE, 'no capstone for the store census')
-class RealStockTests(unittest.TestCase):
-    """The build against the genuine C 3.11 payload with fake units."""
-
-    @classmethod
-    def setUpClass(cls):
-        eg = real_stock_eg()
-        if eg is None:
-            raise unittest.SkipTest('no stock firmware fixture (worktree '
-                                    'firmware/, main checkout or z8-qemu MAIN.bi)')
-        cls.eg = eg
-        cls.edits = patcher.build_main(eg, fake_units())
-
-    def test_payload_shape(self):
-        self.assertEqual(len(self.eg), 81807711)
-
-    def test_every_pinned_preimage_matched_the_genuine_stock(self):
-        # The build itself is the proof: every pinned hook, patch, span,
-        # gate, trampoline and slot preimage equals the genuine payload.
-        by_offset = {e['offset']: e for e in self.edits}
-        self.assertEqual(len(self.edits), EDIT_COUNT)
-
-    def test_big_data_span_preimages(self):
-        by_offset = {e['offset']: e for e in self.edits}
-        spans = ((patcher.PAGEDATA_BASE, 'page-data'), (0x43A99DD8, 'rows96'),
-                 (0x43A9AE58, 'events96'))
-        for va, name in spans:
-            e = by_offset[va - BASE]
-            self.assertEqual(hashlib.sha256(e['old']).hexdigest(),
-                             DATA_SPAN_STOCK_SHA256[name],
-                             'the %s preimage is not the genuine stock' % name)
-
-    def test_placement_windows_are_stock_zero(self):
-        for name, (base, limit) in patcher.UNIT_WINDOWS.items():
-            self.assertFalse(any(self.eg[base - BASE:limit - BASE]))
-        self.assertFalse(any(self.eg[0x401E4500 - BASE:0x401E5D50 - BASE]))
+    def test_wrong_data_span_preimage_is_refused(self):
+        # A doctored byte inside one of the three big span regions must
+        # fail the sha256 pin before the edit exists.
+        eg = bytearray(self.eg)
+        at = 0x43A99DD8 - BASE + 4224 // 2
+        eg[at] ^= 0xFF
+        with self.assertRaises(ValueError) as caught:
+            patcher.build_main(bytes(eg), self.units)
+        self.assertIn('genuine C 3.11 payload', str(caught.exception))
+        self.assertIn('96-row table', str(caught.exception))
 
     def test_wrong_real_preimage_is_refused(self):
+        # A doctored hook-site word: the expect check of the word edits.
         eg = bytearray(self.eg)
         va = HOOK_SITES[0][0]
         eg[va - BASE] ^= 0xFF
         with self.assertRaises(ValueError) as caught:
-            patcher.build_main(bytes(eg), fake_units())
+            patcher.build_main(bytes(eg), self.units)
         self.assertIn('unexpected stock bytes', str(caught.exception))
 
 
