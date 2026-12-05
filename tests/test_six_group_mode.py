@@ -30,3 +30,14 @@ class TestCompose(unittest.TestCase):
         self.assertEqual(menu['mask'], 7)
         self.assertNotIn('0x315b', menu['items'])
         self.assertNotIn('video-orientation', menu['callbacks'])
+
+
+@unittest.skipUnless(FIRMWARE.is_file(), 'stock firmware fixture not present')
+class TestContract(unittest.TestCase):
+    def test_contract_accepts_six_group_image(self):
+        import features
+        from z8patch.contract import verify_contract
+        from z8prores.package import Package
+        eg = Package(FIRMWARE.read_bytes()).eg
+        img, _, _ = features.compose(eg, list(SIX), check_recipe=False)
+        verify_contract(eg, bytes(img.new), list(SIX))  # must not raise
