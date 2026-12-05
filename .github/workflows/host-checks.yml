@@ -59,7 +59,7 @@ jobs:
       - run: python -B tests/test_compiled_paths.py
       - run: python -B tests/test_shuttersound_ids.py
       # The spaf suites that run with requirements.txt only (no firmware fixture,
-      # no unicorn, no clang). The seven differential suites (test_spaf_diff_*)
+      # no unicorn, no clang). The eight differential suites (test_spaf_diff_*)
       # are local gates: they need unicorn (requirements-test.txt) and the pinned
       # aarch64 clang, so they stay out of this job.
       - run: python -B tests/test_spaf_compose.py
