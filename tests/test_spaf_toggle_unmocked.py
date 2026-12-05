@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """The native spaf_toggle under the genuine, unmocked stock settings core.
 
-Every differential suite of the SP AF port mocks the three settings
-transaction functions (acquire 0x41014524, record 0x4101438C, push
-0x41014200), because a differential run needs the oracle bytes and the
-native unit to call the same stubs.  That was the blind spot behind the
-final review's Critical C1: no suite ever ran the genuine stock
+The menu-toggle differential suite of the SP AF port mocks the three
+settings transaction functions (acquire 0x41014524, record 0x4101438C,
+push 0x41014200), because a differential run needs the oracle bytes and
+the native unit to call the same stubs.  That was the blind spot behind
+the final review's Critical C1: no suite ever ran the genuine stock
 transaction core behind the native toggle, so the claim that the four
 carrier descriptor words the overlay wrote are an inert leftover rested
 on a one-off script.  This file is that script as a permanent test.
@@ -99,10 +99,12 @@ IDS_VA = 0x50030000         # the two carrier ids the bank subscribes to
 BANK_CLASS = 0x4320000
 
 # The two carriers and their stock descriptors (0x44013788 / 0x4400B838).
-# The overlay re-encoded the four descriptor words (the two storage
-# pointers, 8 B each) so a stock settings write would land on the SP mask
-# words; the native port leaves them stock, so the two settings items
-# stay wired to their own storage words below.
+# The overlay re-encoded the four carrier words (each descriptor is 24 B,
+# with its storage pointer word at +8 and its default-value pointer word
+# at +0x10: four 4-byte words, two per descriptor) so a stock settings
+# write would land on the SP mask words.  The native port leaves them
+# stock, so the two settings items stay wired to their own storage words
+# below.
 PHOTO_CARRIER, VIDEO_CARRIER = 0x02001D76, 0x0200054B
 PHOTO_STORAGE, VIDEO_STORAGE = 0xA03D702F4, 0xA03D481C8
 

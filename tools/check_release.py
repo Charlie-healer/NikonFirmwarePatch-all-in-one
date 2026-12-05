@@ -61,6 +61,7 @@ SOURCE_FILES=(
     'tests/test_spaf_diff_text.py',
     'tests/test_spaf_freeze.py',
     'tests/test_spaf_patcher.py',
+    'tests/test_spaf_toggle_unmocked.py',
     'tests/validate_combinations.py',
     'tests/validate_distribution.py',
     'tests/validate_features.py',
