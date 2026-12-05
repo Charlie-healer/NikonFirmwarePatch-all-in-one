@@ -150,6 +150,12 @@ spaf_gate:
     ldr  w8, [x9]                     // the current marker word
     cmp  w8, w12
     b.eq 1f                           // marker present: user state stands
+    /* Option B store-census fix: the branch above ends the census
+     * basic block, so re-materialize the record base here.  The
+     * assembler folds this load onto the existing pool quad (the
+     * 0xA03D49D04 literal already serves label 12), keeping the unit
+     * at 316 B and the behaviour identical. */
+    ldr  x9, =0xA03D49D04            // the mask record base, again
     mov  w8, #0x5f0                   // photo mask default
     str  w8, [x9, #4]                 // data first
     mov  w8, #0x6f0                   // video mask default

@@ -56,6 +56,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from z8spaf.diff import Lab, assert_same  # noqa: E402
+from z8spaf.patcher import TRAMPOLINE_SITES  # noqa: E402
 from z8patch import compiled  # noqa: E402
 
 TAIL = ROOT / 'z8spaf' / 'data' / 'oracle' / 'tail-region.bin'
@@ -65,11 +66,10 @@ UNIT_LIMIT = 0x401AA000     # SPECS limit: the unit's reserved window
 
 # Site map, spec 2.3 island table: trampoline index -> the stock site
 # whose branch word Task 10 re-encodes to this unit's entry symbol.
-TRAMPOLINE_SITES = {
-    1: 0x4032DB6C, 2: 0x4032E19C, 3: 0x4032E258, 4: 0x4032E2A0,
-    5: 0x4032E364, 6: 0x4032E458, 7: 0x4032E4B0, 8: 0x4032E554,
-    9: 0x4032E618,
-}
+# TRAMPOLINE_SITES is owned by z8spaf/patcher.py (the emitter's single
+# source); importing it here keeps this suite from growing a second
+# independent copy.  The import stays capstone-free: the patcher module
+# pulls z8patch.image only inside build_main.
 
 # Island VAs inside the tail region (offset = island VA - TAIL_VA, e.g.
 # trampoline 1 at 0x214, trampoline 2 at 0x26C): trampoline 1 is the
