@@ -27,13 +27,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stock', type=Path, required=True)
     parser.add_argument('--report', type=Path, required=True)
-    # The defaults are the published reference of the six-group product, 04.47.p0 in
-    # repository prebuilt mode (docs/validation.md): the fork released nothing since,
-    # so that artifact stays the reference baseline. The tree itself now builds the
-    # seven-group native product (the sp-af group joined FEATURES), so a run against
-    # the default --all-sha256 fails until the defaults follow the released seven-group
-    # reference. A refreeze that changes the firmware bytes updates them, and the
-    # release decision after the real-camera verification is the point to do it.
+    # The defaults are the verified but unreleased reference build of the six-group
+    # product, 04.47.p0 in repository prebuilt mode (docs/validation.md): the fork has
+    # released nothing since v0.4.1, so that build stays the reference. The tree itself
+    # now builds the seven-group native product (the sp-af group joined FEATURES), so
+    # a run against the default --all-sha256 fails until the defaults follow the
+    # released seven-group reference. A refreeze that changes the firmware bytes
+    # updates them, and the release decision after the real-camera verification is
+    # the point to do it.
     parser.add_argument('--all-version', default='04.47', help='Full-selection firmware identity to reproduce; default 04.47')
     parser.add_argument('--all-sha256',
                         default='5988daa7e50d626d2c48eb6400c3cc11ba7973073678b7d7918fbbfedd969ad5',
