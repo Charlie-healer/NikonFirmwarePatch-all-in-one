@@ -75,15 +75,28 @@ def _branches_to(image, target, base=0x40160000):
 # edit rows or module trees, so these are its own pins: the 32 core hook
 # sites (the emitter ledger minus its 33rd vendored site 0x4032E130, which
 # the custom-shutter-sound group owns) and the nine pinned spaf-core entry
-# addresses those words must name.  tests/test_spaf_contract.py keeps both
-# tables in step with z8spaf/patcher.py.
+# addresses those words must name.  Each hook site pins three columns --
+# (site, link bit, pinned entry): a word pointing at the wrong pinned
+# entry or carrying the wrong branch kind must fail, not just a word
+# outside the entry set.  tests/test_spaf_contract.py keeps both tables
+# in step with z8spaf/patcher.py.
 SPAF_HOOK_SITES = (
-    0x403db694, 0x40d60ec8, 0x403af53c, 0x403fe284, 0x403fe2dc, 0x40401264,
-    0x404012b0, 0x40507274, 0x405072b8, 0x40616888, 0x4061694c, 0x40618b84,
-    0x40618be0, 0x402ede28, 0x402ede44, 0x402ee174, 0x402ee190, 0x402ee28c,
-    0x402ee2a8, 0x402ef13c, 0x402ef158, 0x402ef284, 0x402ef2a0, 0x402ef3e0,
-    0x402ef3fc, 0x402ef598, 0x402ef5b4, 0x402ef7e4, 0x402ef800, 0x402ef8a0,
-    0x402ef8bc, 0x402eeb38,
+    (0x403db694, False, 0x401A0000), (0x40d60ec8, False, 0x401A00CC),
+    (0x403af53c, False, 0x401A00C8), (0x403fe284, True, 0x401A00DC),
+    (0x403fe2dc, True, 0x401A00D0), (0x40401264, True, 0x401A00DC),
+    (0x404012b0, True, 0x401A00D0), (0x40507274, True, 0x401A00DC),
+    (0x405072b8, True, 0x401A00D0), (0x40616888, True, 0x401A00DC),
+    (0x4061694c, True, 0x401A00D0), (0x40618b84, True, 0x401A00DC),
+    (0x40618be0, True, 0x401A00D0), (0x402ede28, True, 0x401A00E8),
+    (0x402ede44, True, 0x401A0100), (0x402ee174, True, 0x401A00E8),
+    (0x402ee190, True, 0x401A0100), (0x402ee28c, True, 0x401A00E8),
+    (0x402ee2a8, True, 0x401A0100), (0x402ef13c, True, 0x401A00E8),
+    (0x402ef158, True, 0x401A0100), (0x402ef284, True, 0x401A00E8),
+    (0x402ef2a0, True, 0x401A0100), (0x402ef3e0, True, 0x401A00E8),
+    (0x402ef3fc, True, 0x401A0100), (0x402ef598, True, 0x401A00E8),
+    (0x402ef5b4, True, 0x401A0100), (0x402ef7e4, True, 0x401A00E8),
+    (0x402ef800, True, 0x401A0100), (0x402ef8a0, True, 0x401A00E8),
+    (0x402ef8bc, True, 0x401A0100), (0x402eeb38, True, 0x401A0110),
 )
 # The nine pinned spaf-core entries (spec 4.2 fixed offsets from 0x401A0000:
 # the 32 hook words and the chain patch name these addresses).
@@ -407,13 +420,16 @@ def verify_contract(old,new,features):
              'sp-af chain: %d words branch to the chain entry 0x4032e134 (%s); expected '
              'exactly the shutter-sound back-jump %s'%(len(hits),
              ', '.join(hex(v) for v,_ in hits) or 'none',hex(back_jump)))
-        # The 32 core hook words: each decodes as a b or bl naming one of
-        # the nine pinned spaf-core entries.
-        for va in SPAF_HOOK_SITES:
+        # The 32 core hook words: each site's word is exactly the pinned
+        # branch kind (b or bl) and reaches exactly its pinned spaf-core
+        # entry -- a membership-only check would accept a word pointing
+        # at the wrong pinned entry or carrying the wrong link bit.
+        for va, link, target in SPAF_HOOK_SITES:
             word=read(new,'<I',va-base)[0]
-            need(word>>26 in (0x05,0x25),'sp-af core hook: the word at %#x is not a branch'%va)
-            need(decode(va,word) in SPAF_CORE_ENTRIES,'sp-af core hook: the word at %#x '
-                 'does not reach one of the nine pinned core entries'%va)
+            need(word>>26==(0x25 if link else 0x05),'sp-af core hook: the word '
+                 'at %#x is not the %s its pin froze'%(va,'bl' if link else 'b'))
+            need(decode(va,word)==target,'sp-af core hook: the word at %#x '
+                 'does not reach its pinned entry %#x'%(va,target))
         # The two arena entry words: the producer request hook is a bl into
         # the shim base, the dual-box hook a b into its stub base.
         word=read(new,'<I',0x40DFF688-base)[0]
@@ -437,12 +453,14 @@ def verify_contract(old,new,features):
         # The two seeding constants of spec 4.4 (the photo default 0x5F0 and
         # the video default 0x6F0): they ride MOVZ immediates in the placed
         # gate code, not pool literals, so the fact decodes the words
-        # instead of byte-searching.
+        # instead of byte-searching.  The mask pins the hw shift bits too
+        # (the shape style of the movie-output fact): a `movz w,#imm,lsl #16`
+        # carries the same immediate field but loads a different value.
         gate_words=struct.unpack_from(f'<{(0x401B4000-0x401B2000)//4}I',new,0x401B2000-base)
         gate_seeds={}
         for name,immediate in (('photo',0x5F0),('video',0x6F0)):
             sites=[0x401B2000+4*i for i,w in enumerate(gate_words)
-                   if (w&0xFF800000)==0x52800000 and (w>>5)&0xFFFF==immediate]
+                   if (w&0xFFE00000)==0x52800000 and (w>>5)&0xFFFF==immediate]
             need(sites,'sp-af gate seed: no MOVZ word in the spaf-gate unit window '
                  'carries the %s seeding constant %#x'%(name,immediate))
             gate_seeds[name]='movz %#x at %s'%(immediate,hex(sites[0]))

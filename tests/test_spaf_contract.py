@@ -16,30 +16,34 @@ group block (the seven-group compose is all-on fixed):
   chain patch 0x4032E134 is b 0x401A0040, and exactly one word of the
   whole image branches to 0x4032E134 -- the shutter-sound unit back-jump
   (the word after the label replay slot; 0x40985724 in the frozen recipe);
-* the 32 core hook words each decode as a b/bl naming one of the nine
-  pinned spaf-core entries;
+* the 32 core hook words: each site's word is exactly the pinned branch
+  kind (b or bl) and reaches exactly its pinned spaf-core entry, so a
+  word pointing at the wrong pinned entry or carrying the wrong link
+  bit fails, not just a target outside the entry set;
 * the two arena entry words decode as bl 0x401E4000 and b 0x401E5D50, and
   the Z9 slice region 0x401E4500..0x401E5D50 hashes to the pinned digest
   of z8spaf/data/z9-slice.bin;
 * the spaf-gate unit window carries the 0x3146415A seeding literal and
   the two seeding constants as MOVZ immediates (0x5F0 photo default,
   0x6F0 video default -- they ride instruction words, not pool
-  literals, so the fact decodes the words), and the language-35
-  directory pointer keeps the base NFP redirection (the vendored
-  overlay repointed it at its own tables).
+  literals, so the fact decodes the words, and the shape mask pins the
+  hw shift bits: a `movz w,#imm,lsl #16` carries the field but loads a
+  different value), and the language-35 directory pointer keeps the
+  base NFP redirection (the vendored overlay repointed it at its own
+  tables).
 
 Two test groups:
 
-* RegistrySyncTests: the contract's own fact tables (the 32 hook sites and
-  the nine core entries) mirror the emitter ledger of z8spaf/patcher.py --
-  the standalone copy is the pin, the sync test keeps the two from
-  drifting apart.  Needs no firmware and no capstone.
+* RegistrySyncTests: the contract's own fact tables (the 32 hook-site
+  triples and the nine core entries) mirror the emitter ledger of
+  z8spaf/patcher.py -- the standalone copy is the pin, the sync test
+  keeps the two from drifting apart.  Needs no firmware and no capstone.
 * ContractFactTests: the facts over the real seven-group product, built
   once in setUpClass through test_spaf_compose's path (the frozen pins
   feed the six sp-af units through the real load; the class skips
   without the stock fixture or the prebuilt units).  The positive tests
-  walk every fact, the eight negative controls tamper one byte range each
-  and demand the matching fact refuse the image.
+  walk every fact, the fifteen negative controls tamper one byte range
+  each and demand the matching fact refuse the image.
 
 Runs through:
 uv run --with capstone python3 -B tests/test_spaf_contract.py
@@ -76,9 +80,13 @@ class RegistrySyncTests(unittest.TestCase):
     def test_hook_site_table_equals_the_emitter_ledger(self):
         # The 33rd vendored site (0x4032E130) belongs to the shutter-sound
         # group, so the contract table carries exactly the 32 sites the
-        # emitter patches.
-        self.assertEqual(tuple(contract.SPAF_HOOK_SITES),
-                         tuple(va for va, _, _, _ in patcher.HOOK_SITES))
+        # emitter patches, each as a (site, link bit, pinned entry)
+        # triple: all three columns mirror the ledger's applied words.
+        want = tuple(
+            (va, struct.unpack('<I', after)[0] >> 26 == 0x25,
+             patcher.CORE_BASE + patcher.CORE_PINNED[symbol])
+            for va, symbol, _, after in patcher.HOOK_SITES)
+        self.assertEqual(tuple(contract.SPAF_HOOK_SITES), want)
 
     def test_core_entry_table_equals_the_pinned_offsets(self):
         want = tuple(sorted(patcher.CORE_BASE + off
@@ -147,11 +155,15 @@ class ContractFactTests(unittest.TestCase):
         self.assertIn(struct.pack('<I', 0x3146415A), window)
 
     def _gate_movz(self, immediate):
-        """(va, word) of the MOVZ word carrying one seeding immediate."""
+        """(va, word) of the MOVZ word carrying one seeding immediate.
+
+        The shape mask pins the hw shift bits (lsl #0 only): a shifted
+        MOVZ carries the immediate field but loads a different value.
+        """
         window = self.out[GATE_WINDOW[0] - BASE:GATE_WINDOW[1] - BASE]
         for at in range(0, len(window) - 3, 4):
             word = struct.unpack_from('<I', window, at)[0]
-            if (word & 0xFF800000) == 0x52800000 and (word >> 5) & 0xFFFF == immediate:
+            if (word & 0xFFE00000) == 0x52800000 and (word >> 5) & 0xFFFF == immediate:
                 return GATE_WINDOW[0] + at, word
         self.fail('the product carries no MOVZ word with immediate %#x' % immediate)
 
@@ -218,8 +230,34 @@ class ContractFactTests(unittest.TestCase):
     def test_negative_hook_word(self):
         # The first hook site of the ledger branches to 0x401A0004: a
         # core-window address that is not one of the nine pinned entries.
-        va = contract.SPAF_HOOK_SITES[0]
+        va, _, _ = contract.SPAF_HOOK_SITES[0]
         doctored = self._tamper(va, tsc.encode_branch(va, 0x401A0004))
+        with self.assertRaisesRegex(ValueError, 'core hook'):
+            self._verify(doctored)
+
+    def test_negative_hook_word_wrong_pinned_entry(self):
+        # The first site retargeted onto a pinned entry that is not its
+        # own (the text entry instead of the page entry it froze): the
+        # word is still a b onto a pinned core entry, so only the
+        # per-site target column of the fact can refuse it.
+        va, symbol, _, after = patcher.HOOK_SITES[0]
+        target = patcher.CORE_BASE + patcher.CORE_PINNED[symbol]
+        other = [entry for entry in contract.SPAF_CORE_ENTRIES
+                 if entry != target][0]
+        doctored = self._tamper(va, tsc.encode_branch(va, other))
+        with self.assertRaisesRegex(ValueError, 'core hook'):
+            self._verify(doctored)
+
+    def test_negative_hook_word_wrong_link_bit(self):
+        # The first site's branch kind flipped (b becomes bl) with the
+        # target unchanged: only the per-site link column of the fact
+        # can refuse it.
+        va, symbol, _, after = patcher.HOOK_SITES[0]
+        target = patcher.CORE_BASE + patcher.CORE_PINNED[symbol]
+        link = struct.unpack('<I', after)[0] >> 26 == 0x25
+        word = (0x94000000 if not link else 0x14000000) \
+            | (((target - va) // 4) & 0x3FFFFFF)
+        doctored = self._tamper(va, struct.pack('<I', word))
         with self.assertRaisesRegex(ValueError, 'core hook'):
             self._verify(doctored)
 
@@ -250,6 +288,32 @@ class ContractFactTests(unittest.TestCase):
         # The video default 0x6F0 moves off its MOVZ word (to 0x6E0).
         doctored = self._retarget_gate_movz(0x6F0, 0x6E0)
         with self.assertRaisesRegex(ValueError, 'gate seed'):
+            self._verify(doctored)
+
+    def test_negative_gate_seed_shifted_variant(self):
+        # The MOVZ shape must pin the hw shift bits: the photo seed word
+        # rewritten as `movz w8, #0x5f0, lsl #16` still carries 0x5F0 in
+        # its immediate field but loads 0x5F00000, so the fact must
+        # refuse the image (a mask that ignores the shift bits accepts
+        # the shifted word as the seeding constant).
+        va, word = self._gate_movz(0x5F0)
+        shifted = word | (1 << 21)          # hw = 01: lsl #16
+        doctored = self._tamper(va, struct.pack('<I', shifted))
+        with self.assertRaisesRegex(ValueError, 'gate seed'):
+            self._verify(doctored)
+
+    # ---- negative: the gate magic literal ----
+
+    def test_negative_gate_magic_literal(self):
+        # The seeded marker corrupted in its pool form at the unit tail:
+        # the in-gate mask seeding is gone, so the magic fact must refuse
+        # the image.  The patcher suite holds the emitter-side negative
+        # (a gate unit without the literal); this is the contract-side
+        # control over the built product.
+        window = self.out[GATE_WINDOW[0] - BASE:GATE_WINDOW[1] - BASE]
+        at = window.index(struct.pack('<Q', 0x3146415A)) + GATE_WINDOW[0]
+        doctored = self._tamper(at, struct.pack('<Q', 0x3146415B))
+        with self.assertRaisesRegex(ValueError, 'gate magic'):
             self._verify(doctored)
 
     # ---- negative 6: the language-35 directory pointer ----
