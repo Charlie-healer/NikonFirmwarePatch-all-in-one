@@ -41,3 +41,13 @@ class TestContract(unittest.TestCase):
         eg = Package(FIRMWARE.read_bytes()).eg
         img, _, _ = features.compose(eg, list(SIX), check_recipe=False)
         verify_contract(eg, bytes(img.new), list(SIX))  # must not raise
+
+
+@unittest.skipUnless(FIRMWARE.is_file(), 'stock firmware fixture not present')
+class TestFrozenRecipe(unittest.TestCase):
+    def test_compose_six_group_matches_frozen_recipe(self):
+        import features
+        from z8prores.package import Package
+        eg = Package(FIRMWARE.read_bytes()).eg
+        img, detail, rows = features.compose(eg, list(SIX))  # check_recipe=True
+        self.assertTrue(rows)
