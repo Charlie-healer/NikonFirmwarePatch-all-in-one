@@ -37,9 +37,11 @@ Three test groups:
 The stock fixture resolves like tests/test_spaf_patcher.py: the worktree
 firmware/, then any parent checkout's firmware/Z_8_0311.bin, then the
 z8-qemu MAIN.bi module image.  The prebuilt unit bytes are gitignored
-Release assets, so the suite copies them from a parent checkout when the
-worktree lacks them (load() verifies each sha256 against
-resources/compiled.json, so a wrong copy fails loudly).
+Release assets, so the suite skips when the worktree lacks them (the
+house convention of the neighbouring suites, no hidden copy from a
+parent checkout); provide the matching Release toolkit before running
+(load() verifies each sha256 against resources/compiled.json, so a
+wrong copy fails loudly).
 
 Runs through:
 uv run --with capstone python3 -B tests/test_spaf_compose.py
@@ -47,7 +49,6 @@ uv run --with capstone python3 -B tests/test_spaf_compose.py
 import binascii
 import hashlib
 import json
-import shutil
 import struct
 import sys
 import unittest
@@ -114,22 +115,17 @@ def _pinned_units():
 
 
 def ensure_units():
-    """The reviewed prebuilt unit bytes the compose's pinned groups load.
+    """Gate the compose on the reviewed prebuilt unit bytes being present.
 
-    They are gitignored Release assets: copy them from a parent checkout
-    when the worktree lacks them (load() re-verifies each sha256 against
-    resources/compiled.json, so a wrong or drifted copy fails the build
-    rather than the test)."""
+    They are gitignored Release assets, so the worktree may lack them.
+    The suite skips in that case (the house convention of the
+    neighbouring suites) instead of copying them from a parent
+    checkout: a hidden write into resources/ is not this suite's to
+    make.  Provide the matching Release toolkit -- or copy the
+    resources from a checkout that has them -- before running.
+    load() re-verifies each sha256 against resources/compiled.json, so
+    a wrong or drifted copy fails the build rather than the test."""
     units = _pinned_units()
-    missing = [u['resource'] for u in units.values() if not (ROOT / u['resource']).is_file()]
-    if missing:
-        for parent in ROOT.parents:
-            source = parent / 'resources'
-            if (source / 'compiled.json').is_file():
-                for rel in missing:
-                    if (source / rel).is_file():
-                        shutil.copy2(source / rel, ROOT / rel)
-                break
     missing = [u['resource'] for u in units.values() if not (ROOT / u['resource']).is_file()]
     if missing:
         raise unittest.SkipTest('prebuilt unit resources unavailable: '

@@ -27,7 +27,8 @@ DAMAGED=[('unrelated data',0x2400000),('pre-capture code',0x890010),('shared str
          ('shared bank',0x820000),('D10 hook',0x62E150),('PS11 callback',0x4BF1670),
          ('shutter-sound unit',0x40981010-0x40160000),('shutter-sound sound rows',0x40986000-0x40160000),
          ('shutter-sound api hook',0x40E3133C-0x40160000),('shutter-sound sound page',0x4B13000+0xA028CB050-0xA02808000),
-         ('shutter-sound BSS size',0x80E8)]
+         ('shutter-sound BSS size',0x80E8),
+         ('sp-af core unit',0x401A0000-0x40160000+0x10)]
 # The custom-shutter-sound facts of z8patch.contract.verify_contract: (name, EG offset,
 # replacement, the fact that must refuse it). The replacement is 'flip' for one changed
 # byte, ('b' or 'bl', target VA) for a branch word at the site, ('^', mask) for the word at

@@ -41,8 +41,8 @@ COMMITTED_SP_DATA = (
     'z8spaf/data/oracle/core-lite.bin',
     'z8spaf/data/oracle/tail-region.bin',
 )
-UNITS = ('precapture','pixelshift','pixelshift-af','shuttersound','opengate','anamorphic','h265','log','quality','shared','precapture-menu','heif-icc','heif-format','heif-capture','heif-drive','area-thumbnail','area-quick','heif-srgb','area-sizes','area-formula','video-orientation','framing-fixes')
-FOLDERS = {'precapture':'z8precapture/', 'pixelshift':'z8pixelshift/src/', 'pixelshift-af':'z8pixelshift/src/', 'shuttersound':'z8shuttersound/', 'opengate':'z8opengate/src/', 'anamorphic':'z8anamorphic/', 'h265':'z8h265/', 'log':'z8log/', 'quality':'z8quality/', 'shared':'z8patch/src/','precapture-menu':'z8precapture/menu/','heif-icc':'z8heif/icc/','heif-format':'z8heif/format/','heif-capture':'z8heif/capture/','heif-drive':'z8heif/drive/','area-thumbnail':'z8area/thumbnail/','area-quick':'z8area/quick/','heif-srgb':'z8heif/srgb/','area-sizes':'z8area/sizes/','area-formula':'z8area/formula/','video-orientation':'z8videoorientation/','framing-fixes':'z8opengate/fixes/'}
+UNITS = ('precapture','pixelshift','pixelshift-af','shuttersound','opengate','anamorphic','h265','log','quality','shared','precapture-menu','heif-icc','heif-format','heif-capture','heif-drive','area-thumbnail','area-quick','heif-srgb','area-sizes','area-formula','video-orientation','framing-fixes','spaf-arena','spaf-dualbox','spaf-gate','spaf-menu','spaf-text','spaf-core')
+FOLDERS = {'precapture':'z8precapture/', 'pixelshift':'z8pixelshift/src/', 'pixelshift-af':'z8pixelshift/src/', 'shuttersound':'z8shuttersound/', 'opengate':'z8opengate/src/', 'anamorphic':'z8anamorphic/', 'h265':'z8h265/', 'log':'z8log/', 'quality':'z8quality/', 'shared':'z8patch/src/','precapture-menu':'z8precapture/menu/','heif-icc':'z8heif/icc/','heif-format':'z8heif/format/','heif-capture':'z8heif/capture/','heif-drive':'z8heif/drive/','area-thumbnail':'z8area/thumbnail/','area-quick':'z8area/quick/','heif-srgb':'z8heif/srgb/','area-sizes':'z8area/sizes/','area-formula':'z8area/formula/','video-orientation':'z8videoorientation/','framing-fixes':'z8opengate/fixes/','spaf-arena':'z8spaf/src/','spaf-dualbox':'z8spaf/src/','spaf-gate':'z8spaf/src/','spaf-menu':'z8spaf/src/','spaf-text':'z8spaf/src/','spaf-core':'z8spaf/src/'}
 # The native shutter sound unit: cave base and SPECS limit (the first read-only
 # table window), and its reviewed bytes, a local artifact of the Release toolkit.
 SHUTTER_CAVE, SHUTTER_LIMIT = 0x40981000, 0x40986000
@@ -102,6 +102,15 @@ class CompiledPathTests(unittest.TestCase):
             'z8shuttersound/firmware/adapter.c': b'/* vendored mark2 fixture */\n',
             'z8videoorientation/src/hooks.S': b'/* orientation fixture */\n',
             'z8videoorientation/patcher.py': b'# orientation patcher fixture\n',
+            # The six spaf unit sources: each unit's source fingerprint
+            # covers the whole z8spaf/src folder (SPECS 'folder' key),
+            # so all six fixtures join every spaf profile below.
+            'z8spaf/src/arena.S': b'/* arena fixture */\n',
+            'z8spaf/src/core.S': b'/* core fixture */\n',
+            'z8spaf/src/dualbox.S': b'/* dualbox fixture */\n',
+            'z8spaf/src/gate.S': b'/* gate fixture */\n',
+            'z8spaf/src/menu.S': b'/* menu fixture */\n',
+            'z8spaf/src/text.S': b'/* text fixture */\n',
         }
         for name in ('precapture-menu', 'heif-icc', 'heif-format', 'heif-capture', 'heif-drive', 'area-thumbnail', 'area-quick', 'heif-srgb', 'area-sizes', 'area-formula', 'framing-fixes'):
             self.sources[FOLDERS[name]+'hooks.S'] = b'/* assembly fixture */\n'

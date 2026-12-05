@@ -28,6 +28,10 @@ Local modifications: the picker label identifiers occupy 0xD00–0xD14, disjoint
 
 The upstream authors have not reviewed or endorsed this port. This repository's v0.4.1 four-group-plus-shutter-sound combinations passed complete on-camera verification with every feature enabled. The unreleased build, in which the custom shutter sound is one of the six feature groups, passed its own on-camera verification on 2026-12-04. The user verified both products, the six-group firmware and the SP single-point AF firmware on top of it, and reported no anomaly. The record gives the overall verdict of the user, and the item-level observations are not recorded. See [docs/validation.md](docs/validation.md).
 
+## Native SP AF port
+
+The `z8spaf/` package is the seventh feature group, the native SP single-point AF port. Its carried data — the seven committed files under `z8spaf/data/`, among them the SP page records extracted from the vendored South-Bridge/z8-single-point-subject-detection v36-lite snapshot and the producer slice derived from Nikon Z9 5.30 firmware — is committed and released by hash pin only. The provenance, the upstream lock digests, the firmware-fragment statement and the extraction map live in [`z8spaf/NOTICE`](z8spaf/NOTICE); that file, not this one, is the attribution record for those bytes.
+
 ## Contributor acknowledgements
 
 We thank the following contributors, **in no particular order**:
