@@ -22,13 +22,22 @@ same stock branch.
 test_assert_same_identical calls the same Lab twice with the same input
 (registers reset per call, memory carries over between calls) and expects
 equal RunResults.  test_assert_same_doctored tampers with one compared
-register and expects the comparison assertion to fire.  The fourth test
-pins the mock path the later differential comparisons rely on: a
+field at a time -- exit, branch target, one register, the calls, the
+stores -- and expects the comparison assertion to fire for each.
+test_assert_same_missing_register_key removes a register key from BOTH
+runs: the comparison must demand the key's presence instead of
+comparing two missing values as equal.  test_call_clears_flags_between_runs
+pins the NZCV reset: a run that ends on a compare leaves Z set, and the
+next call's leading conditional branch must not inherit it.
+test_map_collision_leaves_no_partial_region pins the whole-region map
+check: a mid-way collision fails the map with no page left behind.
+The remaining tests pin the mock path the later differential
+comparisons rely on: a
 hand-assembled caller BLs a mocked helper, the mock records its name with
 the x0..x7 arguments and returns its value in x0, and the caller returns
 to the sentinel.  That caller's only memory write spills x30 onto the Lab
 stack, so the test also expects an empty stores list: stack writes are
-build details, not writes into a mapped data region.  The fifth test BLs
+build details, not writes into a mapped data region.  The last test BLs
 two mocks placed four bytes apart and expects each mock to record exactly
 its own call with the caller's arguments.  It pins the mock hook range:
 unicorn bounds a hook with a closed address interval, so a range ending
@@ -88,6 +97,18 @@ def bl(src, dst):
     return 0x94000000 | (((dst - src) // 4) & 0x3FFFFFF)
 
 
+def b_word(src, dst):
+    """Encode a B word for the ARM64 branch from src to dst."""
+    return 0x14000000 | (((dst - src) // 4) & 0x3FFFFFF)
+
+
+# The flags caller: b.eq +8 / ret / b unmapped.  Z clear falls through
+# to the ret and the run returns to the sentinel; Z set takes the
+# branch out to unmapped memory and the run classifies as 'branch'.
+B_EQ_AHEAD = 0x54000040
+UNMAPPED_VA = 0x40F40000
+
+
 class SpafDiffLabTests(unittest.TestCase):
 
     def lab_with_original_stub(self):
@@ -119,12 +140,71 @@ class SpafDiffLabTests(unittest.TestCase):
         assert_same(first, second)
 
     def test_assert_same_doctored(self):
+        # One compared field tampered at a time: every field's mismatch
+        # must raise, not only the register branch.  The doctored clone
+        # starts from an identical second run, so exactly one field
+        # differs in each subTest.
+        lab = self.lab_with_original_stub()
+        first = lab.call(DUALBOX_VA, w8=0x13, x23=DESC_VA)
+        base = lab.call(DUALBOX_VA, w8=0x13, x23=DESC_VA)
+
+        def doctored(**changes):
+            clone = RunResult(dict(base.regs), base.exit, base.branch_target,
+                              list(base.calls), list(base.stores))
+            for name, value in changes.items():
+                setattr(clone, name, value)
+            return clone
+
+        for name, clone in (
+                ('exit', doctored(exit='fault')),
+                ('branch target', doctored(branch_target=STOCK_RETURN_VA + 4)),
+                ('register', doctored(regs=dict(base.regs,
+                                                x8=base.regs['x8'] + 1))),
+                ('calls', doctored(calls=[('helper', [0] * 8)])),
+                ('stores', doctored(stores=[(BOX_CMD_VA, 4, 1)])),
+        ):
+            with self.subTest(field=name):
+                with self.assertRaises(AssertionError):
+                    assert_same(first, clone)
+
+    def test_assert_same_missing_register_key_fails(self):
+        # A compared register key missing from BOTH runs used to pass
+        # silently through .get() (None equals None); the comparison
+        # must demand the key's presence on both sides.
         lab = self.lab_with_original_stub()
         first = lab.call(DUALBOX_VA, w8=0x13, x23=DESC_VA)
         second = lab.call(DUALBOX_VA, w8=0x13, x23=DESC_VA)
-        second.regs['x8'] += 1
+        del first.regs['x8']
+        del second.regs['x8']
         with self.assertRaises(AssertionError):
             assert_same(first, second)
+
+    def test_call_clears_flags_between_runs(self):
+        # The stub's closing `cmp w8, #0x13` leaves Z set when a run
+        # ends; a later call must not inherit it.  The flags caller
+        # decides its whole path on the entry Z: clear returns to the
+        # sentinel, set branches out to unmapped memory.
+        lab = self.lab_with_original_stub()
+        caller = (struct.pack('<I', B_EQ_AHEAD)
+                  + struct.pack('<I', RET_WORD)
+                  + struct.pack('<I', b_word(CALLER_VA + 8, UNMAPPED_VA)))
+        lab.map(CALLER_VA, caller)
+        self.assertEqual(lab.call(CALLER_VA).exit, 'return')
+        stub = lab.call(DUALBOX_VA, w8=0x13, x23=DESC_VA)
+        self.assertEqual(stub.exit, 'branch')
+        second = lab.call(CALLER_VA)
+        self.assertEqual(second.exit, 'return',
+                         'the second call inherited the stub run\'s Z flag')
+
+    def test_map_collision_leaves_no_partial_region(self):
+        # A region whose later page collides with mapped memory must
+        # fail as a whole: no page of the failed region stays mapped,
+        # so mapping the free part afterwards succeeds.
+        lab = Lab()
+        lab.map(DESC_VA, b'X' * 8)
+        with self.assertRaises(ValueError):
+            lab.map(DESC_VA - 0x1000, b'Y' * 0x1008)
+        lab.map(DESC_VA - 0x1000, b'Z' * 8)
 
     def test_lab_mock_captures_call_and_returns(self):
         lab = Lab()

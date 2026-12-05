@@ -8,10 +8,11 @@ code and data at their firmware addresses, mock stands in for a stock
 helper the mapped code calls, and call runs one entry with a register set.
 
 Each call resets the general registers to zero, points sp at the top of
-the Lab's own 4 KiB stack and x30 at the sentinel page, then applies the
-keyword registers.  Memory stays mapped between calls, so one Lab can
-replay a stateful call sequence while every call still starts from a clean
-register state.  A run ends in exactly one of three ways:
+the Lab's own 4 KiB stack and x30 at the sentinel page, clears NZCV,
+then applies the keyword registers.  Memory stays mapped between calls,
+so one Lab can replay a stateful call sequence while every call still
+starts from a clean register and flag state.  A run ends in exactly one
+of three ways:
 
 * 'return' — control reached the sentinel.  call plants the sentinel
   address in x30, so a function that returns lands there; the sentinel
@@ -131,8 +132,11 @@ class Lab:
 
         va may be unaligned (the tail region starts at 0x40F41028): the
         page holding va and every page the bytes cross becomes Lab memory.
-        Overlap with an already mapped page raises ValueError, so a second
-        map can never silently replace loaded bytes.
+        Every page is validated before any page maps, so a mid-way
+        collision raises ValueError with the region left completely
+        unmapped -- a second map can never silently replace loaded
+        bytes, and a failed one never leaves a half-mapped region
+        behind.
         """
         if not isinstance(data, (bytes, bytearray)):
             raise TypeError('map data must be bytes, not %s'
@@ -143,7 +147,11 @@ class Lab:
             raise TypeError('map va must be a non-negative int')
         first = va & -PAGE
         last = (va + len(data) - 1) & -PAGE
-        for page in range(first, last + PAGE, PAGE):
+        pages = list(range(first, last + PAGE, PAGE))
+        clash = [page for page in pages if page in self._pages]
+        if clash:
+            raise ValueError('page %#x is already mapped' % clash[0])
+        for page in pages:
             self._map_fresh(page)
         self._uc.mem_write(va, bytes(data))
 
@@ -192,9 +200,11 @@ class Lab:
         Keyword registers name x0..x30 and sp (full 64-bit values) plus
         w0..w30 aliases that zero-extend like a Wn write; naming both forms
         of one register raises ValueError.  Every call resets x0..x30 to
-        zero, sp to the stack top and x30 to the sentinel before applying
-        the keywords, so repeated calls with the same input replay the
-        same run.  Memory mapped by map/mock persists between calls.
+        zero, sp to the stack top, x30 to the sentinel and NZCV to 0
+        before applying the keywords, so repeated calls with the same
+        input replay the same run: a previous run's closing compare
+        cannot leak its flags into the next call's conditional
+        branches.  Memory mapped by map/mock persists between calls.
         """
         uc = self._uc
         if not isinstance(va, int) or va < 0:
@@ -209,6 +219,7 @@ class Lab:
             uc.reg_write(_REG_CONSTS['x%d' % n], 0)
         uc.reg_write(_REG_CONSTS['sp'], _STACK_VA + PAGE)
         uc.reg_write(_REG_CONSTS['x30'], _SENTINEL_VA)
+        uc.reg_write(arm64_const.UC_ARM64_REG_NZCV, 0)
         for reg, value in regs.items():
             const = (_REG_CONSTS[reg] if reg in _REG_CONSTS
                      else _REG_CONSTS['x' + reg[1:]])
@@ -291,7 +302,10 @@ def assert_same(a, b):
 
     Compares exit, branch_target, x0..x18, x30, sp, calls and stores; pc is
     excluded because the two builds place their code at different
-    addresses.  Raises AssertionError naming the first differing field.
+    addresses.  Every compared register key must be present on both
+    sides: a key missing from both would otherwise compare None against
+    None and pass silently.  Raises AssertionError naming the first
+    differing field.
     """
     if a.exit != b.exit:
         raise AssertionError('exit differs: %r vs %r' % (a.exit, b.exit))
@@ -299,10 +313,13 @@ def assert_same(a, b):
         raise AssertionError('branch target differs: %s vs %s'
                              % (_hex(a.branch_target), _hex(b.branch_target)))
     for reg in _COMPARED_REGS:
-        if a.regs.get(reg) != b.regs.get(reg):
+        if reg not in a.regs or reg not in b.regs:
+            raise AssertionError('compared register %s is missing from one '
+                                 'of the runs' % reg)
+        if a.regs[reg] != b.regs[reg]:
             raise AssertionError('%s differs: %s vs %s'
-                                 % (reg, _hex(a.regs.get(reg)),
-                                    _hex(b.regs.get(reg))))
+                                 % (reg, _hex(a.regs[reg]),
+                                    _hex(b.regs[reg])))
     if a.calls != b.calls:
         raise AssertionError('calls differ: %r vs %r' % (a.calls, b.calls))
     if a.stores != b.stores:
