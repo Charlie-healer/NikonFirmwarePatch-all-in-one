@@ -1,8 +1,9 @@
-"""Compose the six feature groups against one exact original C3.11 payload."""
+"""Compose the seven feature groups against one exact original C3.11 payload."""
 import binascii
 import json
 import re
 from pathlib import Path
+from types import SimpleNamespace
 from z8prores.package import require, sha
 from z8prores.patcher import public_words
 from z8prores.menu import Image
@@ -12,7 +13,7 @@ from z8patch.contract import (assert_no_cross_region_pointers, assert_no_org_dir
 from z8patch.shared import Strings, VideoMenu, loader
 
 FEATURES = ('video-recording','log-colour','still-photo-tools','raw-precapture','video-orientation',
-            'custom-shutter-sound')
+            'custom-shutter-sound','sp-af')
 ROOT = Path(__file__).resolve().parent
 STOCK_SHA = 'f85e0138e2f5e660ece8560de62e0d12cb795e0e14983e50f20b61dce906c46c'
 
@@ -22,7 +23,7 @@ def selected_features(features):
             'Select one or more supported features, without duplicates')
     unknown=[f for f in features if f not in FEATURES]
     require(not unknown,'Unknown feature group: '+', '.join(map(repr,unknown))+'; supported: '+'+'.join(FEATURES))
-    # The six groups are one product. compose, build and compatibility all pass
+    # The seven groups are one product. compose, build and compatibility all pass
     # through here, so every other selection stops with this one message.
     require(set(features)==set(FEATURES),'Only the full selection is supported: '+'+'.join(FEATURES))
     return [f for f in FEATURES if f in features]
@@ -40,14 +41,14 @@ def compatibility(eg, features):
 def compose(eg, features, compiler='clang', code_source='prebuilt', *, check_recipe=True):
     """Feature edits only. Maintainer recipe generation is explicit and separate.
 
-    features is the six groups together; selected_features refuses anything else."""
+    features is the seven groups together; selected_features refuses anything else."""
     chosen = selected_features(features)
     require(len(eg)==81807711 and sha(eg)==STOCK_SHA, 'Incompatible input: exact original C3.11 EG required')
     require(code_source in ('source','prebuilt'), 'Select prebuilt or source')
     # Every group builds. Video recording comes first, as the framing module and then
     # the video-quality module. Log colour, raw pre-capture and the still-photo tools
     # follow. Then framing rebuilds its file type rows after those groups. Video
-    # orientation and the custom shutter sound come last.
+    # orientation, the custom shutter sound and the SP AF group come last.
     modules = []
     modules.extend(('framing','video-quality'))
     modules.append('log-colour')
@@ -178,12 +179,35 @@ def compose(eg, features, compiler='clang', code_source='prebuilt', *, check_rec
     entries={k:int(v['va'],16) for k,v in meta['symbols'].items()}
     record('shuttersound',len(code),entries)
     build_main(eg,bytearray(code),entries,img,detail)
+    from z8spaf.patcher import build_main as spaf_build, UNIT_WINDOWS as spaf_windows
+    # The seventh group. The branch mirrors the others: unit() loads each
+    # SPECS unit, records its placement span and converts the entry table
+    # to {symbol: int}. SP keeps its own page callbacks (the carried
+    # checkbox page data installs them), so no shared-menu callback slot
+    # is registered here. z8spaf's emitter returns the edit list itself --
+    # the one shape difference from the Image-returning groups -- and
+    # merge reads .edits, so the list rides a one-attribute namespace.
+    spaf_units={}
+    for name in spaf_windows:
+        spaf_units[name]=unit(name)
+    spaf_edits=spaf_build(eg,spaf_units)
+    merge('sp-af',SimpleNamespace(edits=spaf_edits))
+    detail['sp-af']=dict(edits=len(spaf_edits),
+                         units={name:[hex(base),hex(base+len(spaf_units[name][0]))]
+                                for name,(base,_) in spaf_windows.items()})
     detail['strings']=strings.emit(img)
     if callbacks:
         code,entries=unit('shared')
         detail['menu']=menu.emit(img,modules,code,entries,callbacks)
     else:detail['menu']=None
     detail['loader']=loader(img,modules + ['still-photo-tools','custom-shutter-sound'])
+    # The SP unit windows (and the Z9 slice below the dualbox window's
+    # end) all end below the copy floor, so the boundary the six groups
+    # froze already copies them and no floor entry is needed; the guard
+    # fires loudly if a future window climbs above the boundary, which
+    # would need a loader floor entry instead of silence.
+    require(max(limit for _,limit in spaf_windows.values())<=int(detail['loader']['end'],16),
+            'sp-af: a unit window lies above the shared copy boundary')
     # Pointer sweep: with every edit in place, emit-region qwords outside the unit
     # spans may only name registered unit entry symbols.
     assert_no_cross_region_pointers(img.edits, placements)
