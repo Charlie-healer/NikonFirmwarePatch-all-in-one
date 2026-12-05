@@ -10,7 +10,7 @@ SP 带来三样东西。第一，照片拍摄菜单 A（photo A）a16 行之后�
 
 数据与出处：四个构建输入直接提交在 `z8spaf/data/` 下，`tests/test_spaf_data.py` 钉住每个文件的字节数与 sha256，`tools/check_repository.py` 的钉表再对 git 索引核一遍。`page-data.bin`（5,564 B）、`rows96.bin`（4,224 B）、`events96.bin`（768 B）是冻结的菜单记录，`z9-slice.bin`（6,224 B）是 Z9 5.30 的 producer 切片。出处记录在 `z8spaf/NOTICE`：菜单记录提取自 [South-Bridge/z8-single-point-subject-detection](https://github.com/South-Bridge/z8-single-point-subject-detection) 的 **v36-lite** 标签（commit f1f6ac97，GPL-3.0-only），producer 切片提取自该快照里的 Z9 5.30 派生段。差分测试的三个对照文件（`oracle/core-lite.bin`、`oracle/arena-v35.bin`、`oracle/tail-region.bin`）同样提交并钉哈希，所以裸 checkout 上差分层可跑。没有 vendor 下载步骤，构建不联网。
 
-实现路线是原生化：**数据保真、代码重写、入口原位**。v36-lite 快照里 SP 的改写分两类处理。大 span 0x40F3911C..0x40F433EC（stock AF 缓存分发器，10,420 字）与 1,448 项跳表 0x44EC94B0..0x44ECBFF0 整体还原为原厂字节，原样执行。叠加时代在这两区的全部改写（压缩分发器、表基址链、跳表重定向）随叠加层退役；Q3 钩子重定点机制整体退役，0x40F3E78C 上只剩基底 opengate 自己的那笔既有编辑。尾区新代码、core 与 arena 提为六个原生汇编单元，放在原厂全零区 0x40195408..0x40200000 内，构建期断言前像为零：
+实现路线是原生化：**数据保真、代码重写、入口原位**。v36-lite 快照里 SP 的改写分两类处理。大 span 0x40F3911C..0x40F433EC（stock AF 缓存分发器，10,420 字）与 1,448 项跳表 0x44EC94B0..0x44ECC1F0 整体还原为原厂字节，原样执行。叠加时代在这两区的全部改写（压缩分发器、表基址链、跳表重定向）随叠加层退役；Q3 钩子重定点机制整体退役，0x40F3E78C 上只剩基底 opengate 自己的那笔既有编辑。尾区新代码、core 与 arena 提为六个原生汇编单元，放在原厂全零区 0x40195408..0x40200000 内，构建期断言前像为零：
 
 | 单元 | 窗口 | 内容 |
 |---|---|---|
@@ -65,7 +65,7 @@ python patch.py Z_8_0311.bin --version 04.47 --tag n1 --output build/spaf
 ## 维护规则
 
 - 携带字节改动必须连同更新 `tests/test_spaf_data.py` 与 `tools/check_repository.py` 的 SP_DATA 钉，两处注释都写明了这一点。
-- 禁写区（分发器 0x40F3911C..0x40F433EC、跳表 0x44EC94B0..0x44ECBFF0）由契约事实强制，任何落入两区的编辑会让独立核验失败。不得为了让断言成立改动 Q3 钩子 0x40F3E78C，那会砍掉 opengate 的快照归一化。
+- 禁写区（分发器 0x40F3911C..0x40F433EC、跳表 0x44EC94B0..0x44ECC1F0）由契约事实强制，任何落入两区的编辑会让独立核验失败。不得为了让断言成立改动 Q3 钩子 0x40F3E78C，那会砍掉 opengate 的快照归一化。
 - 播种常量（magic 0x3146415A 与默认值 0x5F0、0x6F0）是契约事实。改值要先改 `z8spaf/patcher.py` 的台账与 gate 源码，再同步契约。
 - 上游 SP 升级按「数据保真、代码重写、入口原位」重走一轮：新快照先重提取数据件与差分 oracle，测试对着新字节重钉。
 
@@ -74,7 +74,7 @@ python patch.py Z_8_0311.bin --version 04.47 --tag n1 --output build/spaf
 **未发布版，原生七组（2026-12-05 冻结）。** 离线证据三层全绿：
 
 - 单元差分（unicorn，对照 v36-lite 原始字节）：`spaf-dualbox` 与 `spaf-arena` 的 shim 与 oracle 逐字节一致；`spaf-core` 与 oracle 逐字节一致，仅 +0xD0 与 +0xDC 两个 adrp 字换成算出同一寄存器值的 movz（汇编链只做分支重定位，adrp 需要页重定位，被拒绝）；`spaf-text` 与九个原版岛逐指令一致，仅分支立即数随新地址变化，等价性由差分运行证明；`spaf-gate` 是原 65 条引擎门指令加 11 条播种前缀（标记检查与播种共 10 条，另 1 条是为存储普查兼容重装记录基址的 ldr）；`spaf-menu`（切换流程与页面机器合并重写）不追求字节一致，等价性由差分场景证明，寄存器、调用、存储、出口与分支目标逐字段对拍。差分合计 57 项（lab 5、dualbox 5、text 5、gate 8、shim 4、menu_toggle 5、menu_page 7、core 18）。
-- 契约与冻结：`test_spaf_contract.py` 17 项、`test_spaf_compose.py` 19 项、`test_spaf_freeze.py` 9 项、`test_spaf_patcher.py` 37 项、`test_spaf_data.py` 2 项全部通过；`check_repository.py --all` 0 findings（350 个索引文件）。
+- 契约与冻结：`test_spaf_contract.py` 18 项、`test_spaf_compose.py` 19 项、`test_spaf_freeze.py` 9 项、`test_spaf_patcher.py` 38 项、`test_spaf_data.py` 2 项全部通过；`check_repository.py --all` 0 findings（350 个索引文件）。
 - 全链路：`tests/validate_combinations.py` 在真固件上 PASS，档案 `z8-c311-groups-v2-1111111`。
 
 验证链条已于 2026-12-05 跑完并全部通过：离线全量电池在七组产物上的门禁重跑全绿，含 04.47.n1 门禁构建（固件包 SHA-256 `f628ae146613e4b415e6f056bf0084b059c6dfdefb977ddf53034c85bc10ce19`）；原生产物的 z8-qemu 冒烟两个会话全过（208/208 加 57/57 项检查，证据在主仓 `docs/z8-qemu/sp-af-native-smoke.md`）；用户经 web 控制口完成菜单交互核验并报告通过；真机八项清单由用户核验，八项全过。对照对象是叠加版产物 04.47.a1（同机同场景）。产物为用户核验状态，未发布。仍待做：脚本化 RAW 采集与 Record/Stop 视频冒烟，以及回归参考的切换与发布裁定（`validate_prebuilt_cli` 与 host-checks 的默认参考按裁定钉在六组 04.47.p0）。细节与逐项结论见[验证记录](validation.md)。
@@ -102,7 +102,7 @@ The SP feature adds three things. First, a checkbox menu page after row a16 of p
 
 Data and provenance: four build inputs are committed under `z8spaf/data/`, pinned by size and sha256 in `tests/test_spaf_data.py` and checked a second time against the git index by the pin table of `tools/check_repository.py`. `page-data.bin` (5,564 B), `rows96.bin` (4,224 B) and `events96.bin` (768 B) are the frozen menu records, and `z9-slice.bin` (6,224 B) is the Z9 5.30 producer slice. `z8spaf/NOTICE` records the provenance: the menu records were extracted from the **v36-lite** tag (commit f1f6ac97, GPL-3.0-only) of [South-Bridge/z8-single-point-subject-detection](https://github.com/South-Bridge/z8-single-point-subject-detection), and the producer slice from the Z9 5.30-derived part of that snapshot. The three differential-test oracles (`oracle/core-lite.bin`, `oracle/arena-v35.bin`, `oracle/tail-region.bin`) are committed and pinned the same way, so the differential layer runs on a bare checkout. There is no vendor fetch step, and the build touches no network.
 
-The implementation route is native: **data kept, code rewritten, entries in place**. The v36-lite snapshot's changes fall into two classes. The big span 0x40F3911C..0x40F433EC (the stock AF cache dispatcher, 10,420 words) and the 1,448-entry jump table 0x44EC94B0..0x44ECBFF0 go back to their stock bytes and run as stock. Every overlay-era write in those two regions (the compressed dispatcher, the table-base chain, the jump-table redirect) retired with the overlay, and so did the Q3 re-pointing mechanism: 0x40F3E78C keeps only the base opengate's own pre-existing edit. The tail-island code, the core and the arena became six native assembly units placed in the stock zero region 0x40195408..0x40200000, with a stock-zero preimage asserted at build time:
+The implementation route is native: **data kept, code rewritten, entries in place**. The v36-lite snapshot's changes fall into two classes. The big span 0x40F3911C..0x40F433EC (the stock AF cache dispatcher, 10,420 words) and the 1,448-entry jump table 0x44EC94B0..0x44ECC1F0 go back to their stock bytes and run as stock. Every overlay-era write in those two regions (the compressed dispatcher, the table-base chain, the jump-table redirect) retired with the overlay, and so did the Q3 re-pointing mechanism: 0x40F3E78C keeps only the base opengate's own pre-existing edit. The tail-island code, the core and the arena became six native assembly units placed in the stock zero region 0x40195408..0x40200000, with a stock-zero preimage asserted at build time:
 
 | Unit | Window | Contents |
 |---|---|---|
@@ -157,7 +157,7 @@ The overlay product had two gaps: no default-value fallback for the masks, so a 
 ### Maintenance rules
 
 - A change to the carried bytes must update the pins of `tests/test_spaf_data.py` and the SP_DATA table of `tools/check_repository.py` together; the comments at both places say so.
-- The forbidden regions (the dispatcher 0x40F3911C..0x40F433EC and the jump table 0x44EC94B0..0x44ECBFF0) are contract facts, and any edit landing in either region fails the independent audit. Do not change the Q3 hook 0x40F3E78C to make an assertion pass: that would cut opengate's snapshot normalisation.
+- The forbidden regions (the dispatcher 0x40F3911C..0x40F433EC and the jump table 0x44EC94B0..0x44ECC1F0) are contract facts, and any edit landing in either region fails the independent audit. Do not change the Q3 hook 0x40F3E78C to make an assertion pass: that would cut opengate's snapshot normalisation.
 - The seeding constants (the magic 0x3146415A and the defaults 0x5F0, 0x6F0) are contract facts. Changing them means changing the ledger of `z8spaf/patcher.py` and the gate source first, then the contract.
 - An upstream SP upgrade reruns the whole route, data kept, code rewritten, entries in place: extract the data files and the differential oracles from the new snapshot first, then re-pin the tests against the new bytes.
 
@@ -166,7 +166,7 @@ The overlay product had two gaps: no default-value fallback for the masks, so a 
 **Unreleased, the native seven groups (frozen 2026-12-05).** The offline evidence is green at three layers:
 
 - Unit differentials (unicorn, against the original v36-lite bytes): `spaf-dualbox` and the `spaf-arena` shim are byte-identical to their oracles; `spaf-core` is byte-identical to its oracle except the two adrp words at +0xD0 and +0xDC, replaced by movz encodings that compute the same register values (the assembly chain relocates branches only and refuses the page relocation adrp needs); `spaf-text` matches the nine original islands instruction for instruction, with only the branch immediates changed by the new address, and the differential run is the proof; `spaf-gate` is the original 65 engine-gate instructions plus the 11-instruction seeding prefix (ten of marker check and seeding, plus one ldr that reloads the record base for store-census compatibility); `spaf-menu` (the toggle flow and the page machinery rewritten as one unit) does not aim at byte identity, and the differential scenarios prove equivalence field by field over registers, calls, stores, exits and branch targets. The differentials total 57 tests (lab 5, dualbox 5, text 5, gate 8, shim 4, menu_toggle 5, menu_page 7, core 18).
-- Contract and freeze: `test_spaf_contract.py` 17, `test_spaf_compose.py` 19, `test_spaf_freeze.py` 9, `test_spaf_patcher.py` 37 and `test_spaf_data.py` 2 all pass; `check_repository.py --all` reports 0 findings over 350 indexed files.
+- Contract and freeze: `test_spaf_contract.py` 18, `test_spaf_compose.py` 19, `test_spaf_freeze.py` 9, `test_spaf_patcher.py` 38 and `test_spaf_data.py` 2 all pass; `check_repository.py --all` reports 0 findings over 350 indexed files.
 - Full chain: `tests/validate_combinations.py` passes on the real firmware with the profile `z8-c311-groups-v2-1111111`.
 
 The verification chain ran to its end on 2026-12-05 and passed in full: the full offline battery reran green on the seven-group product at the gate, including the 04.47.n1 gate build (package SHA-256 `f628ae146613e4b415e6f056bf0084b059c6dfdefb977ddf53034c85bc10ce19`); the z8-qemu smoke of the native product passed both sessions (208/208 plus 57/57 checks, with the evidence in `docs/z8-qemu/sp-af-native-smoke.md` of the parent repository); the user completed the menu-level interactive verification over the web control port and reported a pass; and the user verified the on-camera checklist, with all eight items passing. The comparison target is the overlay product 04.47.a1, same camera and same scenes. The product is user-verified and unreleased. Still open: the scripted RAW capture and the Record/Stop movie smoke, together with the regression-reference switch and the release decision (the default reference of `validate_prebuilt_cli` and host-checks stays pinned to the six-group 04.47.p0 by the ruling). The details and the item-level verdicts are in the [validation record](validation.md).

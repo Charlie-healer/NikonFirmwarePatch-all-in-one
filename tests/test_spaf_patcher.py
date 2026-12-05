@@ -15,7 +15,7 @@ is the design spec 4.3, in three classes:
   code-pointer fields of the span-27 page data (to spaf-menu) and the
   span-31 page-record slot 0x44D54FE8 (to the refresh wrapper);
 * never written: the restored AF dispatcher 0x40F3911C..0x40F433EC and
-  jump table 0x44EC94B0..0x44ECBFF0 (FORBIDDEN_REGIONS), the identity
+  jump table 0x44EC94B0..0x44ECC1F0 (FORBIDDEN_REGIONS), the identity
   fields, the language-35 directory, the shutter-sound site 0x4032E130,
   the two mask literal words, the four carrier words and the toggle hook
   0x40F414DC.
@@ -363,8 +363,12 @@ class LedgerConstantsTests(unittest.TestCase):
             self.assertEqual(patcher.TRAMPOLINE_STOCK[idx], TRAMPOLINE_STOCK[idx])
 
     def test_forbidden_regions(self):
+        # The stock jump table holds 1,448 eight-byte entries and runs from
+        # 0x44EC94B0 to 0x44ECC1F0 (11,584 B); the forbidden region covers
+        # every entry.
         self.assertEqual(tuple(map(tuple, patcher.FORBIDDEN_REGIONS)),
-                         ((0x40F3911C, 0x40F433EC), (0x44EC94B0, 0x44ECBFF0)))
+                         ((0x40F3911C, 0x40F433EC), (0x44EC94B0, 0x44ECC1F0)))
+        self.assertEqual((0x44ECC1F0 - 0x44EC94B0) // 8, 1448)
 
     def test_pagedata_pointer_fields(self):
         self.assertEqual(patcher.PAGEDATA_PTR_FIELDS, PAGEDATA_PTR_FIELDS)
@@ -629,6 +633,19 @@ class EmitterTests(unittest.TestCase):
             with self.assertRaises(ValueError) as caught:
                 patcher.build_main(self.eg, self.units)
         self.assertIn('restored', str(caught.exception))
+
+    def test_edit_inside_the_jump_table_tail_is_refused(self):
+        # The last 512 B of the stock jump table (0x44ECBFF0..0x44ECC1F0,
+        # entries 1,384 to 1,447) belong to the restored region: an edit there
+        # must fail the forbidden-region guard, not reach the image layer
+        # (the guard fires first and names the restored region).
+        for va in (0x44ECBFF0, 0x44ECC000, 0x44ECC1E8):
+            doctored = ((va, 8, 'doctored span inside the jump-table tail',
+                         b'\x00' * 8, b'\xff' * 8),)
+            with self.subTest(hex(va)):
+                with mock.patch.object(patcher, 'SMALL_SPANS', doctored):
+                    with self.assertRaisesRegex(ValueError, 'restored'):
+                        patcher.build_main(self.eg, self.units)
 
     def test_wrong_preimage_is_refused(self):
         eg = bytearray(self.eg)

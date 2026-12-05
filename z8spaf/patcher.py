@@ -18,7 +18,7 @@ features.merge with.  The ledger has three classes:
   fields of the span-27 page data and the span-31 page-record slot
   0x44D54FE8 (to spaf-menu);
 * never written: the restored AF dispatcher 0x40F3911C..0x40F433EC and
-  jump table 0x44EC94B0..0x44ECBFF0 (FORBIDDEN_REGIONS, the empty
+  jump table 0x44EC94B0..0x44ECC1F0 (FORBIDDEN_REGIONS, the empty
   intersection is asserted per edit), the identity fields, the
   language-35 directory, the shutter-sound site 0x4032E130, the two mask
   literal words 0x40F41208/0x40F414F8 (their value 0xA03D49D04 moved into
@@ -55,7 +55,11 @@ BASE = 0x40160000
 # and the retargeted jump table go back to their stock bytes, so no sp-af
 # edit may touch either interval.  The Q3 hook word 0x40F3E78C inside the
 # first region belongs to the six-group base alone (opengate's own edit).
-FORBIDDEN_REGIONS = ((0x40F3911C, 0x40F433EC), (0x44EC94B0, 0x44ECBFF0))
+# The jump table holds 1,448 eight-byte entries (11,584 B): the stock image
+# carries 1,448 consecutive qwords inside the dispatcher span from 0x44EC94B0
+# and the vendored overlay span covered the same 11,584 B, so the region ends
+# at 0x44ECC1F0, not at entry 1,384 (0x44ECBFF0).
+FORBIDDEN_REGIONS = ((0x40F3911C, 0x40F433EC), (0x44EC94B0, 0x44ECC1F0))
 
 # The six units and their reserved windows (spec 4.2; pinned equal to the
 # SPECS registry by tests/test_spaf_patcher.py).

@@ -10,7 +10,8 @@ group block (the seven-group compose is all-on fixed):
   the single exemption being the base opengate Q3 hook word 0x40F3E78C,
   which must decode as an unconditional branch into the opengate unit
   window [0x40950000, 0x40A00000);
-* jump-table purity: 0x44EC94B0..0x44ECBFF0 equals stock;
+* jump-table purity: 0x44EC94B0..0x44ECC1F0 equals stock (the 1,448
+  eight-byte entries of the stock table, 11,584 B);
 * the chain: 0x4032E130 stays the base shutter-sound label branch, the
   chain patch 0x4032E134 is b 0x401A0040, and exactly one word of the
   whole image branches to 0x4032E134 -- the shutter-sound unit back-jump
@@ -62,7 +63,7 @@ BASE = 0x40160000
 Q3_HOOK_VA = 0x40F3E78C          # the base's one edit inside the restored dispatcher
 LABEL_VA = 0x4032E130            # the shutter-sound label site sp-af never writes
 CHAIN_VA = 0x4032E134            # the sp-af chain patch word
-JUMP_TABLE = (0x44EC94B0, 0x44ECBFF0)
+JUMP_TABLE = (0x44EC94B0, 0x44ECC1F0)   # 1,448 eight-byte entries, 11,584 B
 SLICE_VA, SLICE_END = 0x401E4500, 0x401E5D50
 GATE_WINDOW = (0x401B2000, 0x401B4000)
 BACK_JUMP_VA = 0x40985724        # the frozen shutter-sound unit back-jump
@@ -131,7 +132,7 @@ class ContractFactTests(unittest.TestCase):
         result = self._verify(self.out)['sp-af']
         self.assertTrue(result['dispatcher'].startswith(
             '0x40f3911c-0x40f433ec stock-pure; exemption 0x40f3e78c -> 0x4095'))
-        self.assertEqual(result['jump_table'], '0x44ec94b0-0x44ecbff0 stock-pure')
+        self.assertEqual(result['jump_table'], '0x44ec94b0-0x44ecc1f0 stock-pure')
         self.assertEqual(result['core_hooks'], 32)
         self.assertEqual(result['arena'], dict(producer='0x40dff688 -> 0x401e4000',
                                                dualbox='0x403852c4 -> 0x401e5d50'))
@@ -189,6 +190,18 @@ class ContractFactTests(unittest.TestCase):
         doctored = self._flip(JUMP_TABLE[0] + 0x137)
         with self.assertRaisesRegex(ValueError, 'jump table purity'):
             self._verify(doctored)
+
+    def test_negative_jump_table_tail_byte(self):
+        # The stock jump table runs to 0x44ECC1F0 (1,448 entries).  A flipped
+        # byte in the last 512 B (0x44ECBFF0..0x44ECC1F0, past the first
+        # 1,384 entries) must refuse the image as well: the purity fact
+        # covers every entry of the table.
+        for va in (JUMP_TABLE[0] + 0x2B40, JUMP_TABLE[0] + 0x2B41,
+                   JUMP_TABLE[1] - 1):
+            with self.subTest(hex(va)):
+                doctored = self._flip(va)
+                with self.assertRaisesRegex(ValueError, 'jump table purity'):
+                    self._verify(doctored)
 
     # ---- negative 3: the chain patch word ----
 

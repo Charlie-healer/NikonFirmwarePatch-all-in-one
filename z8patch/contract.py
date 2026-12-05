@@ -353,8 +353,12 @@ def verify_contract(old,new,features):
         # hook words and the two arena entry words decode onto their pinned
         # targets, the Z9 producer slice rides as carried bytes and the
         # gate unit carries its seeding literal and constants.
+        # The stock jump table holds 1,448 eight-byte entries (11,584 B): the
+        # stock image carries 1,448 consecutive qwords inside the dispatcher
+        # span from 0x44EC94B0, and the vendored overlay span covered the same
+        # 11,584 B.  The purity fact covers every entry.
         dispatch_lo,dispatch_hi=0x40F3911C,0x40F433EC   # the restored AF dispatcher
-        jump_lo,jump_hi=0x44EC94B0,0x44ECBFF0           # the restored jump table
+        jump_lo,jump_hi=0x44EC94B0,0x44ECC1F0           # the restored jump table
         q3=0x40F3E78C                                     # the base opengate Q3 hook word
         def decode(site,word):
             # The b/bl target of one word; the caller owns the opcode check.
@@ -378,7 +382,7 @@ def verify_contract(old,new,features):
         # Jump-table purity: the whole span the dispatcher reads through its
         # five mask lanes is stock again (no template-item seeding edit).
         need(new[jump_lo-base:jump_hi-base]==old[jump_lo-base:jump_hi-base],
-             'sp-af jump table purity: the restored jump table 0x44ec94b0-0x44ecbff0 '
+             'sp-af jump table purity: the restored jump table 0x44ec94b0-0x44ecc1f0 '
              'differs from stock')
         # The chain: the label site stays the base shutter-sound branch (the
         # 33rd vendored hook site, dropped from the native ledger), the
@@ -451,7 +455,7 @@ def verify_contract(old,new,features):
              'redirection')
         spaf_result=dict(
             dispatcher='0x40f3911c-0x40f433ec stock-pure; exemption 0x40f3e78c -> %s'%hex(q3_target),
-            jump_table='0x44ec94b0-0x44ecbff0 stock-pure',
+            jump_table='0x44ec94b0-0x44ecc1f0 stock-pure',
             chain=dict(label='0x4032e130 -> 0x%08x'%label_entry,
                        patch='0x4032e134 -> 0x401a0040',
                        back_jump='0x%08x -> 0x4032e134'%back_jump),
