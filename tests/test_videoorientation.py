@@ -1237,11 +1237,11 @@ class EventsWindowTests(unittest.TestCase):
 
 
 class SixGroupRecipeTests(unittest.TestCase):
-    """The six feature groups build together and match the single frozen recipe.
+    """The seven feature groups build together and match the single frozen recipe.
 
     The selections that load the Apple-clang-reviewed C units (raw-precapture's
     precapture, still-photo-tools' pixelshift pair) do not reproduce under
-    LLVM 19.1.7, so this suite reads the reviewed prebuilt bytes. The six groups
+    LLVM 19.1.7, so this suite reads the reviewed prebuilt bytes. The seven groups
     are one product: features.selected_features refuses every other selection,
     the regrouped combinations this class used to freeze included.
     """
@@ -1253,7 +1253,7 @@ class SixGroupRecipeTests(unittest.TestCase):
         """compose, build and compatibility refuse a subset before they read the image."""
         import re
         import features
-        self.assertEqual(len(features.FEATURES), 6)
+        self.assertEqual(len(features.FEATURES), 7)
         message = re.escape('Only the full selection is supported: ' + '+'.join(features.FEATURES))
         selections = list(self.REFUSED_SELECTIONS) + [list(features.FEATURES[:-1]), [features.FEATURES[-1]]]
         for names in selections:
