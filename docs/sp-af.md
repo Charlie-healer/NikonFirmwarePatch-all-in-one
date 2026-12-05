@@ -50,7 +50,7 @@ python patch.py Z_8_0311.bin --version 04.47 --tag n1 --output build/spaf
 - spaf-gate 入口先读 [0xA03D49D04]。等于 magic 0x3146415A 时直接进门。不等时先写 [+4]=0x5F0（照片默认集合）与 [+8]=0x6F0（视频默认集合），最后写 [基址]=0x3146415A。数据在前、标记在后：中断至多留下「标记缺失」，下次进门重播，幂等自愈。
 - 0x5F0 与 0x6F0 复现上游 v36-lite 模板的默认侦测集合。新刷机后第一次进 AF 引擎门即播种，勾选页按默认集合出框，不需要先勾一次。
 - 任何把记录位清零的场景（A/B 库切换、恢复出厂）在下一个 AF 周期回默认勾选。真保留跨库勾选需要先逆向设置块记录位的复制例程，这个例程两个仓库都还没有逆向，本轮不做。
-- 用户主动全关以「标记在场加零掩码」保持，播种不会覆盖它。
+- 用户主动全关以「标记在场加零掩码」保持，播种不会覆盖它。自叠加版（04.47.a1 等旧叠加产物）升级后，因旧版从不写标记字，首次对焦（引擎门首跑）会把勾选一次性重置为默认集合。重置仅此一次；此后标记在场，原生版自身的勾选保持（含主动全关）不受影响。
 - 播种写的是设置块 RAM，不经设置事务；值随下一次事务或干净关机落盘。即使丢失，下一周期重播。
 - 勾选路径的事务持久化（acquire 0x41014524、record 0x4101438C、push 0x41014200）在 spaf-menu 的保存存根里原样保留，断电保留行为与叠加版一致。
 
@@ -142,7 +142,7 @@ The overlay product had two gaps: no default-value fallback for the masks, so a 
 - On entry the spaf-gate reads [0xA03D49D04]. When it equals the magic 0x3146415A, the gate proceeds. Otherwise it first writes [+4]=0x5F0 (the photo default set) and [+8]=0x6F0 (the video default set), and writes [base]=0x3146415A last. Data before the marker: an interruption leaves at most a missing marker, the next gate entry replays the seeding, and the sequence is idempotent.
 - 0x5F0 and 0x6F0 reproduce the default detection sets of the upstream v36-lite template. After a fresh flash, the first pass through the AF engine gate seeds the masks, the checkbox page shows the default set, and no first toggle is needed.
 - Any scenario that zeroes the record bits (an A/B bank switch, a factory reset) returns to the default ticks at the next AF cycle. Truly keeping the ticks across a bank switch needs the copy routine of the settings-block record bits reverse engineered first; neither repository has it, and this round does not include it.
-- A deliberate all-off selection stays as marker present plus zero masks, and the seeding never overwrites it.
+- A deliberate all-off selection stays as marker present plus zero masks, and the seeding never overwrites it. A camera upgraded from an overlay-era build (04.47.a1 and the earlier overlay products) starts with a missing marker, because the overlay never wrote the marker word. The first focus run after such an upgrade (the first run of the engine gate) resets the ticks to the default set once. From then on the marker is present, and the native build keeps the user's ticks, including a deliberate all-off.
 - The seeding writes settings-block RAM and bypasses the settings transaction; the values reach disk with the next transaction or a clean shutdown. If they are lost, the next cycle replays them.
 - The toggle path's transaction persistence (acquire 0x41014524, record 0x4101438C, push 0x41014200) stays as it was inside the save stub of spaf-menu, so the power-loss behaviour matches the overlay product.
 

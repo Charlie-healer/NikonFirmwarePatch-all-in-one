@@ -19,7 +19,7 @@
 | 离线全量电池 | 待重跑 | 七组产物上的完整重跑（validate_combinations 的全负控面、validate_shuttersound、validate_prebuilt_cli、validate_distribution、validate_f_lut 与全部单元套件）及其参考哈希记录 |
 | 仿真冒烟 | 待跑 | 原生产物的 z8-qemu 拍摄就绪会话；随后按主仓规范问用户是否要人工核验。两项脚本化冒烟（RAW 采集、Record/Stop 视频）也仍未做 |
 | 交互核验 | 待跑 | 用户经 web 控制口对原生产物做菜单交互核验 |
-| 实机验证 | 待跑 | 八项清单见 `docs/sp-af.md`：重跑叠加版六项（photo A a16 后新页、勾选即时刷新、单点 AF 双框共存、干净关机重启勾选保持、六组功能回归含 opengate 快照归一化、C1/动态/自动区域回归），加默认播种态与库切换自愈两项。对照对象 04.47.a1（同机同场景） |
+| 实机验证 | 待跑 | 八项清单见 `docs/sp-af.md`：重跑叠加版六项（photo A a16 后新页、勾选即时刷新、单点 AF 双框共存、干净关机重启勾选保持、六组功能回归含 opengate 快照归一化、C1/动态/自动区域回归），加默认播种态与库切换自愈两项。对照对象 04.47.a1（同机同场景）。第 4 项注：被测相机若自 04.47.a1 等叠加产物升级而来，升级后首次对焦（引擎门首跑）会把勾选一次性重置为默认集合，原因是旧版从不写标记字。这次重置是预期行为，不算第 4 项的失败。第 4 项在这场重置之后执行：先设好勾选，再做干净关机重启核对；原生版自身的勾选保持不受影响 |
 
 ### 此前构建：六组全选 04.47.p0 与叠加版 SP 04.47.a1（2026-12-04，已被原生构建取代）
 
@@ -107,7 +107,7 @@ The input is the original Z8 C 3.11 firmware obtained by the user, SHA-256 `d674
 | Full offline battery | Pending rerun | The full rerun on the seven-group product (the whole negative-control face of validate_combinations, validate_shuttersound, validate_prebuilt_cli, validate_distribution, validate_f_lut and every unit suite) and the record of its reference hash |
 | Emulator smoke | Pending | The z8-qemu shooting-ready session of the native product; then, per the parent repository's rules, ask the user whether a manual verification is wanted. The two scripted smokes (RAW capture, Record/Stop movie) are still open as well |
 | Interactive verification | Pending | The user verifies the menus of the native product over the web control port |
-| On-camera verification | Pending | The eight-item checklist is in `docs/sp-af.md`: the six overlay items rerun (the new page after a16 of photo A, the immediate refresh after a toggle, the coexistence of the frames in single-point AF, the persistence across a clean shutdown and restart, the six-group regression with the opengate snapshot normalisation, the C1/dynamic/auto-area regression) plus the default-seeding state and the self-heal after a bank switch. The comparison target is 04.47.a1, same camera and same scenes |
+| On-camera verification | Pending | The eight-item checklist is in `docs/sp-af.md`: the six overlay items rerun (the new page after a16 of photo A, the immediate refresh after a toggle, the coexistence of the frames in single-point AF, the persistence across a clean shutdown and restart, the six-group regression with the opengate snapshot normalisation, the C1/dynamic/auto-area regression) plus the default-seeding state and the self-heal after a bank switch. The comparison target is 04.47.a1, same camera and same scenes. A note for item 4: if the camera under test was upgraded from 04.47.a1 or another overlay-era build, it starts with a missing marker, because the overlay never wrote the marker word. The first focus run after the upgrade (the first run of the engine gate) resets the ticks to the default set once. That reset is expected behaviour, not a failure of item 4. Run item 4 after the reset: set the ticks, then do the clean shutdown, the restart and the persistence check. The tick persistence of the native build itself is not affected |
 
 ### Superseded build: all six groups 04.47.p0 and the overlay SP 04.47.a1 (2026-12-04)
 
