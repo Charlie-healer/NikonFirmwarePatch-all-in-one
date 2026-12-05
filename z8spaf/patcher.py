@@ -29,8 +29,9 @@ Every emitted edit carries its stock preimage: the word and span edits
 assert their pinned stock bytes through the Image expect parameter, the
 unit and slice placements assert the stock-zero window (expect_zero), and
 the three big data spans assert the sha256 of their stock regions
-against the genuine C 3.11 payload (DATA_SPAN_STOCK_SHA256 below), so no
-edit rides an unpinned base.
+against the genuine C 3.11 payload (PAGEDATA_STOCK_SHA256,
+ROWS96_STOCK_SHA256 and EVENTS96_STOCK_SHA256 below), so no edit rides
+an unpinned base.
 
 Guards wired at build time: the store census
 (z8patch.contract.assert_no_cave_store_targets) runs over every unit's
