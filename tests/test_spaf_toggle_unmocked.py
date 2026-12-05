@@ -99,12 +99,13 @@ IDS_VA = 0x50030000         # the two carrier ids the bank subscribes to
 BANK_CLASS = 0x4320000
 
 # The two carriers and their stock descriptors (0x44013788 / 0x4400B838).
-# The overlay re-encoded the four carrier words (each descriptor is 24 B,
-# with its storage pointer word at +8 and its default-value pointer word
-# at +0x10: four 4-byte words, two per descriptor) so a stock settings
-# write would land on the SP mask words.  The native port leaves them
-# stock, so the two settings items stay wired to their own storage words
-# below.
+# Each descriptor is 24 B, with an 8-byte storage pointer at +8 and an
+# 8-byte default-value pointer at +0x10.  The overlay re-encoded the
+# 8-byte storage pointer and the low 4-byte word of the default-value
+# pointer in each of the two descriptors, four edits in all (widths
+# 8+4+8+4), so a stock settings write would land on the SP mask words.
+# The native port leaves them stock, so the two settings items stay
+# wired to their own storage words below.
 PHOTO_CARRIER, VIDEO_CARRIER = 0x02001D76, 0x0200054B
 PHOTO_STORAGE, VIDEO_STORAGE = 0xA03D702F4, 0xA03D481C8
 
