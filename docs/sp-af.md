@@ -41,7 +41,7 @@ python patch.py Z_8_0311.bin --version 04.47 --tag n1 --output build/spaf
 
 预编译单元与配方冻结在仓库里。`resources/compiled.json` 记 28 个单元，六个 spaf 单元各带六个 `.S` 源文件的指纹，编译器钉 LLVM 19.1.7。`resources/combinations.json` 只有一个档案 `z8-c311-groups-v2-1111111`（七组全选，1,445 行）。冻结做过增量审计：旧六组配方的 1,358 行一行未删、一行未改写；新增 87 行全部属于 sp-af，其中 69 行逐字节保留、12 行重编码（携带 12 个重编码指针字段的页数据 span 计作一行）、6 行是单元放置。
 
-本地测试共 13 个套件：`test_spaf_data.py` 数据钉（任何环境可跑）、七个 `test_spaf_diff_*.py` 差分套件（需要 unicorn）、`test_spaf_compose.py`、`test_spaf_contract.py`、`test_spaf_freeze.py`、`test_spaf_patcher.py`。后四个的完整形态需要真固件与钉定的 clang 19.1.7，缺件时相关类按仓库惯例跳过。
+本地测试共 13 个套件：`test_spaf_data.py` 数据钉（任何环境可跑）、八个 `test_spaf_diff_*.py` 差分套件（需要 unicorn）、`test_spaf_compose.py`、`test_spaf_contract.py`、`test_spaf_freeze.py`、`test_spaf_patcher.py`。后四个的完整形态需要真固件与钉定的 clang 19.1.7，缺件时相关类按仓库惯例跳过。
 
 ## 默认值播种与自愈
 
@@ -77,7 +77,7 @@ python patch.py Z_8_0311.bin --version 04.47 --tag n1 --output build/spaf
 - 契约与冻结：`test_spaf_contract.py` 17 项、`test_spaf_compose.py` 19 项、`test_spaf_freeze.py` 9 项、`test_spaf_patcher.py` 37 项、`test_spaf_data.py` 2 项全部通过；`check_repository.py --all` 0 findings（350 个索引文件）。
 - 全链路：`tests/validate_combinations.py` 在真固件上 PASS，档案 `z8-c311-groups-v2-1111111`。
 
-待办三件：原生产物的 z8-qemu 冒烟与菜单交互核验；离线全量电池在七组产物上的重跑与参考哈希记录；真机八项清单。对照对象是叠加版产物 04.47.a1（同机同场景）。
+验证链条已于 2026-12-05 跑完并全部通过：离线全量电池在七组产物上的门禁重跑全绿，含 04.47.n1 门禁构建（固件包 SHA-256 `f628ae146613e4b415e6f056bf0084b059c6dfdefb977ddf53034c85bc10ce19`）；原生产物的 z8-qemu 冒烟两个会话全过（208/208 加 57/57 项检查，证据在主仓 `docs/z8-qemu/sp-af-native-smoke.md`）；用户经 web 控制口完成菜单交互核验并报告通过；真机八项清单由用户核验，八项全过。对照对象是叠加版产物 04.47.a1（同机同场景）。产物为用户核验状态，未发布。仍待做：脚本化 RAW 采集与 Record/Stop 视频冒烟，以及回归参考的切换与发布裁定（`validate_prebuilt_cli` 与 host-checks 的默认参考按裁定钉在六组 04.47.p0）。细节与逐项结论见[验证记录](validation.md)。
 
 真机核验清单（设计文档 4.9 节，八项）：
 
@@ -90,7 +90,7 @@ python patch.py Z_8_0311.bin --version 04.47 --tag n1 --output build/spaf
 7. 默认播种态：新刷机未勾选时按默认集合出框
 8. 库切换自愈：切换库后下一个 AF 周期回默认勾选
 
-前六项重跑叠加版已真机通过的六项清单，后两项核验本版的新行为。执行与结论记录在[验证记录](validation.md)。
+前六项重跑叠加版已真机通过的六项清单，后两项核验本版的新行为。用户已于 2026-12-05 执行，八项全部通过。被测相机自 04.47.a1 升级而来，升级后首次对焦把勾选一次性重置为默认集合，与升级路径的预期一致；第 4 项在这场重置之后执行，先重新设好勾选，再做干净关机重启核对。执行与逐项结论记录在[验证记录](validation.md)。
 
 **历史基线，叠加版（2026-12-04）。** 叠加版产物 04.47.a1（固件包 SHA-256 `24a9326c2912d03e38c3317425964e011e2dadb059b33dc6b95c79fb52739eae`）是真机验证过的语义基准：六项清单、z8-qemu 冒烟（210 项运行检查）与用户交互核验都在 2026-12-04 通过，记录见[验证记录](validation.md)。本版的行为目标与它一致，两项裁定的偏差（默认值播种与清零自愈）除外。更早的五组加叠加快门声形态（2026-12-03）也记录在[验证记录](validation.md)。本工具不写卡、不操作相机；实验固件风险见 `NOTICE.md`。
 
@@ -133,7 +133,7 @@ The checks come in three layers:
 
 The prebuilt units and the recipe are frozen in the repository. `resources/compiled.json` pins 28 units, the six spaf units each carrying the fingerprint of the six `.S` sources, with the compiler pinned to LLVM 19.1.7. `resources/combinations.json` holds one profile, `z8-c311-groups-v2-1111111` (all seven groups, 1,445 rows). The freeze carried an incremental audit: all 1,358 rows of the old six-group recipe survive unchanged, no row dropped and no row rewritten, and exactly 87 new rows appear, every one an sp-af row: 69 kept byte-identical, 12 re-encoded (the page-data span carrying the twelve re-encoded pointer fields counts as one row) and 6 unit placements.
 
-The local suites number thirteen: `test_spaf_data.py` (the data pins, runnable anywhere), the seven `test_spaf_diff_*.py` differential suites (unicorn), and `test_spaf_compose.py`, `test_spaf_contract.py`, `test_spaf_freeze.py` and `test_spaf_patcher.py`. The last four need the real firmware and the pinned clang 19.1.7 for their full form, and their fixture classes skip without them.
+The local suites number thirteen: `test_spaf_data.py` (the data pins, runnable anywhere), the eight `test_spaf_diff_*.py` differential suites (unicorn), and `test_spaf_compose.py`, `test_spaf_contract.py`, `test_spaf_freeze.py` and `test_spaf_patcher.py`. The last four need the real firmware and the pinned clang 19.1.7 for their full form, and their fixture classes skip without them.
 
 ### Default seeding and self-healing
 
@@ -169,7 +169,7 @@ The overlay product had two gaps: no default-value fallback for the masks, so a 
 - Contract and freeze: `test_spaf_contract.py` 17, `test_spaf_compose.py` 19, `test_spaf_freeze.py` 9, `test_spaf_patcher.py` 37 and `test_spaf_data.py` 2 all pass; `check_repository.py --all` reports 0 findings over 350 indexed files.
 - Full chain: `tests/validate_combinations.py` passes on the real firmware with the profile `z8-c311-groups-v2-1111111`.
 
-Three items are pending: the z8-qemu smoke and the menu-level interactive verification of the native product; the full offline battery rerun on the seven-group product and the record of its reference hash; and the eight-item on-camera checklist. The comparison target is the overlay product 04.47.a1, same camera and same scenes.
+The verification chain ran to its end on 2026-12-05 and passed in full: the full offline battery reran green on the seven-group product at the gate, including the 04.47.n1 gate build (package SHA-256 `f628ae146613e4b415e6f056bf0084b059c6dfdefb977ddf53034c85bc10ce19`); the z8-qemu smoke of the native product passed both sessions (208/208 plus 57/57 checks, with the evidence in `docs/z8-qemu/sp-af-native-smoke.md` of the parent repository); the user completed the menu-level interactive verification over the web control port and reported a pass; and the user verified the on-camera checklist, with all eight items passing. The comparison target is the overlay product 04.47.a1, same camera and same scenes. The product is user-verified and unreleased. Still open: the scripted RAW capture and the Record/Stop movie smoke, together with the regression-reference switch and the release decision (the default reference of `validate_prebuilt_cli` and host-checks stays pinned to the six-group 04.47.p0 by the ruling). The details and the item-level verdicts are in the [validation record](validation.md).
 
 The on-camera checklist (design document section 4.9, eight items):
 
@@ -182,6 +182,6 @@ The on-camera checklist (design document section 4.9, eight items):
 7. The default seeding state: on a fresh flash with nothing ticked, the frames follow the default set
 8. The self-heal after a bank switch: after switching banks, the next AF cycle returns the default ticks
 
-The first six rerun the six-item checklist the overlay product passed on the real camera, and the last two verify this version's new behaviour. The runs and verdicts are recorded in the [validation record](validation.md).
+The first six rerun the six-item checklist the overlay product passed on the real camera, and the last two verify this version's new behaviour. The user ran the checklist on 2026-12-05, and all eight items passed. The camera under test was upgraded from 04.47.a1, and the first focus run after the upgrade reset the ticks to the default set once, as the upgrade path expects. Item 4 ran after that reset, with the ticks set again first, then the clean shutdown, the restart and the persistence check. The runs and the item-level verdicts are recorded in the [validation record](validation.md).
 
 **Historical baseline, the overlay product (2026-12-04).** The overlay product 04.47.a1 (package SHA-256 `24a9326c2912d03e38c3317425964e011e2dadb059b33dc6b95c79fb52739eae`) is the real-camera-verified semantic baseline: the six-item checklist, the z8-qemu smoke (210 runtime checks) and the user's interactive verification all passed on 2026-12-04, recorded in the [validation record](validation.md). This version aims at the same behaviour, except the two ruled deviations (default seeding and self-healing after a wipe). The earlier shape, five groups plus SP plus the stacked shutter sound (2026-12-03), is also in the [validation record](validation.md). The tool never writes a card or operates a camera; see `NOTICE.md` for the experimental-firmware risks.
