@@ -67,6 +67,7 @@ python patch.py Z_8_0311.bin --version 04.47 --tag n1 --output build/spaf
 - 携带字节改动必须连同更新 `tests/test_spaf_data.py` 与 `tools/check_repository.py` 的 SP_DATA 钉，两处注释都写明了这一点。
 - 禁写区（分发器 0x40F3911C..0x40F433EC、跳表 0x44EC94B0..0x44ECC1F0）由契约事实强制，任何落入两区的编辑会让独立核验失败。不得为了让断言成立改动 Q3 钩子 0x40F3E78C，那会砍掉 opengate 的快照归一化。
 - 播种常量（magic 0x3146415A 与默认值 0x5F0、0x6F0）是契约事实。改值要先改 `z8spaf/patcher.py` 的台账与 gate 源码，再同步契约。
+- Fenestra 公开源码版 `sp_af` 在 PR #4 合并时把写路径改成了 `LDAXR`/`STLXR` 独占合并写：写方只改选中行的位，独占存储失败由前端重读重试，修的是 WLM 前端跨服务往返的读、写窗口里设置块整块恢复被旧值盖掉的竞态。本移植不移植这个写法。`spaf_toggle` 的翻转读与写之间只隔一条 `eor`，窗口小数个量级，且这组 `ldr`/`eor`/`str` 照录 v36-lite 原生代码，剩下的风险与上游 SP 自身相同；持久化随后走原厂设置事务（acquire、record、push 全原厂指令）。将来若要跟进，把翻转改成独占读改写加重试即可，代价是 `resources/compiled.json` 的单元指纹变动，需要重走带增量审计的再冻结。
 - 上游 SP 升级按「数据保真、代码重写、入口原位」重走一轮：新快照先重提取数据件与差分 oracle，测试对着新字节重钉。
 
 ## 验证范围
@@ -159,6 +160,7 @@ The overlay product had two gaps: no default-value fallback for the masks, so a 
 - A change to the carried bytes must update the pins of `tests/test_spaf_data.py` and the SP_DATA table of `tools/check_repository.py` together; the comments at both places say so.
 - The forbidden regions (the dispatcher 0x40F3911C..0x40F433EC and the jump table 0x44EC94B0..0x44ECC1F0) are contract facts, and any edit landing in either region fails the independent audit. Do not change the Q3 hook 0x40F3E78C to make an assertion pass: that would cut opengate's snapshot normalisation.
 - The seeding constants (the magic 0x3146415A and the defaults 0x5F0, 0x6F0) are contract facts. Changing them means changing the ledger of `z8spaf/patcher.py` and the gate source first, then the contract.
+- The Fenestra public-source `sp_af` switched its write path to an `LDAXR`/`STLXR` exclusive merge at the merge of PR #4: the writer changes only the selected row's bits and the frontend re-reads and retries a failed exclusive store, closing a race where a whole-record settings restore lands inside the WLM frontend's read-to-write window across a service round trip. This port keeps its own form. The flip in `spaf_toggle` has one `eor` between its read and its write, a window orders of magnitude smaller, and the `ldr`/`eor`/`str` sequence reproduces the v36-lite native code, so the residual exposure matches upstream SP itself; persistence then runs through the stock settings transaction (acquire, record, push all stock instructions). Taking the change later means an exclusive read-modify-write with retry in the flip, a changed unit fingerprint in `resources/compiled.json`, and a re-freeze with the incremental audit.
 - An upstream SP upgrade reruns the whole route, data kept, code rewritten, entries in place: extract the data files and the differential oracles from the new snapshot first, then re-pin the tests against the new bytes.
 
 ### Validation scope
