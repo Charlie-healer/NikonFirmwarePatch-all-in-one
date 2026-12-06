@@ -40,7 +40,10 @@ DATA = ROOT / 'z8spaf' / 'data'
 # pin the exact extraction from the vendor snapshot (see z8spaf/NOTICE).
 PINNED = {
     # Frozen menu records and the Z9 producer slice (build inputs of the emitter).
-    'page-data.bin': (5564, 'c3ec68b4b8db73f30f9f238da4d7e80a118cc79a842263fb5d8315e834fa9ee7'),
+    # page-data.bin carries the 2026-12-06 title-id migration: the two little-
+    # endian 0xC41 words at offsets 3268 and 4468 became 0xCB3 (the opengate-
+    # nraw string id 3137 collision); the digest moved with them.
+    'page-data.bin': (5564, '39d6665455d7eb691c1f09e2f9e4a9454207af6259525dd3cc4979495510ebba'),
     'rows96.bin': (4224, 'dfe01d931d727eca9540a14fdbb0b97f109fadfc743d34c51819c66b9757cc0b'),
     'events96.bin': (768, '8c8e61bbc07e92f4feabbb686b258f248708758215ec9fb78226acdadf17a0c7'),
     'z9-slice.bin': (6224, 'a03999b3c6b309d36040c12f1d2027437454c665b2b365b4da005054ec1bbd58'),
