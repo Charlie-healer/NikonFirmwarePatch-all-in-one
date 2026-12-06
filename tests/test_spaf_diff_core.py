@@ -10,7 +10,9 @@ test pins all nine offsets before any behavior runs.  The acceptance gates
 are two, the differential scenarios below AND byte identity with the oracle:
 the compiled unit must equal the 1,552 oracle bytes word-for-word, the only
 exemptions being the two adrp-to-movz encodings at +0xD0/+0xDC (each
-asserted to compute the same register value).  Byte identity matters
+asserted to compute the same register value) and the two words of the title
+id move, +0x4D8 and +0x5CC (asserted to carry the moved id 0xCB3 where the
+oracle keeps its 0xC41).  Byte identity matters
 because no scenario can execute the whole unit: the matrix plus the
 mocked tail scenarios below cover 165 of the 346 instruction words, and
 the 181 words no scenario reaches (the scope-gated observer bodies, the
@@ -35,8 +37,9 @@ observer family for the full core):
    compiled out of the lite core.
 +0x40 spaf_menu_text(lang w0, msg w1, out_str x2, out_len x3): the stock
    string resolver with the SP title intercept in front.  The classifier
-   helper (at +0x4CC) returns 1 and writes the outputs itself for msg
-   0xC41 (the SP page title: the string pointers 0x4327AA00 and, for
+   helper (at +0x4CC) returns 1 and writes the outputs itself for the
+   title message (the oracle's 0xC41, the native unit's moved 0xCB3;
+   the string pointers 0x4327AA00 and, for
    language 8, 0x4327AA40, with lengths 64 and 20 -- the patch's own
    page-data span carries the bytes at blob offsets 0x1568 and 0x15A8,
    and the stock image has other bytes at 0x4327AA00, so the content
@@ -138,7 +141,10 @@ conclusions below close it, with the stock disassembly as evidence):
   outputs, so the RAM tables are inputs, never outputs, of the core.
 
 The matrix runs every entry with at least a hit and a miss shape:
-menu_text over message ids {0xC40, 0xC41, 0x100 stock, 0xC50 NFP range} x
+menu_text over message ids (the shared 0xC40, 0x100 stock and 0xC50 NFP
+range on both sides; the title id per side, the oracle running 0xC41 and
+the unit its moved 0xCB3; and the two crossed ids, 0xC41 and 0xCB3 fed
+to both sides so each side meets the id the other intercepts) x
 languages {0, 8} (the full 8-cell grid), menu_page over valid/NULL/out-of-
 range group table entries, and one pair of inputs for each of the
 branch-through entries.  Both Labs mount identical synthetic memory: the
@@ -152,12 +158,13 @@ only data stores any entry performs are menu_text's *x2/*x3 writes).
 
 Negative controls: three doctored builds of the compiled unit must FAIL
 the differential -- a wrong message id comparison (the classifier's
-0xC41 immediate doctored to 0xC42), a wrong output pointer (menu_text's
+title immediate doctored off the unit's id), a wrong output pointer (menu_text's
 `str x9,[x20]` retargeted to x19) and a dropped RAM-table write (the
 `str w8,[x19]` replaced by a nop).  A wrong entry offset fails the pinned
 offsets test itself.  Each doctor first checks the compiled word still
-equals the oracle word at that offset, so a layout drift fails loudly
-instead of patching the wrong instruction.  A fourth control mutates a
+sits where the control means it (equal to the oracle word there, or one
+of the two id-move words for the title compare), so a layout drift fails
+loudly instead of patching the wrong instruction.  A fourth control mutates a
 word the scenarios cannot see (the font_enter tail's restore offset at
 +0x204, never executed by the matrix, and the dispatch prologue's store
 offset at +0x544, whose effect lands on the excluded stack): the
@@ -210,6 +217,28 @@ PINNED_ENTRIES = {
 # (the assembler linker relocates branches only), each computing the same
 # x8 value.
 ADR2MOVZ_OFFSETS = (0xD0, 0xDC)
+
+# The title message id per side (the 2026-12-06 id move): the oracle core
+# still intercepts 0xC41, but 0xC41 is decimal 3137, the first
+# opengate-nraw string id, and on a real camera the SP title replaced the
+# N-RAW 3:2 image-size page's first row.  The native unit compares 0xCB3
+# (decimal 3251, past the highest registered string id 3250, free in both
+# the six-group and the seven-group table shapes).  The paired scenarios
+# below feed each side its own id and prove the downstream outputs match.
+TITLE_MSG_ORACLE = 0xC41
+TITLE_MSG_UNIT = 0xCB3
+
+# The two words of the id move, the second byte-identity exemption: the
+# classifier's compare at +0x4D8 (both sides a 32-bit cmp w1, imm12
+# 0xC41 oracle / 0xCB3 native, all other fields equal) and the data-tail
+# SP message id word at +0x5CC (0x00000c41 oracle / 0x00000cb3 native,
+# the font index metadata the stock font code reads through the profile).
+# CLASSIFY_CMP_OFF also names the menu_text offset the negative controls
+# doctor.
+CLASSIFY_CMP_OFF = 0x4D8    # the classifier's title compare
+ID_WORD_OFF = 0x5CC         # the data-tail title id word
+ID_MOVE_OFFSETS = (CLASSIFY_CMP_OFF, ID_WORD_OFF)
+EXEMPT_OFFSETS = ADR2MOVZ_OFFSETS + ID_MOVE_OFFSETS
 
 # The stock tail-branch targets each branch-through entry reaches (loaded
 # from the unit's own pool or profile data, never relocated).  The
@@ -279,7 +308,6 @@ X25_CANARY = 0x2507250725072507
 # the miss-path output stores the negative controls doctor.
 TEXT_STR_X20_OFF = 0xB0     # str x9, [x20]   (the string pointer store)
 TEXT_STR_X19_OFF = 0xB4     # str w8, [x19]   (the length store)
-CLASSIFY_CMP_OFF = 0x4D8    # cmp w1, #0xc41  (the title comparison)
 NOP = 0xD503201F
 
 
@@ -387,14 +415,18 @@ class SpafCoreDiffTests(unittest.TestCase):
         # remaining 181 (the scope-gated observer bodies, the walker and
         # the scanner) are dead code in the lite core.  Those words earn
         # their protection here: every word of the compiled unit must
-        # equal the oracle's.  The review planted four single-word
-        # mutations in never-executed spans and the whole matrix passed
-        # them; this scan is the gate that fails on every one of them.
+        # equal the oracle's, the standing exemptions alone excepted (the
+        # adrp-to-movz pair, asserted by the next test, and the two
+        # id-move words, asserted by the test after it).  The review
+        # planted four single-word mutations in never-executed spans and
+        # the whole matrix passed them; this scan is the gate that fails
+        # on every one of them.
         self.assertEqual(len(self.code), len(self.core),
                          'the compiled unit changed size')
         self.assertEqual(self.word_diffs(self.code),
-                         list(ADR2MOVZ_OFFSETS),
-                         'words beyond +0xD0/+0xDC differ from the oracle')
+                         sorted(EXEMPT_OFFSETS),
+                         'words beyond the standing exemptions differ from '
+                         'the oracle')
 
     def test_exempt_words_are_the_adrp_to_movz_pair(self):
         # Each exemption must be exactly the adrp-to-movz encoding
@@ -418,6 +450,37 @@ class SpafCoreDiffTests(unittest.TestCase):
                 self.assertEqual(value, _movz_value(native),
                                  'the computed values differ at +%#x' % off)
                 self.assertEqual(value, UNIT_BASE)
+
+    def test_exempt_words_are_the_title_id_move(self):
+        # Each id-move exemption must be exactly the 2026-12-06 id
+        # migration: at +0x4D8 both sides carry a 32-bit cmp w1, the
+        # oracle with imm12 0xC41 and the native with imm12 0xCB3, every
+        # field outside imm12 equal (so the instruction and the layout
+        # stand); at +0x5CC the words are the id values themselves (the
+        # data-tail SP message id the font index metadata carries).
+        # 0xCB3 must stay past the registered string ids: the sweep of
+        # tests/test_spaf_message_ids.py guards that against the
+        # registry; this test pins the two bytes the move actually
+        # changed.
+        oracle = struct.unpack_from('<I', self.core, CLASSIFY_CMP_OFF)[0]
+        native = struct.unpack_from('<I', self.code, CLASSIFY_CMP_OFF)[0]
+        for word, imm in ((oracle, 0xC41), (native, 0xCB3)):
+            # 32-bit cmp (SUBS immediate, 32-bit): bits 31..29 = 011,
+            # bits 28..24 = 10001.
+            self.assertEqual((word >> 29) & 0x7, 0x3,
+                             'the word at +0x4D8 is not a 32-bit SUBS')
+            self.assertEqual((word >> 24) & 0x1F, 0x11,
+                             'the word at +0x4D8 is not a SUBS immediate')
+            self.assertEqual((word >> 10) & 0xFFF, imm,
+                             'the word at +0x4D8 does not compare %#x' % imm)
+            self.assertEqual((word >> 5) & 0x1F, 1,
+                             'the word at +0x4D8 does not read w1')
+        self.assertEqual(oracle & ~(0xFFF << 10), native & ~(0xFFF << 10),
+                         'the compare at +0x4D8 changed beyond the imm12')
+        self.assertEqual(struct.unpack_from('<I', self.core, ID_WORD_OFF)[0],
+                         0xC41, 'the oracle data-tail id word is not 0xC41')
+        self.assertEqual(struct.unpack_from('<I', self.code, ID_WORD_OFF)[0],
+                         0xCB3, 'the native data-tail id word is not 0xCB3')
 
     # -- the shared scenario machinery ----------------------------------
 
@@ -460,11 +523,19 @@ class SpafCoreDiffTests(unittest.TestCase):
         lab.map(PAGE_TABLE_PAGE_VA, bytes(page))
         lab.map(OUT_PAGE_VA, bytes(0x1000))
 
-    def run_pair(self, name, native_code=None, **regs):
-        """Run the oracle entry and the native entry with one state."""
+    def run_pair(self, name, native_code=None, msg_unit=None, **regs):
+        """Run the oracle entry and the native entry with one state.
+
+        msg_unit (defaulting to regs['w1']) carries the unit side's
+        message id: identical ids for the miss scenarios, each side's
+        own title id for the paired hit ones.
+        """
         oracle_lab, native_lab = self.twin_labs(native_code)
+        unit_regs = dict(regs)
+        if msg_unit is not None:
+            unit_regs['w1'] = msg_unit
         return (oracle_lab.call(CORE_VA + PINNED_ENTRIES[name], **regs),
-                native_lab.call(self.entries[name], **regs))
+                native_lab.call(self.entries[name], **unit_regs))
 
     def run_mocked_pair(self, name, mocks, native_code=None, **regs):
         """Run the oracle entry and the native entry with stock helpers
@@ -501,19 +572,20 @@ class SpafCoreDiffTests(unittest.TestCase):
 
     # -- spaf_menu_text -------------------------------------------------
 
-    def expected_text_stores(self, msg, lang):
+    def expected_text_stores(self, msg, lang, title):
         """The two output stores menu_text performs for one cell.
 
         0xC40 writes the in-unit empty string with length 0 (the
-        language is not consulted); 0xC41 writes the page-data title
-        string (64 B, or the 20 B language-8 variant); every other id
-        falls through to the stock resolver body -- the boundary word
+        language is not consulted); the title message named by `title`
+        (the oracle's 0xC41 or the unit's 0xCB3) writes the page-data
+        title string (64 B, or the 20 B language-8 variant); every other
+        id falls through to the stock resolver body -- the boundary word
         clamps the index, so 0x100 reads its own entry while 0xC50 (the
         NFP extended range, past the synthetic limit) clamps to string 0.
         """
         if msg == 0xC40:
             return [(OUT_STR_VA, 8, EMPTY_STRING_VA), (OUT_LEN_VA, 4, 0)]
-        if msg == 0xC41:
+        if msg == title:
             if lang == 8:
                 return [(OUT_STR_VA, 8, TITLE_LANG8_VA),
                         (OUT_LEN_VA, 4, TITLE_LANG8_LEN)]
@@ -526,36 +598,89 @@ class SpafCoreDiffTests(unittest.TestCase):
         return [(OUT_STR_VA, 8, pool + start), (OUT_LEN_VA, 4, end - start)]
 
     def test_menu_text_matrix(self):
-        # The full scenario grid: four message ids (the two SP title
-        # messages, a stock id and an NFP-range id) x two languages.
-        # Hit cells prove the intercept constants; miss cells prove the
-        # stock resolver body (the boundary word, the two directory
-        # loads, the offset pair, both output stores).
+        # The scenario grid, two languages each:
+        # - 0xC40 (the subtitle id that never moved) and the miss ids
+        #   0x100 (stock range) and 0xC50 (NFP range, clamped) run with
+        #   the same id on both sides: hit cells prove the intercept
+        #   constant, miss cells prove the stock resolver body (the
+        #   boundary word, the two directory loads, the offset pair,
+        #   both output stores).
+        # - The paired title cell: the oracle runs 0xC41 and the unit
+        #   its moved 0xCB3, each side hitting with its own id; the
+        #   stores, the hit return in x0 and every register except the
+        #   message echo x1 must match (assert_same ignores x1).
+        # - The two crossed cells: 0xC41 fed to both sides (the oracle
+        #   hits, the unit must treat it as a miss through the stock
+        #   resolver) and 0xCB3 fed to both sides (the unit hits, the
+        #   oracle must miss).  Each side is asserted against its own
+        #   expected stores, so a side silently intercepting the other
+        #   side's id fails here.
         for lang in (0, 8):
-            for msg in (0xC40, 0xC41, 0x100, 0xC50):
+            for msg in (0xC40, 0x100, 0xC50):
                 with self.subTest(lang=lang, msg=msg):
                     oracle, native = self.run_pair(
                         'spaf_menu_text', x0=lang, w1=msg,
                         x2=OUT_STR_VA, x3=OUT_LEN_VA,
                         x4=X4_CANARY, x11=X11_CANARY)
-                    for result in (oracle, native):
+                    for result, title in ((oracle, TITLE_MSG_ORACLE),
+                                          (native, TITLE_MSG_UNIT)):
                         self.assert_return(result)
-                        self.assertEqual(result.stores,
-                                         self.expected_text_stores(msg, lang))
+                        self.assertEqual(
+                            result.stores,
+                            self.expected_text_stores(msg, lang, title))
                         self.assertEqual(result.regs['x4'], X4_CANARY)
                         self.assertEqual(result.regs['x11'], X11_CANARY)
-                    if msg in (0xC40, 0xC41):
-                        # The classifier's hit return survives in x0.
+                    if msg == 0xC40:
                         for result in (oracle, native):
                             self.assertEqual(result.regs['x0'], 1)
                     else:
-                        # The miss path leaves the string pointer in x9
-                        # and the byte length in x8 (w8 zero-extends).
                         _, _, string_va = self.expected_text_stores(
-                            msg, lang)[0]
+                            msg, lang, TITLE_MSG_ORACLE)[0]
                         for result in (oracle, native):
                             self.assertEqual(result.regs['x9'], string_va)
                     assert_same(oracle, native)
+            with self.subTest(lang=lang, msg='paired title'):
+                oracle, native = self.run_pair(
+                    'spaf_menu_text', x0=lang, w1=TITLE_MSG_ORACLE,
+                    x2=OUT_STR_VA, x3=OUT_LEN_VA,
+                    x4=X4_CANARY, x11=X11_CANARY,
+                    msg_unit=TITLE_MSG_UNIT)
+                for result, msg in ((oracle, TITLE_MSG_ORACLE),
+                                    (native, TITLE_MSG_UNIT)):
+                    self.assert_return(result)
+                    self.assertEqual(result.stores,
+                                     self.expected_text_stores(msg, lang,
+                                                               msg))
+                    # The classifier's hit return survives in x0.
+                    self.assertEqual(result.regs['x0'], 1)
+                    self.assertEqual(result.regs['x4'], X4_CANARY)
+                    self.assertEqual(result.regs['x11'], X11_CANARY)
+                assert_same(oracle, native, ignore=('x1',))
+            for crossed in (TITLE_MSG_ORACLE, TITLE_MSG_UNIT):
+                with self.subTest(lang=lang, msg='crossed', crossed=crossed):
+                    oracle, native = self.run_pair(
+                        'spaf_menu_text', x0=lang, w1=crossed,
+                        x2=OUT_STR_VA, x3=OUT_LEN_VA,
+                        x4=X4_CANARY, x11=X11_CANARY)
+                    for result, title in ((oracle, TITLE_MSG_ORACLE),
+                                          (native, TITLE_MSG_UNIT)):
+                        self.assert_return(result)
+                        self.assertEqual(
+                            result.stores,
+                            self.expected_text_stores(crossed, lang, title))
+                        self.assertEqual(result.regs['x4'], X4_CANARY)
+                        self.assertEqual(result.regs['x11'], X11_CANARY)
+                        if crossed == title:
+                            # The side that owns the crossed id hits: the
+                            # classifier's return survives in x0.
+                            self.assertEqual(result.regs['x0'], 1)
+                        else:
+                            # The other side treats the crossed id as a
+                            # miss: the stock resolver leaves the string
+                            # pointer in x9.
+                            _, _, string_va = self.expected_text_stores(
+                                crossed, lang, title)[0]
+                            self.assertEqual(result.regs['x9'], string_va)
 
     # -- spaf_menu_page -------------------------------------------------
 
@@ -790,37 +915,50 @@ class SpafCoreDiffTests(unittest.TestCase):
 
     # -- the negative controls (doctored builds must fail) -------------
 
-    def doctor_word(self, offset, word, what):
+    def doctor_word(self, offset, word, what, id_move=False):
         """Patch one instruction word of the compiled unit.
 
         The compiled word at the offset must still equal the oracle's
         word there (the layout self-check), otherwise the doctor would
         patch the wrong instruction and the control would be vacuous.
+        The two id-move words are exempt from byte identity by design,
+        so a doctor there must name one of them and rely on the shape
+        assertions the caller already made.
         """
-        self.assertEqual(
-            self.code[offset:offset + 4], self.core[offset:offset + 4],
-            'layout drift at %#x: cannot doctor %s' % (offset, what))
+        if id_move:
+            self.assertIn(offset, ID_MOVE_OFFSETS,
+                          'an id-move doctor must name one of %s'
+                          % (ID_MOVE_OFFSETS,))
+        else:
+            self.assertEqual(
+                self.code[offset:offset + 4],
+                self.core[offset:offset + 4],
+                'layout drift at %#x: cannot doctor %s' % (offset, what))
         doctored = bytearray(self.code)
         struct.pack_into('<I', doctored, offset, word)
         return bytes(doctored)
 
     def test_negative_wrong_message_id(self):
-        # The classifier's title comparison doctored from 0xC41 to 0xC42:
-        # the 0xC41 hit cell now falls through to the stock resolver
-        # body, reads the synthetic tables with the clamped index and
-        # writes different outputs, so assert_same must fail.
+        # The classifier's title comparison doctored from the unit's
+        # 0xCB3 to 0xC42: the paired hit scenario (the oracle running
+        # 0xC41, the unit 0xCB3) now falls through to the stock resolver
+        # body on the unit side, reads the synthetic tables with the
+        # clamped index and writes different outputs, so assert_same
+        # must fail.
         word = struct.unpack_from('<I', self.code, CLASSIFY_CMP_OFF)[0]
-        self.assertEqual((word >> 10) & 0xFFF, 0xC41,
-                         'the pinned word is not the 0xC41 compare')
+        self.assertEqual((word >> 10) & 0xFFF, TITLE_MSG_UNIT,
+                         'the pinned word is not the %#x compare'
+                         % TITLE_MSG_UNIT)
         doctored = self.doctor_word(
             CLASSIFY_CMP_OFF, (word & ~(0xFFF << 10)) | (0xC42 << 10),
-            'the title message compare')
+            'the title message compare', id_move=True)
         oracle, broken = self.run_pair(
-            'spaf_menu_text', native_code=doctored, x0=0, w1=0xC41,
+            'spaf_menu_text', native_code=doctored, x0=0,
+            w1=TITLE_MSG_ORACLE, msg_unit=TITLE_MSG_UNIT,
             x2=OUT_STR_VA, x3=OUT_LEN_VA)
         self.assertNotEqual(oracle.stores, broken.stores)
         with self.assertRaises(AssertionError):
-            assert_same(oracle, broken)
+            assert_same(oracle, broken, ignore=('x1',))
 
     def test_negative_wrong_output_pointer(self):
         # menu_text's string store retargeted from [x20] to [x19]: the
@@ -884,11 +1022,11 @@ class SpafCoreDiffTests(unittest.TestCase):
                 oracle, broken = self.run_mocked_pair(
                     entry, mocks, native_code=doctored, **regs)
                 assert_same(oracle, broken)
-                # The scan flags the doctored word on top of the two
-                # standing exemptions.
+                # The scan flags the doctored word on top of the standing
+                # exemptions.
                 self.assertEqual(
                     self.word_diffs(doctored),
-                    sorted(ADR2MOVZ_OFFSETS + (offset,)))
+                    sorted(set(EXEMPT_OFFSETS + (offset,))))
 
 
 if __name__ == '__main__':
