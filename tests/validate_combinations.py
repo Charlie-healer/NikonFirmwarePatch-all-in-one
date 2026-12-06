@@ -3,7 +3,8 @@
 
 Two build legs: the seven groups, then the six-group generation mode (the seven minus
 video-orientation), each built in prebuilt mode and verified by request and by detection;
-the two CLIs stay on the seven-group product.  Source equivalence stays scoped per
+the patch.py CLI builds both, the six-group one through its --without-video-orientation
+form option, and verify.py detects each product.  Source equivalence stays scoped per
 unit: a unit pinned with the local compiler must reproduce exactly, and the full source-mode
 build runs only when no unit defers.  Four negative-control classes prove the guard of
 features.selected_features: a subset (the six-group mode excepted, for it is the one
@@ -26,8 +27,9 @@ def profile_id(selection):
     # v1 five-group catalog ('00001' named video-orientation alone).
     return 'z8-c311-groups-v2-'+''.join('1' if f in selection else '0' for f in FEATURES)
 LEGACY=('framing','video-quality','photo-tools')   # group names of the retired v0.4.x CLI
-ONLY='+'.join(FEATURES)          # the guard ends both of its messages with this list
-FULL='Only the full selection is supported: '+ONLY   # the guard's message for a known subset
+ONLY='+'.join(FEATURES)          # the full selection; the unknown-name message ends with it
+SIX='+'.join(f for f in FEATURES if f!='video-orientation')   # the six-group generation mode
+SUBSET='Only two selections are supported: the full selection '+ONLY+' or the six-group generation mode '+SIX
 DAMAGED=[('unrelated data',0x2400000),('pre-capture code',0x890010),('shared strings',0x8F0010),
          ('shared bank',0x820000),('D10 hook',0x62E150),('PS11 callback',0x4BF1670),
          ('shutter-sound unit',0x40981010-0x40160000),('shutter-sound sound rows',0x40986000-0x40160000),
@@ -114,26 +116,28 @@ def main():
         # Negative-control class 1: every proper subset except the six-group generation
         # mode, through the guard and through each caller. That mode is the one sanctioned
         # omission, and the second build leg above covers its acceptance.
-        # The guard answers a known subset with its full-selection message, and the control
-        # requires that message in full: the unknown-name message ends with the same ONLY list,
-        # so ONLY alone cannot tell a subset rejection from an unknown-name rejection.
+        # The guard answers a known subset with its two-selection message, and the
+        # control requires that whole message: the unknown-name message ends with the
+        # ONLY list, so ONLY alone cannot tell a subset rejection from an unknown-name
+        # rejection.
         for mask in range(1,(1<<len(FEATURES))-1):
             names=[f for i,f in enumerate(FEATURES) if mask>>i&1]
             if names==six_features:continue
-            reject('subset '+'+'.join(names),lambda n=names:selected_features(n),FULL)
+            reject('subset '+'+'.join(names),lambda n=names:selected_features(n),SUBSET)
         for caller,fn in (('compose',lambda n:compose(pkg.eg,n)),
                           ('build',lambda n:build(pkg.eg,'00.00','t0',n)),
                           ('compatibility',lambda n:compatibility(pkg.eg,n))):
-            reject('subset video-recording through '+caller,lambda:fn(['video-recording']),FULL)
+            reject('subset video-recording through '+caller,lambda:fn(['video-recording']),SUBSET)
         reject('subset feature claim',lambda:verify_pair(original,packet,['video-recording']))
         # Negative-control class 2: the sixth group alone. It is a known subset, so the guard
-        # answers with the full-selection message, as in class 1.
-        reject('custom-shutter-sound alone through compose',lambda:compose(pkg.eg,['custom-shutter-sound']),FULL)
+        # answers with the two-selection message, as in class 1.
+        reject('custom-shutter-sound alone through compose',lambda:compose(pkg.eg,['custom-shutter-sound']),SUBSET)
         reject('custom-shutter-sound feature claim',lambda:verify_pair(original,packet,['custom-shutter-sound']))
         # Negative-control class 3: the legacy group names, rotated. The guard
-        # names each one as unknown. The subset message ends with the same ONLY
-        # list, so the legacy-name controls require the unknown-name text, and
-        # the subset controls of classes 1 and 2 require the full-selection text.
+        # names each one as unknown. The subset message holds the ONLY list as
+        # part of its text, so the legacy-name controls require the unknown-name
+        # text, and the subset controls of classes 1 and 2 require the
+        # two-selection text.
         for stale in LEGACY:
             unknown='Unknown feature group: '+repr(stale)
             reject('legacy group name '+stale,lambda s=stale:selected_features([s]),unknown)
@@ -185,6 +189,25 @@ def main():
             r=subprocess.run(cmd,capture_output=True,text=True)
             need(r.returncode!=0 and (out/'Z_8_0000.bin').read_bytes()==got,'Existing output overwritten')
             rows.append(dict(test='CLI prebuilt with empty PATH; readback; exclusive output',result='PASS'))
+            # The form option builds the six-group generation mode; the bytes, the
+            # manifest and the detection must agree with the second build leg.
+            out6=temp/'cli-six'
+            r=subprocess.run(python+['--without-video-orientation','--version','00.00','--tag','t0','--output',str(out6)],
+                             capture_output=True,text=True,env=env)
+            need(r.returncode==0,r.stderr)
+            need((out6/'Z_8_0000.bin').read_bytes()==packet6,'Six-group CLI output differs')
+            need({p.name for p in out6.iterdir()}=={'Z_8_0000.bin','manifest.json','SHA256SUMS.txt'},
+                 'Unexpected six-group CLI output')
+            manifest6=json.loads((out6/'manifest.json').read_text())
+            need(manifest6['features']==six_features and manifest6['profiles']=={'composition':profile_id(six_features)},
+                 'Six-group CLI manifest selection')
+            r=subprocess.run([sys.executable,'-B',str(ROOT/'verify.py'),str(a.stock.resolve()),str(out6/'Z_8_0000.bin'),
+                              '--version','00.00','--tag','t0'],capture_output=True,text=True,env=env)
+            detected6=json.loads(r.stdout)
+            need(r.returncode==0 and detected6['status']=='PASS' and detected6['features']==sorted(six_features)
+                 and not detected6['requested_features_checked'],'Six-group verify.py detection')
+            need('video-orientation' not in detected6['features'],'Six-group CLI detection saw video-orientation')
+            rows.append(dict(test='CLI --without-video-orientation; readback, manifest and detection match the six-group leg',result='PASS'))
             # The CLI has no --features: argparse refuses a subset before anything is read or
             # written, and the help names the seven groups.
             subset=temp/'subset'
