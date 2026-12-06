@@ -62,6 +62,13 @@ PROFILE_ID = 'z8-c311-groups-v2-1111111'
 BASE_ROWS = 1358           # the six-group recipe rows the refreeze builds on
 SPAF_EDITS = 87            # the sp-af ledger rows (z8spaf/patcher.py)
 FROZEN_ROWS = BASE_ROWS + SPAF_EDITS
+# The six-group generation mode (the seven minus video-orientation) froze as the second
+# profile: the mask id follows the v1 catalog convention, the six video-orientation rows
+# drop out, and the 41 re-emitted shared rows are appended for the profile to own.
+SIX_KEY = '+'.join(f for f in SEVEN if f != 'video-orientation')
+SIX_PROFILE_ID = 'z8-c311-groups-v2-1111011'
+SIX_FROZEN_ROWS = FROZEN_ROWS - 6
+SIX_ONLY_ROWS = 41
 PACKAGE_BYTES = 99051117   # the official Z8 C 3.11 package length
 
 try:
@@ -185,16 +192,25 @@ class FreezePinTests(unittest.TestCase):
 
     def test_the_recipe_holds_the_one_all_on_profile(self):
         self.assertEqual(self.recipes['schema'], 2)
-        self.assertEqual(list(self.recipes['profiles']), [PROFILE_KEY])
+        self.assertEqual(list(self.recipes['profiles']), [PROFILE_KEY, SIX_KEY])
         profile = self.recipes['profiles'][PROFILE_KEY]
         self.assertEqual(profile['id'], PROFILE_ID)
         self.assertEqual(profile['features'], list(SEVEN))
-        self.assertEqual(profile['patches'], list(range(len(self.recipes['patches']))))
-        self.assertEqual(len(self.recipes['patches']), FROZEN_ROWS)
+        self.assertEqual(profile['patches'], list(range(FROZEN_ROWS)))
+        self.assertEqual(len(self.recipes['patches']), FROZEN_ROWS + SIX_ONLY_ROWS)
+
+    def test_the_recipe_holds_the_six_group_generation_profile(self):
+        profile = self.recipes['profiles'][SIX_KEY]
+        self.assertEqual(profile['id'], SIX_PROFILE_ID)
+        self.assertEqual(profile['features'], [f for f in SEVEN if f != 'video-orientation'])
+        self.assertEqual(len(profile['patches']), SIX_FROZEN_ROWS)
+        self.assertEqual(len(set(profile['patches'])), SIX_FROZEN_ROWS)
+        shared = [i for i in profile['patches'] if i < FROZEN_ROWS]
+        self.assertEqual(len(shared), SIX_FROZEN_ROWS - SIX_ONLY_ROWS)
 
     def test_the_old_six_group_profile_is_gone(self):
         self.assertNotIn('+'.join(SEVEN[:6]), self.recipes['profiles'])
-        self.assertEqual(len(self.recipes['profiles']), 1)
+        self.assertEqual(len(self.recipes['profiles']), 2)
 
 
 @unittest.skipUnless(CLANG and all(path.is_file() for path in _prebuilts()),

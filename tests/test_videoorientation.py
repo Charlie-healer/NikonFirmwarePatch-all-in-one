@@ -1254,7 +1254,10 @@ class SevenGroupRecipeTests(unittest.TestCase):
         import re
         import features
         self.assertEqual(len(features.FEATURES), 7)
-        message = re.escape('Only the full selection is supported: ' + '+'.join(features.FEATURES))
+        full = '+'.join(features.FEATURES)
+        six = '+'.join(f for f in features.FEATURES if f != 'video-orientation')
+        message = re.escape('Only two selections are supported: the full selection ' + full
+                            + ' or the six-group generation mode ' + six)
         selections = list(self.REFUSED_SELECTIONS) + [list(features.FEATURES[:-1]), [features.FEATURES[-1]]]
         for names in selections:
             with self.subTest(features='+'.join(names)):

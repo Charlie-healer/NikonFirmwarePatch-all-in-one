@@ -14,7 +14,7 @@
 | `custom-shutter-sound` | 自定义快门声：从存储卡导入 WAV，原厂 A 到 E 五档声音保留 | 设定菜单 → 照相机声音 → 快门音类型里的 Load WAV from card 行 |
 | `sp-af` | SP 单点 AF 拍摄对象侦测：照片 A a16 后新增勾选页，逐类型控制侦测掩码，单点 AF 出现拍摄对象检测框并与原厂框共存 | 照片拍摄菜单 A 的拍摄对象侦测勾选页 |
 
-七个功能组是一个产品，只有一种组合，就是七组全选。`patch.py` 没有选择功能组的参数，一条命令产出全部七组，模块 2 保持原厂长度。本版未发布构建先有 31 种五组组合，后有六组全选单配方，现在是七组全选单配方（`z8-c311-groups-v2-1111111`，1,445 行），旧配方全部退役。构建决定安装哪些功能，现在这一点是固定的，机内菜单决定每项功能如何使用。请从原厂包一次构建完整固件，不要在已经修改的固件上继续叠加。
+七个功能组是一个产品，公开产品的组合只有一种，就是七组全选。`patch.py` 没有选择功能组的参数，一条命令产出全部七组，模块 2 保持原厂长度。本版未发布构建先有 31 种五组组合，后有六组全选单配方，现在是七组全选单配方（`z8-c311-groups-v2-1111111`，1,445 行），旧配方全部退役。命令行唯一的形态选择是 `--without-video-orientation`：构建减 `video-orientation` 的形态，其余各组照常安装，配方另冻结为一份档案（`z8-c311-groups-v2-1111011`，1,439 行），模块 2 同样保持原厂长度。构建决定安装哪些功能，公开产品的这一点是固定的，机内菜单决定每项功能如何使用。请从原厂包一次构建完整固件，不要在已经修改的固件上继续叠加。
 
 ### 构建
 
@@ -23,6 +23,8 @@ python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all
 ```
 
 版本号 `04.47` 和标签 `p0` 只是示例，可以换成别的身份。`--features` 和 `--interactive` 两个参数已经删除，传入时命令直接报错，不写任何文件。[验证记录](validation.md)里仍记着六组时代 04.47.p0 的参考 SHA-256；七组原生构建的参考哈希待其全量验证后补记。
+
+`--without-video-orientation` 生成减 `video-orientation` 的形态，供 fenestra 整合做基底：竖屏视频的方向元数据由整合链自己负责，所以这一组不装；其余各组与七组构建完全一致，共享菜单、字符串表和 loader 相应少该组的行。独立核验与七组构建走同一条命令，两种产物各自核验通过。这不是公开产品的第二种组合，普通构建不要使用。
 
 照片菜单、i 菜单和指定的 Fn 键均可选择七种画幅。2.39:1 在各画质使用同一套几何参数。C15 至 C120 会临时切到 JPEG 并禁用 HEIF，退出后恢复当前菜单库的偏好。选择无损 RAW 时，C15/C30 显示高效率★；C15/C30 支持 RAW 预拍。像素位移合成需要无损压缩的源文件。
 
@@ -67,7 +69,7 @@ python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all
 | `custom-shutter-sound` | Custom shutter sound: imports WAV files from the memory card, and the stock A to E sounds remain | The Load WAV from card row under Setup menu → Camera sounds → Type |
 | `sp-af` | SP single-point AF subject detection: a checkbox page after a16 of photo A, one toggle per subject type, and a subject-detection frame that coexists with the stock frame in single-point AF | The subject-detection checkbox page of photo shooting menu A |
 
-The seven feature groups are one product, and it has one combination: all seven together. `patch.py` takes no option that selects groups. One command builds all seven, and module 2 keeps its stock length. This unreleased build first had 31 five-group combinations, then one six-group profile, and now one seven-group profile (`z8-c311-groups-v2-1111111`, 1,445 rows); every older recipe is retired. The build no longer decides which features are installed, because that is fixed. Camera menus decide how each feature is used. Build the complete firmware once from the original package. Do not layer patches onto modified firmware.
+The seven feature groups are one product, and the public product has one combination: all seven together. `patch.py` takes no option that selects groups. One command builds all seven, and module 2 keeps its stock length. This unreleased build first had 31 five-group combinations, then one six-group profile, and now one seven-group profile (`z8-c311-groups-v2-1111111`, 1,445 rows); every older recipe is retired. The one form choice on the command line is `--without-video-orientation`: it builds the form without that group, every other group installs as usual, and its recipe is a second frozen profile (`z8-c311-groups-v2-1111011`, 1,439 rows) with module 2 at the stock length as well. The build no longer decides which features the public product installs, because that is fixed. Camera menus decide how each feature is used. Build the complete firmware once from the original package. Do not layer patches onto modified firmware.
 
 ### Build
 
@@ -76,6 +78,8 @@ python patch.py Z_8_0311.bin --version 04.47 --tag p0 --output build/all
 ```
 
 The version `04.47` and the tag `p0` are an example identity. The `--features` and `--interactive` options are removed. The command stops with an error when you pass one, and it writes nothing. The [validation record](validation.md) still holds the reference SHA-256 of the six-group 04.47.p0 build, now superseded; the reference hash of the seven-group native build lands there after its own full battery.
+
+`--without-video-orientation` builds the form without that group, as the base of the fenestra integration: portrait-movie orientation metadata is the integration's own job, so the group stays out; every other group matches the all-seven build, with the shared menu, the string tables and the loader carrying one group less. Independent verification takes the same command for either product, and each of the two verifies on its own. This is not a second public combination; keep ordinary builds on the default form.
 
 The photo menu, i menu and assigned Fn button offer the same seven image areas. The 2.39:1 crop uses the same geometry at every quality. C15 through C120 select JPEG and disable HEIF until an ordinary release mode restores the active bank’s preference. Lossless RAW is shown as HE★ at C15 and C30. C15 and C30 support RAW pre-capture. Pixel-shift merge requires losslessly compressed source groups.
 

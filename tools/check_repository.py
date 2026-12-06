@@ -70,11 +70,12 @@ SCREENSHOTS.update({
 # Exact public colour-transform asset; never a general exemption for .cube inputs.
 PUBLIC_LUT = "luts/RWG_Log3G10_F_v1_65.cube"
 PUBLIC_LUT_SHA = "2862a0c6ee17f73d9e83fcee04a706413742b00d53bc538d224a6a70bb3f93da"
-# Reviewed frozen recipe of the seven-group product (the one supported selection, with the
-# native SP AF group in its units); a refreeze must update this pin, so an unpinned
-# recipes file falls back to the 512 KiB limit.
+# Reviewed frozen recipes of the two supported selections (the seven-group product and
+# the six-group generation mode). The pin is the hash of the whole catalog file, so it
+# covers both profiles the catalog holds; a refreeze of either profile must update this
+# pin, and an unpinned recipes file falls back to the 512 KiB limit.
 REVIEWED_RECIPES = "resources/combinations.json"
-REVIEWED_RECIPES_SHA = "d5f6a3be8db3a5d7fd3155efd05112dc749c0b94f3af86d288509bcbd7c2fa68"
+REVIEWED_RECIPES_SHA = "2dd274c9375fc066f330162f236ed290823d7d0c11f88fc114aff49b1d2ab34f"
 REVIEWED_RECIPES_BYTES = 1024 * 1024
 # Carried SP AF build inputs and differential-test oracles. The *.bin rule of
 # .gitignore is lifted for exactly these seven paths, so they are reviewed
