@@ -44,7 +44,14 @@ PINNED = {
     # endian 0xC41 words at offsets 3268 and 4468 became 0xCB3 (the opengate-
     # nraw string id 3137 collision); the digest moved with them.
     'page-data.bin': (5564, '39d6665455d7eb691c1f09e2f9e4a9454207af6259525dd3cc4979495510ebba'),
-    'rows96.bin': (4224, 'dfe01d931d727eca9540a14fdbb0b97f109fadfc743d34c51819c66b9757cc0b'),
+    # rows96.bin carries the 2026-12-08 completion of that migration: the row
+    # table's rows 17 (photo item 0x33A5) and 95 (video g6 item 0x31F3) still
+    # requested the old title id at their two id fields, four little-endian
+    # 0xC41 words at offsets 748, 756, 4180 and 4188, so the menu rows showed
+    # the stock 3137 resolution text on a real camera; all four became 0xCB3
+    # and the digest moved with them.  tests/test_spaf_data_message_ids.py
+    # guards against the id riding the data files again.
+    'rows96.bin': (4224, '94dc7a45aceb60c36945543ebdc2cea43ec6e6065f4021c0109e2123fceed72a'),
     'events96.bin': (768, '8c8e61bbc07e92f4feabbb686b258f248708758215ec9fb78226acdadf17a0c7'),
     'z9-slice.bin': (6224, 'a03999b3c6b309d36040c12f1d2027437454c665b2b365b4da005054ec1bbd58'),
     # Original reference bytes of the differential tests: the two unmodified

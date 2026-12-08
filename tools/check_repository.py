@@ -75,7 +75,7 @@ PUBLIC_LUT_SHA = "2862a0c6ee17f73d9e83fcee04a706413742b00d53bc538d224a6a70bb3f93
 # covers both profiles the catalog holds; a refreeze of either profile must update this
 # pin, and an unpinned recipes file falls back to the 512 KiB limit.
 REVIEWED_RECIPES = "resources/combinations.json"
-REVIEWED_RECIPES_SHA = "c4476ac27c8a8b554884435bc0b13ecdf72fdcfb7bdb6fdd72fbc8626c038da4"
+REVIEWED_RECIPES_SHA = "8317b6d8fb55d0e570ca0c1a226bf8d3a487b762b6209f495f3c4b47b4513ec2"
 REVIEWED_RECIPES_BYTES = 1024 * 1024
 # Carried SP AF build inputs and differential-test oracles. The *.bin rule of
 # .gitignore is lifted for exactly these seven paths, so they are reviewed
@@ -87,7 +87,7 @@ REVIEWED_RECIPES_BYTES = 1024 * 1024
 SP_DATA = {
     'z8spaf/data/events96.bin': (768, '8c8e61bbc07e92f4feabbb686b258f248708758215ec9fb78226acdadf17a0c7'),
     'z8spaf/data/page-data.bin': (5564, '39d6665455d7eb691c1f09e2f9e4a9454207af6259525dd3cc4979495510ebba'),
-    'z8spaf/data/rows96.bin': (4224, 'dfe01d931d727eca9540a14fdbb0b97f109fadfc743d34c51819c66b9757cc0b'),
+    'z8spaf/data/rows96.bin': (4224, '94dc7a45aceb60c36945543ebdc2cea43ec6e6065f4021c0109e2123fceed72a'),
     'z8spaf/data/z9-slice.bin': (6224, 'a03999b3c6b309d36040c12f1d2027437454c665b2b365b4da005054ec1bbd58'),
     'z8spaf/data/oracle/arena-v35.bin': (7600, '68f01f1cb9df467ce8a9a8d3dc25545c4d7c3fd85529c8fcf5ffb1fa07b0b86f'),
     'z8spaf/data/oracle/core-lite.bin': (1552, 'bddb329f746446e61e3641ee7162b5a212a568dddd4689164915db937c4f247a'),
